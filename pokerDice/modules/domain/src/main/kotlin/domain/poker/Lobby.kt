@@ -10,7 +10,7 @@ import kotlin.time.Duration
 data class Lobby(
     val id: Id,
     val name: Name,
-    val host: Host,
+    val host: User,
     val description: Description,
     val rounds: Rounds,
     val players: List<Player>,

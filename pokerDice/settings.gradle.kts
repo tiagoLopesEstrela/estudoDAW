@@ -16,3 +16,8 @@ project(":modules:repository").projectDir = file("modules/repository")
 project(":modules:services").projectDir = file("modules/services")
 project(":modules:http").projectDir = file("modules/http")
 project(":modules:host").projectDir = file("modules/host")
+
+include("repositoryJbdi")
+include("repositoryJbdi")
+include("repositoryJbdi")
+include("repositoryJbdi")

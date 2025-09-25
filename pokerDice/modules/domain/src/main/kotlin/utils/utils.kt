@@ -1,5 +1,7 @@
 package utils
 
+import domain.poker.TokenValidationInfo
+import kotlinx.datetime.Instant
 //import org.mindrot.jbcrypt.BCrypt
 
 data class Id(val id: Int) {
@@ -33,12 +35,14 @@ data class Email(val value: String) {
 
 }
 
-data class Token(val token : String) {
-    init{
-        require(token.length >= 20) { "Token must be at least 20 characters long" }
-        require(token.isNotBlank()) { "Token must not be empty"}
-    }
-}
+
+class Token(
+    val tokenValidationInfo: TokenValidationInfo,
+    val uid: Int,
+    val createdAt: Instant,
+    val lastUsedAt: Instant,
+)
+
 
 data class Password(val value: String) {
     init {

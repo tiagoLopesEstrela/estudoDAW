@@ -1,4 +1,5 @@
 package domain.poker
 
-data class Match(val lobby: Lobby, val rounds: List<Round>) {
-}
+import utils.Rounds
+
+data class Match(val lobby: Lobby, val rounds : Rounds) {}
