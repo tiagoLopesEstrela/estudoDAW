@@ -2,54 +2,76 @@ package domain.poker.hands
 
 import domain.poker.Face
 
-class Hand(val faces: List<Face>) {
+enum class HandRank(val strength: Int) {
+    FIVE_OF_A_KIND(7),
+    FOUR_OF_A_KIND(6),
+    FULL_HOUSE(5),
+    STRAIGHT(4),
+    THREE_OF_A_KIND(3),
+    TWO_PAIR(2),
+    ONE_PAIR(1),
+    BUST(0)
+}
+
+class Hand(val faces: List<Face>) : Comparable<Hand> {
+
     init {
-        require(faces.size==5) {  }
+        require(faces.size == 5) { "A hand must have exactly 5 dice" }
     }
 
-}
+    fun rank(): HandRank = when {
+        isFiveOfAKind() -> HandRank.FIVE_OF_A_KIND
+        isFourOfAKind() -> HandRank.FOUR_OF_A_KIND
+        isFullHouse()   -> HandRank.FULL_HOUSE
+        isStraight()    -> HandRank.STRAIGHT
+        isThreeOfAKind() -> HandRank.THREE_OF_A_KIND
+        isTwoPair()     -> HandRank.TWO_PAIR
+        isOnePair()     -> HandRank.ONE_PAIR
+        else            -> HandRank.BUST
+    }
 
-fun isFiveOfAKind(hand: Hand): Boolean {
-    val value = hand.faces.first()
-    return hand.faces.all { it == value }
-}
+    override fun compareTo(other: Hand): Int =
+        this.rank().strength.compareTo(other.rank().strength)
 
-fun isFourOfAKind(hand: Hand): Boolean {
-    val counts = hand.faces.groupingBy { it }.eachCount()
-    return counts.containsValue(4)
-}
+    // ---- classificadores ----
 
-fun isFullHouse(hand: Hand): Boolean {
-    val counts = hand.faces.groupingBy { it }.eachCount().values.sorted()
-    return counts == listOf(2, 3)
-}
+    private fun isFiveOfAKind(): Boolean {
+        val value = faces.first()
+        return faces.all { it == value }
+    }
 
-fun isStraight(hand: Hand): Boolean {
-    val sorted = hand.faces.map { it.ordinal }.sorted()
-    return sorted.zipWithNext().all { (a, b) -> b - a == 1 }
-}
+    private fun isFourOfAKind(): Boolean {
+        val counts = faces.groupingBy { it }.eachCount()
+        return counts.containsValue(4)
+    }
 
-fun isThreeOfAKind(hand: Hand): Boolean {
-    val counts = hand.faces.groupingBy { it }.eachCount()
-    return counts.containsValue(3) && counts.size == 3
-}
+    private fun isFullHouse(): Boolean {
+        val counts = faces.groupingBy { it }.eachCount().values.sorted()
+        return counts == listOf(2, 3)
+    }
 
-fun isTwoPair(hand: Hand): Boolean {
-    val counts = hand.faces.groupingBy { it }.eachCount().values
-    return counts.count { it == 2 } == 2
-}
+    private fun isStraight(): Boolean {
+        val distinctRanks: Set<Int> = faces.map { it.rank }.toSet()
+        if (distinctRanks.size != 5) return false
 
-fun isOnePair(hand: Hand): Boolean {
-    val counts = hand.faces.groupingBy { it }.eachCount().values
-    return counts.count { it == 2 } == 1 && counts.count { it == 1 } == 3
-}
+        val min = distinctRanks.minOrNull()!!
+        val max = distinctRanks.maxOrNull()!!
 
-fun isBust(hand: Hand): Boolean {
-    return !isFiveOfAKind(hand) &&
-            !isFourOfAKind(hand) &&
-            !isFullHouse(hand) &&
-            !isStraight(hand) &&
-            !isThreeOfAKind(hand) &&
-            !isTwoPair(hand) &&
-            !isOnePair(hand)
+        return max - min == 4
+    }
+
+    private fun isThreeOfAKind(): Boolean {
+        val counts = faces.groupingBy { it }.eachCount()
+        return counts.containsValue(3) && counts.size == 3
+    }
+
+    private fun isTwoPair(): Boolean {
+        val counts = faces.groupingBy { it }.eachCount().values
+        return counts.count { it == 2 } == 2
+    }
+
+    private fun isOnePair(): Boolean {
+        val counts = faces.groupingBy { it }.eachCount().values
+        return counts.count { it == 2 } == 1 && counts.count { it == 1 } == 3
+    }
 }

@@ -38,7 +38,7 @@ data class Email(val value: String) {
 
 class Token(
     val tokenValidationInfo: TokenValidationInfo,
-    val uid: Int,
+    val userId: Int,
     val createdAt: Instant,
     val lastUsedAt: Instant,
 )

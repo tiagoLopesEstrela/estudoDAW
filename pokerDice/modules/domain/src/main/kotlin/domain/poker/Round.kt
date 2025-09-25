@@ -1,5 +1,11 @@
 package domain.poker
 
-data class Round(val players: List<Player>) {
-    val turns = players.size
-}
+import utils.Balance
+
+data class Round(
+    val id: Int? = null,
+    val matchId: Int,
+    val roundNumber: Int,
+    val pot: Int,
+    val winnerId: Int? = null
+)

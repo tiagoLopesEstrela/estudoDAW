@@ -6,7 +6,7 @@ import utils.Password
 
 
 data class User(
-    val uid: Id,
-    val name: Name,
-    val password: Password,
+    val id: Int,
+    val name: String,
+    val password: PasswordValidationInfo,
 )
