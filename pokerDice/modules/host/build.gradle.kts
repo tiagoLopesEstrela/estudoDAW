@@ -15,6 +15,7 @@ dependencies {
     implementation(project(":modules:repository"))
     implementation(project(":modules:services"))
     implementation(project(":modules:http"))
+    implementation("org.springframework.boot:spring-boot-starter-security:3.2.5")
 
 }
 

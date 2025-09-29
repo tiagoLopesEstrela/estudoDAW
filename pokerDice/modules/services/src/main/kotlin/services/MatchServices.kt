@@ -1,4 +1,4 @@
-package Services
+package services
 import domain.poker.Lobby.LobbyDomain
 import domain.poker.Match.DiceAction
 import domain.poker.Match.Match

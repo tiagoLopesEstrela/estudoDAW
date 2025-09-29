@@ -15,7 +15,6 @@ dependencies {
     testImplementation(kotlin("test"))
 
     implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.5.0")
-    implementation("org.springframework.boot:spring-boot-starter-security:3.2.5")
 }
 
 tasks.test {

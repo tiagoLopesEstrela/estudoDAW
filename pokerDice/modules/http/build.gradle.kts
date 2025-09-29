@@ -12,6 +12,8 @@ repositories {
 dependencies {
     testImplementation(kotlin("test"))
     implementation(project(":modules:services"))
+    implementation(project(":modules:domain"))
+    implementation("org.springframework:spring-webmvc:6.1.13")
 }
 
 tasks.test {
