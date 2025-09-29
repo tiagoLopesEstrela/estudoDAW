@@ -3,12 +3,11 @@ package transaction.Jdbi
 import domain.poker.PasswordValidationInfo
 import domain.poker.Token.TokenValidationInfo
 import domain.poker.User.User
+import kotlinx.datetime.Instant
 import transaction.Repository.UserRepository
 import org.jdbi.v3.core.Handle
 import org.jdbi.v3.core.kotlin.mapTo
 import utils.Token
-import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
 
 class JbdiUserRepository(private val handle: Handle) : UserRepository {
     override fun createUser(name: String, passwordValidation: PasswordValidationInfo): Int =
@@ -79,7 +78,7 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
 
     }
 
-    @OptIn(ExperimentalTime::class)
+
     override fun updateTokenLastUsed(
         token: Token,
         now: Instant,
