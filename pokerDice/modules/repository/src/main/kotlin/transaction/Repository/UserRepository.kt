@@ -2,7 +2,7 @@ package transaction.Repository
 
 import domain.poker.PasswordValidationInfo
 import domain.poker.Token.TokenValidationInfo
-import domain.poker.User.User
+import domain.poker.user.User
 import utils.Token
 import kotlinx.datetime.Instant
 

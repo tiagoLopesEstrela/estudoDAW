@@ -1,8 +1,7 @@
 package domain.poker
 
-import domain.poker.User.User
+import domain.poker.user.User
 import utils.Balance
-import utils.Id
 
 data class Player(
     val user: User,

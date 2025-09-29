@@ -3,7 +3,7 @@ package transaction.Jdbi
 import utils.Balance
 import domain.poker.Lobby.Lobby
 import domain.poker.PasswordValidationInfo
-import domain.poker.User.User
+import domain.poker.user.User
 import domain.poker.Player
 import org.jdbi.v3.core.Handle
 import transaction.Repository.LobbyRepository

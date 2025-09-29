@@ -2,8 +2,8 @@ import jakarta.inject.Named
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
 
-import domain.poker.User.User
-import domain.poker.User.UsersDomain
+import domain.poker.user.User
+import domain.poker.user.UsersDomain
 
 import transaction.TransactionManager
 

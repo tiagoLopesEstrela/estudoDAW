@@ -7,7 +7,7 @@ object Routes{
         const val REGISTER = "$BASE/register"
         const val LOGIN = "$BASE/login"
         const val LOGOUT = "$BASE/logout"
-        const val ME = "$BASE/me"
+        const val USER = "$BASE/user"
     }
 
     object LOBBY {

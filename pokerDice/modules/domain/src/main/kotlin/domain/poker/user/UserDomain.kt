@@ -1,4 +1,4 @@
-package domain.poker.User
+package domain.poker.user
 
 
 import domain.poker.PasswordValidationInfo
