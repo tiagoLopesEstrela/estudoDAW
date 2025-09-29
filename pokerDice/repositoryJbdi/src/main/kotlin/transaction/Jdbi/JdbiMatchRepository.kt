@@ -1,26 +1,29 @@
 package transaction.Jdbi
 
-import domain.poker.Match
-import domain.poker.Round
-import domain.poker.Turn
+import domain.poker.Match.Match
+import domain.poker.Match.MatchStatus
+import domain.poker.Round.Round
+import domain.poker.Round.RoundResult
+import domain.poker.Turn.Turn
 import transaction.Repository.MatchRepository
 import org.jdbi.v3.core.Handle
 class JdbiMatchRepository(private val handle : Handle) : MatchRepository {
 
-    override fun createMatch(match: Match): Int =
-        handle.createUpdate(
+    override fun createMatch(lobbyId: Int, hostId: Int): Match {
+        val matchId = handle.createUpdate(
             """
-        INSERT INTO dbo.MATCH (lobbyId, currentRound, status) 
+        INSERT INTO dbo.MATCH (lobbyId, currentRound, status)
         VALUES (:lobbyId, :currentRound, :status)
         """
         )
-            .bind("lobbyId", match.lobbyId)
-            .bind("currentRound", match.currentRound)
-            .bind("status", match.status.name)
+            .bind("lobbyId", lobbyId)
+            .bind("currentRound", 0)
+            .bind("status", MatchStatus.WAITING.name)
             .executeAndReturnGeneratedKeys("id")
-            .mapTo(Long::class.java)
+            .mapTo(Int::class.java)
             .one()
-            .toInt()
+        return getMatchById(matchId)!!
+    }
 
     override fun getMatchById(id: Int): Match? =
         handle.createQuery(
@@ -138,5 +141,45 @@ class JdbiMatchRepository(private val handle : Handle) : MatchRepository {
             .bind("turnId", turnId)
             .execute()
 
-}
+    }
+
+    override fun saveRound(round: Round) {
+        handle.createUpdate(
+            """
+        UPDATE dbo.ROUND
+        SET pot = :pot, winnerId = :winnerId
+        WHERE id = :id
+        """
+        )
+            .bind("pot", round.pot)
+            .bind("winnerId", round.winnerId)
+            .bind("id", round.id)
+            .execute()
+    }
+
+    override fun saveTurn(turn: Turn) {
+        handle.createUpdate(
+            """
+        UPDATE dbo.TURN
+        SET finalHand = :finalHand
+        WHERE id = :id
+        """
+        )
+            .bind("finalHand", turn.finalHand)
+            .bind("id", turn.id)
+            .execute()
+    }
+    override fun saveRoundResult(result: RoundResult) {
+        handle.createUpdate(
+            """
+        UPDATE dbo.ROUND
+        SET pot = :pot, winnerId = :winnerId
+        WHERE id = :roundId
+        """
+        )
+            .bind("pot", result.pot)
+            .bind("winnerId", result.winnerId)
+            .bind("roundId", result.roundId)
+            .execute()
+    }
 }

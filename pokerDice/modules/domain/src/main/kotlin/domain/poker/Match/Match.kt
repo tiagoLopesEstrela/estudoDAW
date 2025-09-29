@@ -1,6 +1,8 @@
-package domain.poker
+package domain.poker.Match
 
-import utils.Rounds
+import domain.poker.Player
+import domain.poker.Round.Round
+
 enum class MatchStatus {
     WAITING, ONGOING, FINISHED
 }

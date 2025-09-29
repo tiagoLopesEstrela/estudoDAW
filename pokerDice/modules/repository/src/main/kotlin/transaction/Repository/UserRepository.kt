@@ -1,8 +1,8 @@
 package transaction.Repository
 
 import domain.poker.PasswordValidationInfo
-import domain.poker.TokenValidationInfo
-import domain.poker.User
+import domain.poker.Token.TokenValidationInfo
+import domain.poker.User.User
 import utils.Token
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant

@@ -1,5 +1,6 @@
 package domain.poker
 
+import domain.poker.User.User
 import utils.Balance
 import utils.Id
 

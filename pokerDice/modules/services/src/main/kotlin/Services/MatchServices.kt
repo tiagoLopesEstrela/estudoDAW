@@ -1,23 +1,22 @@
-package services
-import domain.poker.LobbyDomain
-import domain.poker.Match
+package Services
+import domain.poker.Lobby.LobbyDomain
+import domain.poker.Match.DiceAction
+import domain.poker.Match.Match
 import jakarta.inject.Named
-import domain.poker.MatchDomain
-import domain.poker.User
-import domain.poker.UsersDomain
-import transaction.Repository.MatchRepository
+import domain.poker.Match.MatchDomain
+import domain.poker.Match.MatchState
+import domain.poker.Round.Round
+import domain.poker.Round.RoundResult
+import domain.poker.Turn.TurnResult
 import transaction.TransactionManager
 import utils.Either
-import kotlinx.datetime.Clock
-import kotlin.run
+import utils.success
 
 sealed class MatchError {
     data object MatchNotFound : MatchError()
     data object NotEnoughPlayers : MatchError()
     data object AlreadyStarted : MatchError()
     data object NotYourTurn : MatchError()
-    data object InvalidAction : MatchError()
-    data object InsufficientBalance : MatchError()
 }
 
 typealias MatchResult<T> = Either<MatchError, T>
@@ -27,8 +26,6 @@ class MatchServices(
     private val transactionManager: TransactionManager,
     private val matchDomain: MatchDomain,
     private val lobbyDomain: LobbyDomain,
-    private val userDomain: UsersDomain,
-    private val clock: Clock,
 ) {
     fun createMatch(lobbyId: Int, hostId: Int): MatchResult<Match> =
         transactionManager.run {
@@ -37,54 +34,47 @@ class MatchServices(
             if (!lobbyDomain.canStartMatch(lobby)) {
                 return@run Either.Left(MatchError.NotEnoughPlayers)
             }
-            val match = it.matchRepository.createMatch(Match(
-                id = TODO(),
-                lobbyId = TODO(),
-                players = TODO(),
-                currentRound = TODO(),
-                status = TODO(),
-                rounds = TODO()
-            ))
-            Either.success(match)
+            val match = it.matchRepository.createMatch(lobbyId, hostId)
+            success(match)
         }
 
     fun startRound(matchId: Int): MatchResult<Round> =
         transactionManager.run {
             val match = it.matchRepository.getMatchById(matchId)
-                ?: return@run Either.failure(MatchError.MatchNotFound)
+                ?: return@run Either.Left(MatchError.MatchNotFound)
             if (matchDomain.isMatchStarted(match)) {
-                return@run Either.failure(MatchError.AlreadyStarted)
+                return@run Either.Left(MatchError.AlreadyStarted)
             }
             val round = matchDomain.startNewRound(match)
             it.matchRepository.saveRound(round)
-            Either.success(round)
+            success(round)
         }
 
     fun playTurn(matchId: Int, playerId: Int, diceAction: DiceAction): MatchResult<TurnResult> =
         transactionManager.run {
             val match = it.matchRepository.getMatchById(matchId)
-                ?: return@run Either.failure(MatchError.MatchNotFound)
+                ?: return@run Either.Left(MatchError.MatchNotFound)
             if (!matchDomain.isPlayerTurn(match, playerId)) {
-                return@run Either.failure(MatchError.NotYourTurn)
+                return@run Either.Left(MatchError.NotYourTurn)
             }
             val result = matchDomain.playTurn(match, playerId, diceAction)
             it.matchRepository.saveTurn(result)
-            Either.success(result)
+            success(result)
         }
 
     fun endRound(matchId: Int): MatchResult<RoundResult> =
         transactionManager.run {
             val match = it.matchRepository.getMatchById(matchId)
-                ?: return@run Either.failure(MatchError.MatchNotFound)
+                ?: return@run Either.Left(MatchError.MatchNotFound)
             val result = matchDomain.endRound(match)
             it.matchRepository.saveRoundResult(result)
-            Either.success(result)
+            success(result)
         }
 
     fun getMatchState(matchId: Int): MatchResult<MatchState> =
         transactionManager.run {
             val match = it.matchRepository.getMatchById(matchId)
-                ?: return@run Either.failure(MatchError.MatchNotFound)
-            Either.success(matchDomain.getMatchState(match))
+                ?: return@run Either.Left(MatchError.MatchNotFound)
+            success(matchDomain.getMatchState(match))
         }
 }

@@ -1,6 +1,6 @@
 package utils
 
-import domain.poker.TokenValidationInfo
+import domain.poker.Token.TokenValidationInfo
 import kotlinx.datetime.Instant
 //import org.mindrot.jbcrypt.BCrypt
 

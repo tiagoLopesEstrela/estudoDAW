@@ -1,4 +1,4 @@
-package domain.poker
+package domain.poker.Turn
 
 data class Turn(
     val id: Int? = null,

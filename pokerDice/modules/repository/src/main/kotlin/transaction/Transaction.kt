@@ -1,6 +1,6 @@
 package transaction
 
-import domain.poker.Lobby
+import domain.poker.Lobby.Lobby
 import transaction.Repository.LobbyRepository
 import transaction.Repository.UserRepository
 import transaction.Repository.MatchRepository

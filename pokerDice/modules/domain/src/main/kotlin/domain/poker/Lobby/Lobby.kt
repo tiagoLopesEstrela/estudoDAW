@@ -1,5 +1,7 @@
-package domain.poker
+package domain.poker.Lobby
 
+import domain.poker.Player
+import domain.poker.User.User
 import utils.Description
 import utils.ExpectedPlayers
 import utils.Id

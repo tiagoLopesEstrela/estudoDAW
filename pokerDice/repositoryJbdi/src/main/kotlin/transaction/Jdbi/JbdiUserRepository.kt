@@ -1,8 +1,8 @@
 package transaction.Jdbi
 
 import domain.poker.PasswordValidationInfo
-import domain.poker.TokenValidationInfo
-import domain.poker.User
+import domain.poker.Token.TokenValidationInfo
+import domain.poker.User.User
 import transaction.Repository.UserRepository
 import org.jdbi.v3.core.Handle
 import org.jdbi.v3.core.kotlin.mapTo

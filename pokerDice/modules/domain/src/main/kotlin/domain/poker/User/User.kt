@@ -1,9 +1,6 @@
-package domain.poker
+package domain.poker.User
 
-import utils.Id
-import utils.Name
-import utils.Password
-
+import domain.poker.PasswordValidationInfo
 
 data class User(
     val id: Int,

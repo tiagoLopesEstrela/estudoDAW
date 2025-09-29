@@ -1,8 +1,9 @@
 package transaction.Jdbi
 
 import utils.Balance
-import domain.poker.Lobby
-import domain.poker.User
+import domain.poker.Lobby.Lobby
+import domain.poker.PasswordValidationInfo
+import domain.poker.User.User
 import domain.poker.Player
 import org.jdbi.v3.core.Handle
 import transaction.Repository.LobbyRepository
@@ -148,7 +149,7 @@ class JbdiLobbyRepository(private val handle: Handle) : LobbyRepository {
         val balance: Int
     ) {
         fun toPlayer() = Player(
-            user = User(userId, name, domain.poker.PasswordValidationInfo("")),
+            user = User(userId, name, PasswordValidationInfo("")),
             balance = Balance(balance)
         )
     }
@@ -158,6 +159,6 @@ class JbdiLobbyRepository(private val handle: Handle) : LobbyRepository {
         val name: String,
         val password_validation: String
     ) {
-        fun toUser() = User(id, name, domain.poker.PasswordValidationInfo(password_validation))
+        fun toUser() = User(id, name, PasswordValidationInfo(password_validation))
     }
 }

@@ -1,6 +1,4 @@
-package domain.poker.hands
-
-import domain.poker.Face
+package domain.poker
 
 enum class HandRank(val strength: Int) {
     FIVE_OF_A_KIND(7),
