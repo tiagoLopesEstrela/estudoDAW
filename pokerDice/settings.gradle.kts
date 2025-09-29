@@ -9,6 +9,7 @@ include("modules:repository")
 include("modules:services")
 include("modules:http")
 include("modules:host")
+include("modules:repositoryJbdi")
 
 // Define o diretório físico de cada módulo
 project(":modules:domain").projectDir = file("modules/domain")
@@ -16,5 +17,4 @@ project(":modules:repository").projectDir = file("modules/repository")
 project(":modules:services").projectDir = file("modules/services")
 project(":modules:http").projectDir = file("modules/http")
 project(":modules:host").projectDir = file("modules/host")
-
-include("repositoryJbdi")
+project(":modules:repositoryJbdi").projectDir = file("modules/repositoryJbdi")
