@@ -5,8 +5,10 @@ import domain.poker.Match.MatchStatus
 import domain.poker.Round.Round
 import domain.poker.Round.RoundResult
 import domain.poker.Turn.Turn
+import domain.poker.Turn.TurnResult
 import transaction.Repository.MatchRepository
 import org.jdbi.v3.core.Handle
+
 class JdbiMatchRepository(private val handle : Handle) : MatchRepository {
 
     override fun createMatch(lobbyId: Int, hostId: Int): Match {
@@ -157,7 +159,7 @@ class JdbiMatchRepository(private val handle : Handle) : MatchRepository {
             .execute()
     }
 
-    override fun saveTurn(turn: Turn) {
+    override fun saveTurn(turn: TurnResult) {
         handle.createUpdate(
             """
         UPDATE dbo.TURN
