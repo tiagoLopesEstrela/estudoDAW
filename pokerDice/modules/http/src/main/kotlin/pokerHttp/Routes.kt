@@ -1,4 +1,4 @@
-package routes
+package pokerHttp
 
 object Routes{
     const val BASE = "/api"
