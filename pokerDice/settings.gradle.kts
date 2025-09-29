@@ -18,6 +18,3 @@ project(":modules:http").projectDir = file("modules/http")
 project(":modules:host").projectDir = file("modules/host")
 
 include("repositoryJbdi")
-include("repositoryJbdi")
-include("repositoryJbdi")
-include("repositoryJbdi")
