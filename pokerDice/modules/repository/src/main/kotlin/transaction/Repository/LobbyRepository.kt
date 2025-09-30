@@ -3,10 +3,11 @@ package transaction.Repository
 import domain.poker.Lobby.Lobby
 
 interface LobbyRepository {
-    fun createLobby(lobby: Lobby): Int
+    fun createLobby(name: String, isPublic: Boolean, hostId: Int): Lobby
     fun getLobbyById(id: Int): Lobby?
-    fun listAvailableLobbies(): List<Lobby>
+    fun listAvailableLobbies(): Any
     fun addPlayerToLobby(lobbyId: Int, userId: Int)
     fun removePlayerFromLobby(lobbyId: Int, userId: Int)
     fun closeLobby(lobbyId: Int)
+    fun getLobbyByName(name: String): Lobby?
 }

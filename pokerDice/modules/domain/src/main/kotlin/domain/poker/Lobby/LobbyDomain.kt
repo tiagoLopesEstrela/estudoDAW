@@ -19,4 +19,8 @@ class LobbyDomain() {
     fun canCloseLobby(lobby: Lobby, userId: Int): Boolean {
         return lobby.host.id == userId
     }
+
+    fun isPlayerInLobby(lobby: Lobby, playerId: Int): Boolean {
+        return lobby.players.any { it.user.id == playerId }
+    }
 }
