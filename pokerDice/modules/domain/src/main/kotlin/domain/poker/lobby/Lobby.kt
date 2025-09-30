@@ -20,7 +20,7 @@ data class Lobby(
     val timeout: Duration
 ) {
     init {
-        require(players.size > 2) { "Expected players must be at least 2" }
-        require(players.size <= expectedPlayers.count) {"Max players exceeded"}
+        require(expectedPlayers.count >= 2) { "Expected players must be at least 2" }
+        require(players.size <= expectedPlayers.count) { "Max players exceeded" }
     }
 }
