@@ -1,4 +1,4 @@
-package transaction.Jdbi
+package transaction.Jbdi
 
 import utils.Balance
 import domain.poker.lobby.Lobby

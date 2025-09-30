@@ -12,7 +12,6 @@ repositories {
 dependencies {
     api(project(":modules:domain"))
     testImplementation(kotlin("test"))
-    implementation(project(":modules:repositoryJbdi"))
     implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.4.1")
     implementation("jakarta.inject:jakarta.inject-api:2.0.1")
 }

@@ -1,6 +1,7 @@
-package transaction.Jdbi
+package transaction.Jbdi
 
 import domain.poker.PasswordValidationInfo
+import domain.poker.invite.InviteDomain
 import domain.poker.token.TokenValidationInfo
 import domain.poker.user.User
 import kotlinx.datetime.Instant
@@ -106,6 +107,44 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
             .execute()
     }
 
+    override fun createInvite(userId: Int, code: String, createdAt: Instant, expiresAt: Instant): Int =
+        handle.createUpdate(
+            """
+        insert into dbo.Invites(user_id, code, created_at, expires_at, used) 
+        values (:user_id, :code, :created_at, :expires_at, 0)
+        """.trimIndent(),
+        )
+            .bind("user_id", userId)
+            .bind("code", code)
+            .bind("created_at", createdAt.epochSeconds)
+            .bind("expires_at", expiresAt.epochSeconds)
+            .executeAndReturnGeneratedKeys()
+            .mapTo<Int>()
+            .one()
+
+    override fun getInviteByCode(code: String): InviteDomain? =
+        handle.createQuery(
+            """
+        select id, user_id, code, created_at, expires_at, used
+        from dbo.Invites
+        where code = :code
+        """.trimIndent(),
+        )
+            .bind("code", code)
+            .mapTo<InviteDomain>()
+            .singleOrNull()
+
+    override fun markInviteAsUsed(code: String): Int =
+        handle.createUpdate(
+            """
+        update dbo.Invites
+        set used = 1
+        where code = :code and used = 0
+        """.trimIndent(),
+        )
+            .bind("code", code)
+            .execute()
+
     private data class UserAndTokenModel(
         val id: Int,
         val name: String,
@@ -126,6 +165,7 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
                     ),
                 )
     }
+
 
 
 }

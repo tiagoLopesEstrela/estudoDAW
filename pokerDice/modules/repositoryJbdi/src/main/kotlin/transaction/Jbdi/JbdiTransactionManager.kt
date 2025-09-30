@@ -1,4 +1,4 @@
-package transaction.Jdbi
+package transaction.Jbdi
 
 import JdbiTransaction
 import jakarta.inject.Named

@@ -1,13 +1,20 @@
 package pokerHttp
 
+import java.net.URI
+
 object Routes{
     const val BASE = "/api"
+    const val HOME = BASE
 
+    fun home(): URI = URI(HOME)
     object User {
         const val REGISTER = "$BASE/register"
         const val LOGIN = "$BASE/login"
         const val LOGOUT = "$BASE/logout"
-        const val USER = "$BASE/user"
+        const val PROFILE = "$BASE/user"
+        const val PROFILE_BY_NAME = "$BASE/user/name/{name}"
+        const val TOKEN_REFRESH = "$BASE/token/refresh"
+        const val INVITE = "$BASE/user/invite"
     }
 
     object LOBBY {
@@ -23,5 +30,6 @@ object Routes{
         const val START = "$BASE/matches/{matchId}/start"
         const val PLAY = "$BASE/matches/{matchId}/play"
         const val RESULT = "$BASE/matches/{matchId}/result"
+        const val END = "$BASE/matches/{matchId}/end"
     }
 }
