@@ -1,4 +1,4 @@
-package transaction.Jbdi.mappers
+package transaction.jbdi.mappers
 
 
 import org.jdbi.v3.core.mapper.ColumnMapper

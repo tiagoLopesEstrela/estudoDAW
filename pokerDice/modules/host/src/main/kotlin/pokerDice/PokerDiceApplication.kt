@@ -15,7 +15,7 @@ import domain.poker.user.Sha256TokenEncoder
 import domain.poker.UsersDomainConfig
 import pokerHttp.pipeline.AuthenticationInterceptor
 import pokerHttp.pipeline.AuthenticatedUserArgumentResolver
-import transaction.Jbdi.configureWithAppRequirements
+import transaction.jbdi.configureWithAppRequirements
 import kotlin.time.Duration.Companion.hours
 
 @SpringBootApplication

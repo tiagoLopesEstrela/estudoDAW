@@ -1,4 +1,4 @@
-package transaction.Jbdi
+package transaction.jbdi
 
 import domain.poker.match.Match
 import domain.poker.match.MatchStatus
