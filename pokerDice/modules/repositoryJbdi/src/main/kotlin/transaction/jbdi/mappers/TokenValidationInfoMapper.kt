@@ -1,5 +1,6 @@
 package transaction.jbdi.mappers
 
+import domain.poker.token.TokenValidationInfo
 import org.jdbi.v3.core.mapper.ColumnMapper
 import org.jdbi.v3.core.statement.StatementContext
 import java.sql.ResultSet

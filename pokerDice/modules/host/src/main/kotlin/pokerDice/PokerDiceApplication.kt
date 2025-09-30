@@ -49,6 +49,7 @@ class PokerDiceApplication {
 }
 
 @Configuration
+
 class PipelineConfigurer(
     val authenticationInterceptor: AuthenticationInterceptor,
     val authenticatedUserArgumentResolver: AuthenticatedUserArgumentResolver,

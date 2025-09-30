@@ -1,12 +1,12 @@
 package pokerHttp.pipeline
 
-import UsersService
+import UsersServices
 import domain.poker.user.AuthenticatedUser
 import org.springframework.stereotype.Component
 
 @Component
 class RequestTokenProcessor(
-    val usersService: UsersService,
+    val usersService: UsersServices,
 ) {
     fun processAuthorizationHeaderValue(authorizationValue: String?): AuthenticatedUser? {
         if (authorizationValue == null) {
