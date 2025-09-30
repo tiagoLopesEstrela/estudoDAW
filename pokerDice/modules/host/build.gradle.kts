@@ -1,8 +1,12 @@
 plugins {
     kotlin("jvm") version "2.1.20"
+    kotlin("plugin.spring") version "2.1.20"
+
+    id("org.springframework.boot") version "3.3.4"
+    id("io.spring.dependency-management") version "1.1.5"
 }
 
-group = "org.example"
+group = "pokerDice"
 version = "1.0-SNAPSHOT"
 
 repositories {
@@ -11,8 +15,8 @@ repositories {
 
 dependencies {
     testImplementation(kotlin("test"))
-
-    implementation(project(":modules:repository"))
+    implementation(project(":modules:domain"))
+    implementation(project(":modules:repositoryJbdi"))
     implementation(project(":modules:services"))
     implementation(project(":modules:http"))
 

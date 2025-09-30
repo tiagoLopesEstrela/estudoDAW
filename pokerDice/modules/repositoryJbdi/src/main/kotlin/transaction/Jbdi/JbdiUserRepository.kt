@@ -1,4 +1,4 @@
-package transaction.Jdbi
+package transaction.Jbdi
 
 import domain.poker.PasswordValidationInfo
 import domain.poker.invite.InviteDomain

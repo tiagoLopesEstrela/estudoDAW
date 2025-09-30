@@ -2,9 +2,9 @@
 import transaction.repository.MatchRepository
 import transaction.repository.UserRepository
 import org.jdbi.v3.core.Handle
-import transaction.Jdbi.JbdiLobbyRepository
-import transaction.Jdbi.JbdiUserRepository
-import transaction.Jdbi.JdbiMatchRepository
+import transaction.Jbdi.JbdiLobbyRepository
+import transaction.Jbdi.JbdiUserRepository
+import transaction.Jbdi.JdbiMatchRepository
 import transaction.repository.LobbyRepository
 import transaction.Transaction
 

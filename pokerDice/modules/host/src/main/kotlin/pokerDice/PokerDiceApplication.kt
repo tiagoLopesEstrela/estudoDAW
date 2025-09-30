@@ -1,56 +1,55 @@
 package pokerDice
-
-import domain.poker.UsersDomainConfig
-import domain.poker.user.Sha256TokenEncoder
-import org.slf4j.LoggerFactory
 import kotlinx.datetime.Clock
 import org.jdbi.v3.core.Jdbi
 import org.postgresql.ds.PGSimpleDataSource
+import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
-import org.springframework.web.servlet.config.annotation.InterceptorRegistry
 import org.springframework.web.method.support.HandlerMethodArgumentResolver
-import pokerHttp.pipeline.AuthenticatedUserArgumentResolver
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
+import domain.poker.user.Sha256TokenEncoder
+import domain.poker.UsersDomainConfig
 import pokerHttp.pipeline.AuthenticationInterceptor
+import pokerHttp.pipeline.AuthenticatedUserArgumentResolver
+import transaction.Jbdi.configureWithAppRequirements
 import kotlin.time.Duration.Companion.hours
 
 @SpringBootApplication
-open class TicTacToeApplication {
+class PokerDiceApplication {
     @Bean
-    open fun jdbi() =
-        Jdbi
-            .create(
+    fun jdbi() =
+        Jdbi.create(
             PGSimpleDataSource().apply {
                 setURL(Environment.getDbUrl())
             },
         ).configureWithAppRequirements()
 
     @Bean
-    open fun passwordEncoder() = BCryptPasswordEncoder()
+    fun passwordEncoder() = BCryptPasswordEncoder()
 
     @Bean
-    open fun tokenEncoder() = Sha256TokenEncoder()
+    fun tokenEncoder() = Sha256TokenEncoder()
 
     @Bean
-    open fun clock() = Clock
+    fun clock() = Clock.System
 
     @Bean
-    open fun usersDomainConfig() =
+    fun usersDomainConfig() =
         UsersDomainConfig(
             tokenSizeInBytes = 256 / 8,
             tokenTtl = 24.hours,
             tokenRollingTtl = 1.hours,
             maxTokensPerUser = 3,
-            minPasswordLength = 2,
+            minPasswordLength = 3,
         )
 }
 
 @Configuration
-open class PipelineConfigurer(
+class PipelineConfigurer(
     val authenticationInterceptor: AuthenticationInterceptor,
     val authenticatedUserArgumentResolver: AuthenticatedUserArgumentResolver,
 ) : WebMvcConfigurer {
@@ -67,5 +66,5 @@ private val logger = LoggerFactory.getLogger("main")
 
 fun main(args: Array<String>) {
     logger.info("Starting app")
-    runApplication<TicTacToeApplication>(*args)
+    runApplication<PokerDiceApplication>(*args)
 }

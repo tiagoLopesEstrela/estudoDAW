@@ -1,11 +1,11 @@
-package transaction.Jdbi
+package transaction.Jbdi
 
 import kotlinx.datetime.Instant
 import org.jdbi.v3.core.Jdbi
 import org.jdbi.v3.core.kotlin.KotlinPlugin
 import org.jdbi.v3.postgres.PostgresPlugin
 import domain.poker.PasswordValidationInfo
-import transaction.Jdbi.mappers.PasswordValidationInfoMapper
+import transaction.Jbdi.mappers.PasswordValidationInfoMapper
 
 fun Jdbi.configureWithAppRequirements(): Jdbi {
     installPlugin(KotlinPlugin())
