@@ -1,4 +1,4 @@
-package domain.poker.Lobby
+package domain.poker.lobby
 
 import domain.poker.Player
 

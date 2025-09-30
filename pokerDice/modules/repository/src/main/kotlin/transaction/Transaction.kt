@@ -1,9 +1,8 @@
 package transaction
 
-import domain.poker.Lobby.Lobby
-import transaction.Repository.LobbyRepository
-import transaction.Repository.UserRepository
-import transaction.Repository.MatchRepository
+import transaction.repository.LobbyRepository
+import transaction.repository.UserRepository
+import transaction.repository.MatchRepository
 
 interface Transaction {
     val usersRepository: UserRepository

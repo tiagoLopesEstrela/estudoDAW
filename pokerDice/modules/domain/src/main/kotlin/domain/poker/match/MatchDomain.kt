@@ -1,10 +1,10 @@
-package domain.poker.Match
+package domain.poker.match
 
 import domain.poker.Face
 import domain.poker.Hand
-import domain.poker.Round.Round
-import domain.poker.Round.RoundResult
-import domain.poker.Turn.TurnResult
+import domain.poker.round.Round
+import domain.poker.round.RoundResult
+import domain.poker.turn.TurnResult
 import kotlin.random.Random
 
 data class DiceAction(

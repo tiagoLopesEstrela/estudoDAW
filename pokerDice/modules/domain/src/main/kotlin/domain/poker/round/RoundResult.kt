@@ -1,4 +1,4 @@
-package domain.poker.Round
+package domain.poker.round
 
 data class RoundResult(
     val roundId: Int,

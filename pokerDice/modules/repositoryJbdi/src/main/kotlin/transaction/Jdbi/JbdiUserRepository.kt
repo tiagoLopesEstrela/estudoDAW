@@ -1,10 +1,10 @@
 package transaction.Jdbi
 
 import domain.poker.PasswordValidationInfo
-import domain.poker.Token.TokenValidationInfo
+import domain.poker.token.TokenValidationInfo
 import domain.poker.user.User
 import kotlinx.datetime.Instant
-import transaction.Repository.UserRepository
+import transaction.repository.UserRepository
 import org.jdbi.v3.core.Handle
 import org.jdbi.v3.core.kotlin.mapTo
 import utils.Token

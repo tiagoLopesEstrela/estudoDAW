@@ -1,4 +1,4 @@
-package domain.poker.Turn
+package domain.poker.turn
 
 data class TurnResult(
     val turnId: Int,

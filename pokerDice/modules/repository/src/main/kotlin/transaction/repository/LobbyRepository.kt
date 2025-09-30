@@ -1,6 +1,6 @@
-package transaction.Repository
+package transaction.repository
 
-import domain.poker.Lobby.Lobby
+import domain.poker.lobby.Lobby
 
 interface LobbyRepository {
     fun createLobby(lobby: Lobby): Int

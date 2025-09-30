@@ -1,12 +1,12 @@
 package transaction.Jdbi
 
-import domain.poker.Match.Match
-import domain.poker.Match.MatchStatus
-import domain.poker.Round.Round
-import domain.poker.Round.RoundResult
-import domain.poker.Turn.Turn
-import domain.poker.Turn.TurnResult
-import transaction.Repository.MatchRepository
+import domain.poker.match.Match
+import domain.poker.match.MatchStatus
+import domain.poker.round.Round
+import domain.poker.round.RoundResult
+import domain.poker.turn.Turn
+import domain.poker.turn.TurnResult
+import transaction.repository.MatchRepository
 import org.jdbi.v3.core.Handle
 
 class JdbiMatchRepository(private val handle : Handle) : MatchRepository {

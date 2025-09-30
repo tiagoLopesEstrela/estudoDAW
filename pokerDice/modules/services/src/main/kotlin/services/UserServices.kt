@@ -22,6 +22,17 @@ sealed class UserCreationError {
 
     data object InsecurePassword : UserCreationError()
 }
+sealed class UserRegisterError {
+    data object InvitationDontExist : UserRegisterError()
+
+    data object InvitationExpired : UserRegisterError()
+
+    data object InvitationUsed : UserRegisterError()
+
+    data object UserAlreadyExists : UserRegisterError()
+
+    data object InsecurePassword : UserRegisterError()
+}
 typealias UserCreationResult = Either<UserCreationError, Int>
 
 sealed class TokenCreationError {

@@ -2,8 +2,8 @@ package domain.poker.user
 
 
 import domain.poker.PasswordValidationInfo
-import domain.poker.Token.TokenEncoder
-import domain.poker.Token.TokenValidationInfo
+import domain.poker.token.TokenEncoder
+import domain.poker.token.TokenValidationInfo
 import domain.poker.UsersDomainConfig
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant

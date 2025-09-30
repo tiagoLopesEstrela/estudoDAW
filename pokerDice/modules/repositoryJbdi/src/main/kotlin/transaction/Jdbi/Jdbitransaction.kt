@@ -1,11 +1,11 @@
 
-import transaction.Repository.MatchRepository
-import transaction.Repository.UserRepository
+import transaction.repository.MatchRepository
+import transaction.repository.UserRepository
 import org.jdbi.v3.core.Handle
 import transaction.Jdbi.JbdiLobbyRepository
 import transaction.Jdbi.JbdiUserRepository
 import transaction.Jdbi.JdbiMatchRepository
-import transaction.Repository.LobbyRepository
+import transaction.repository.LobbyRepository
 import transaction.Transaction
 
 class JdbiTransaction(

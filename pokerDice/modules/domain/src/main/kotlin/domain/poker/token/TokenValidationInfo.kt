@@ -1,4 +1,4 @@
-package domain.poker.Token
+package domain.poker.token
 
 data class TokenValidationInfo(
     val validationInfo: String,
