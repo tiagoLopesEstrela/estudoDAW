@@ -4,11 +4,15 @@ import Services.LobbyServices
 import com.sun.org.slf4j.internal.LoggerFactory
 import domain.poker.user.AuthenticatedUser
 import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
 import pokerHttp.Routes
 import pokerHttp.model.CreateLobbyInputModel
+import pokerHttp.model.Problem
 import utils.Either
 
 @RestController
@@ -22,15 +26,13 @@ class LobbyController(
     @PostMapping(Routes.LOBBY.CREATEORGETALL)
     fun createLobby(
         @RequestBody input: CreateLobbyInputModel,
-        user: AuthenticatedUser, // assume resolver fornece
+        user: AuthenticatedUser,
     ): ResponseEntity<*> {
         val res = lobbyService.createLobby(input.name, input.isPublic, user.user.id)
         return when (res) {
             is Either.Right -> {
                 val lobby = res.value
-                // tenta mapear propriedades (ajusta se a tua classe Lobby tiver outro shape)
                 val id = try { (lobby as Any).javaClass.getMethod("getId").invoke(lobby) as Int } catch (e: Exception) {
-                    // fallback: se a Lobby for um data class com "id" público
                     val prop = lobby::class.members.firstOrNull { it.name == "id" }?.call(lobby)
                     (prop as? Int) ?: 0
                 }
@@ -40,35 +42,29 @@ class LobbyController(
                     .build<Unit>()
             }
 
-            is Either.Left -> {
-                when (res.value) {
-                    Services.LobbyError.LobbyAlreadyExists ->
-                        ResponseEntity.status(409).body(ErrorOutput("Lobby already exists"))
-                    Services.LobbyError.LobbyFull ->
-                        ResponseEntity.status(409).body(ErrorOutput("Lobby is full"))
-                    else ->
-                        ResponseEntity.status(400).body(ErrorOutput("Unknown error"))
+            is Either.Left -> when (res.value) {
+                Services.LobbyError.LobbyAlreadyExists ->
+                    Problem.response(409, Problem.channelAlreadyExists)
+                Services.LobbyError.LobbyFull ->
+                    Problem.response(409, Problem.dontHavePermission)
+                else ->
+                    Problem.response(400, Problem.invalidRequestContent)
+            }
+            else -> Problem.response(500, Problem.invalidRequestContent)
                 }
             }
-            else -> ResponseEntity.status(500).body(ErrorOutput("Invalid response from service"))
-        }
-    }
 
     // LIST all available lobbies
     @GetMapping(Routes.LOBBY.CREATEORGETALL)
     fun listLobbies(): ResponseEntity<*> {
-        val res = lobbyServices.listAvailableLobbies()
-        // lidar com Either<LobbyError, List<Lobby>> ou com lista direta
+        val res = lobbyService.listAvailableLobbies()
         return when (res) {
-            is Either.Right -> ResponseEntity.ok(res.value)
-            is Either.Left -> when (res.value) {
-                Services.LobbyError.NoLobbiesExist -> ResponseEntity.status(204).build<Unit>()
-                else -> ResponseEntity.status(400).body(ErrorOutput("Error listing lobbies"))
+            is Either.Right<*> -> ResponseEntity.ok(res.value)
+            is Either.Left<*> -> when (res.value) {
+                Services.LobbyError.NoLobbiesExist -> Problem.response(404, Problem.noChannelsFound)
+                else -> Problem.response(400, Problem.invalidRequestContent)
             }
-            else -> {
-                // se o service devolveu uma lista directa
-                ResponseEntity.ok(res)
-            }
+            else -> ResponseEntity.ok(res) // service devolveu algo directo (tipo Any)
         }
     }
 
@@ -77,27 +73,26 @@ class LobbyController(
     fun getLobby(
         @PathVariable lobbyId: Int,
     ): ResponseEntity<*> {
-        val res = lobbyServices.getLobbyById(lobbyId)
+        val res = lobbyService.getLobbyById(lobbyId)
         return when (res) {
             is Either.Right -> ResponseEntity.ok(res.value)
             is Either.Left -> when (res.value) {
-                Services.LobbyError.LobbyNotFound -> ResponseEntity.status(404).body(ErrorOutput("Lobby not found"))
-                else -> ResponseEntity.status(400).body(ErrorOutput("Error fetching lobby"))
+                Services.LobbyError.LobbyNotFound -> Problem.response(404, Problem.noChannelsFound)
+                else -> Problem.response(400, Problem.invalidRequestContent)
             }
-            else -> ResponseEntity.status(500).body(ErrorOutput("Invalid response from service"))
+            else -> Problem.response(500, Problem.invalidRequestContent)
         }
     }
 
-    // JOIN lobby - TODO: precisa de método em LobbyServices (ex: addPlayerToLobby)
+    // JOIN lobby - placeholder (501) até teres método no service
     @PostMapping(Routes.LOBBY.JOIN)
     fun joinLobby(
         @PathVariable lobbyId: Int,
         user: AuthenticatedUser,
     ): ResponseEntity<*> {
-        // Ainda não existe método de "join" no LobbyServices que partilhaste.
-        // Quando adicionares (por exemplo) fun joinLobby(lobbyId: Int, userId: Int): LobbyResult<Unit>
-        // substitui o corpo abaixo por chamada ao service.
-        return ResponseEntity.status(501).body(ErrorOutput("Join not implemented yet. Add a join method to LobbyServices."))
+        // quando adicionares fun joinLobby(lobbyId: Int, userId: Int): LobbyResult<Unit>
+        // no LobbyServices, substitui este corpo pela chamada ao service e faz o map de erros
+        return Problem.response(501, Problem.invalidRequestContent)
     }
 
     // LEAVE lobby
@@ -106,15 +101,15 @@ class LobbyController(
         @PathVariable lobbyId: Int,
         user: AuthenticatedUser,
     ): ResponseEntity<*> {
-        val res = lobbyServices.removePlayerFromLobby(lobbyId, user.user.id)
+        val res = lobbyService.removePlayerFromLobby(lobbyId, user.user.id)
         return when (res) {
-            is Either.Right -> ResponseEntity.ok(LeaveOutput(true))
+            is Either.Right -> ResponseEntity.ok(mapOf("success" to true))
             is Either.Left -> when (res.value) {
-                Services.LobbyError.LobbyNotFound -> ResponseEntity.status(404).body(ErrorOutput("Lobby not found"))
-                Services.LobbyError.NotInLobby -> ResponseEntity.status(400).body(ErrorOutput("User not in lobby"))
-                else -> ResponseEntity.status(400).body(ErrorOutput("Error leaving lobby"))
+                Services.LobbyError.LobbyNotFound -> Problem.response(404, Problem.noChannelsFound)
+                Services.LobbyError.NotInLobby -> Problem.response(400, Problem.userNotInChannel)
+                else -> Problem.response(400, Problem.invalidRequestContent)
             }
-            else -> ResponseEntity.status(500).body(ErrorOutput("Invalid response from service"))
+            else -> Problem.response(500, Problem.invalidRequestContent)
         }
     }
 
@@ -124,15 +119,14 @@ class LobbyController(
         @PathVariable lobbyId: Int,
         user: AuthenticatedUser,
     ): ResponseEntity<*> {
-        // opcional: verificar se user.user.id é o host — essa lógica pode estar no service
-        val res = lobbyServices.closeLobby(lobbyId)
+        val res = lobbyService.closeLobby(lobbyId)
         return when (res) {
             is Either.Right -> ResponseEntity.noContent().build<Unit>()
             is Either.Left -> when (res.value) {
-                Services.LobbyError.LobbyNotFound -> ResponseEntity.status(404).body(ErrorOutput("Lobby not found"))
-                else -> ResponseEntity.status(400).body(ErrorOutput("Error closing lobby"))
+                Services.LobbyError.LobbyNotFound -> Problem.response(404, Problem.noChannelsFound)
+                else -> Problem.response(400, Problem.invalidRequestContent)
             }
-            else -> ResponseEntity.status(500).body(ErrorOutput("Invalid response from service"))
+            else -> Problem.response(500, Problem.invalidRequestContent)
         }
     }
 }

@@ -41,10 +41,10 @@ class LobbyServices (
             success(lobby)
         }
 
-    fun listAvailableLobbies(): Any =
+    fun listAvailableLobbies(): LobbyResult<List<Lobby>> =
         transactionManager.run {
-            val lobbies = it.lobbyRepository.listAvailableLobbies() ?: failure(LobbyError.NoLobbiesExist)//return@run Either.Left(LobbyError.NoLobbiesExist)
-            success(lobbies )
+            val lobbies = it.lobbyRepository.listAvailableLobbies()
+            if (lobbies.isEmpty()) failure(LobbyError.NoLobbiesExist) else success(lobbies)
         }
 
 
