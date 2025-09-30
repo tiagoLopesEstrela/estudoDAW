@@ -1,4 +1,4 @@
-package transaction.Jbdi
+package transaction.jbdi
 
 import domain.poker.match.Match
 import domain.poker.match.MatchStatus
@@ -168,7 +168,7 @@ class JdbiMatchRepository(private val handle : Handle) : MatchRepository {
         """
         )
             .bind("finalHand", turn.finalHand)
-            .bind("id", turn.id)
+            .bind("id", turn.turnId)
             .execute()
     }
     override fun saveRoundResult(result: RoundResult) {

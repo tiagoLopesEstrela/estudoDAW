@@ -73,33 +73,35 @@ class UsersServices(
         password: String,
     ): TokenCreationResult {
         if (username.isBlank() || password.isBlank()) {
-            failure(TokenCreationError.UserOrPasswordAreInvalid)
+            return failure(TokenCreationError.UserOrPasswordAreInvalid)
         }
+
         return transactionManager.run {
             val usersRepository = it.usersRepository
             val user: User =
                 usersRepository.getUserByName(username)
                     ?: return@run failure(TokenCreationError.UserOrPasswordAreInvalid)
+
             if (!usersDomain.validatePassword(password, user.password.toString())) {
-                if (!usersDomain.validatePassword(password, user.password.toString())) {
-                    return@run failure(TokenCreationError.UserOrPasswordAreInvalid)
-                }
+                return@run failure(TokenCreationError.UserOrPasswordAreInvalid)
             }
+
             val tokenValue = usersDomain.generateTokenValue()
             val now = clock.now()
-            val newToken =
-                Token(
-                    usersDomain.createTokenValidationInformation(tokenValue),
-                    user.id,
-                    createdAt = now,
-                    lastUsedAt = now,
-                )
+            val newToken = Token(
+                usersDomain.createTokenValidationInformation(tokenValue),
+                user.id,
+                createdAt = now,
+                lastUsedAt = now,
+            )
+
             usersRepository.createToken(newToken, usersDomain.maxNumberOfTokensPerUser)
+
             Either.Right(
                 TokenExternalInfo(
                     tokenValue,
                     usersDomain.getTokenExpiration(newToken),
-                ),
+                )
             )
         }
     }
@@ -112,7 +114,7 @@ class UsersServices(
             val usersRepository = it.usersRepository
             val tokenValidationInfo = usersDomain.createTokenValidationInformation(token)
             val userAndToken = usersRepository.getTokenByTokenValidationInfo(tokenValidationInfo)
-            if (userAndToken != null && usersDomain.isTokenTimeValid(clock, userAndToken.second)){
+            if (userAndToken != null && usersDomain.isTokenTimeValid(clock, userAndToken.second)) {
                 usersRepository.updateTokenLastUsed(userAndToken.second, clock.now())
                 userAndToken.first
             } else {
@@ -140,11 +142,13 @@ class UsersServices(
 
     fun createInvite(userId: Int): String {
         val inviteCode = UUID.randomUUID().toString().replace("-", "").substring(0, 8)
+
         transactionManager.run {
             val usersRepository = it.usersRepository
+            // usa inviterId = userId e validationInfo = inviteCode
             usersRepository.createInvite(
-                inviterId = TODO(),
-                validationInfo = TODO()
+                inviterId = userId,
+                validationInfo = inviteCode
             )
         }
 
