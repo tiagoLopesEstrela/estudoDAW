@@ -6,5 +6,4 @@ import utils.Balance
 data class Player(
     val user: User,
     val balance: Balance,
-) {
-}
+)

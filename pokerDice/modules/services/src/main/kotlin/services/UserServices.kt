@@ -17,10 +17,10 @@ data class TokenExternalInfo(
     val tokenExpiration: Instant,
 )
 
-sealed class UserCreationError {
-    data object UserAlreadyExists : UserCreationError()
+sealed class UserRegistrationError {
+    data object UserAlreadyExists : UserRegistrationError()
 
-    data object InsecurePassword : UserCreationError()
+    data object InsecurePassword : UserRegistrationError()
 }
 sealed class UserRegisterError {
     data object InvitationDontExist : UserRegisterError()
@@ -33,7 +33,7 @@ sealed class UserRegisterError {
 
     data object InsecurePassword : UserRegisterError()
 }
-typealias UserCreationResult = Either<UserCreationError, Int>
+typealias UserCreationResult = Either<UserRegistrationError, Int>
 
 sealed class TokenCreationError {
     data object UserOrPasswordAreInvalid : TokenCreationError()
@@ -46,12 +46,12 @@ class UsersService(
     private val usersDomain: UsersDomain,
     private val clock: Clock,
 ) {
-    fun createUser(
+    fun register(
         username: String,
         password: String,
     ): UserCreationResult {
         if (!usersDomain.isSafePassword(password)) {
-            return failure(UserCreationError.InsecurePassword)
+            return failure(UserRegistrationError.InsecurePassword)
         }
 
         val passwordValidationInfo = usersDomain.createPasswordValidationInformation(password)
@@ -59,7 +59,7 @@ class UsersService(
         return transactionManager.run {
             val usersRepository = it.usersRepository
             if (usersRepository.getUserByName(username) != null) {
-                failure(UserCreationError.UserAlreadyExists)
+                failure(UserRegistrationError.UserAlreadyExists)
             } else {
                 val id = usersRepository.createUser(username, passwordValidationInfo)
                 success(id)
@@ -126,5 +126,46 @@ class UsersService(
             it.usersRepository.removeTokenByValidationInfo(tokenValidationInfo)
             true
         }
+    }
+
+    fun getUserByName(username: String): User? {
+        if (username.isBlank()) return null
+
+        return transactionManager.run {
+            val usersRepository = it.usersRepository
+            usersRepository.getUserByName(username)
+        }
+    }
+
+    fun createInvite(userId: Int): String {
+        val inviteCode = java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 8)
+        transactionManager.run {
+            val usersRepository = it.usersRepository
+            usersRepository.createInvite(
+                userId = userId,
+                code = inviteCode,
+                createdAt = clock.now(),
+                used = false,
+                expiresAt = clock.now().plus(7, java.time.temporal.ChronoUnit.DAYS)
+            )
+        }
+
+        return inviteCode
+    }
+
+    fun refreshToken(oldToken: String): TokenExternalInfo? {
+        val user = getUserByToken(oldToken) ?: return null
+        val tokenValue = usersDomain.generateTokenValue()
+        val now = clock.now()
+        val newToken = Token(
+            usersDomain.createTokenValidationInformation(tokenValue),
+            user.id,
+            createdAt = now,
+            lastUsedAt = now
+        )
+        transactionManager.run {
+            it.usersRepository.createToken(newToken, usersDomain.maxNumberOfTokensPerUser)
+        }
+        return TokenExternalInfo(tokenValue, usersDomain.getTokenExpiration(newToken))
     }
 }
