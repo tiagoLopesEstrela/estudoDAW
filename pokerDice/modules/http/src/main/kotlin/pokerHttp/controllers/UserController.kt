@@ -1,25 +1,22 @@
 package pokerHttp.controllers
 import TokenExternalInfo
 import UserRegisterError
-import UsersService
-import com.sun.org.slf4j.internal.LoggerFactory
+import UsersServices
+import org.slf4j.LoggerFactory
 import domain.poker.user.AuthenticatedUser
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 import pokerHttp.Routes
 import pokerHttp.model.*
 import utils.Either
-import java.util.concurrent.TimeUnit
 
 @RestController
 class UsersController(
-    private val userService: UsersService,
+    private val userService: UsersServices,
 ) {
     companion object {
         private val log = LoggerFactory.getLogger(UsersController::class.java)
     }
-
     @PostMapping(Routes.User.REGISTER)
     fun register(
         @RequestBody input: UserRegisterInputModel,
@@ -56,7 +53,6 @@ class UsersController(
                 ResponseEntity
                     .status(200)
                     .body(UserLoginOutputModel(res.value.tokenValue))
-
             is Either.Left ->
                 when (res.value) {
                     TokenCreationError.UserOrPasswordAreInvalid ->
@@ -87,8 +83,7 @@ class UsersController(
     fun refreshToken(@RequestHeader("Authorization") authorizationHeader: String): ResponseEntity<TokenExternalInfo> {
         val oldToken = authorizationHeader.removePrefix("Bearer ").trim()
         val newTokenInfo = userService.refreshToken(oldToken)
-            ?: return ResponseEntity.status(401).build() // token inválido ou expirado
-
+            ?: return ResponseEntity.status(401).build()
         return ResponseEntity.ok(newTokenInfo)
     }
 
@@ -107,10 +102,7 @@ class UsersController(
     fun getMyProfile(userAuthenticatedUser: AuthenticatedUser): ResponseEntity<UserProfileOutputModel> {
         val user = userService.getUserByName(userAuthenticatedUser.user.name)
             ?: return ResponseEntity.notFound().build()
-        val userProfile = UserProfileOutputModel(
-            id = user.id,
-            name = user.name
-        )
+        val userProfile = UserProfileOutputModel(id = user.id, name = user.name)
         return ResponseEntity.ok(userProfile)
     }
 }

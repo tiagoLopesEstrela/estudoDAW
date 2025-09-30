@@ -11,6 +11,7 @@ import utils.Either
 import utils.Token
 import utils.success
 import utils.failure
+import java.util.UUID
 
 data class TokenExternalInfo(
     val tokenValue: String,
@@ -41,7 +42,7 @@ sealed class TokenCreationError {
 typealias TokenCreationResult = Either<TokenCreationError, TokenExternalInfo>
 
 @Named
-class UsersService(
+class UsersServices(
     private val transactionManager: TransactionManager,
     private val usersDomain: UsersDomain,
     private val clock: Clock,
@@ -138,15 +139,12 @@ class UsersService(
     }
 
     fun createInvite(userId: Int): String {
-        val inviteCode = java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 8)
+        val inviteCode = UUID.randomUUID().toString().replace("-", "").substring(0, 8)
         transactionManager.run {
             val usersRepository = it.usersRepository
             usersRepository.createInvite(
-                userId = userId,
-                code = inviteCode,
-                createdAt = clock.now(),
-                used = false,
-                expiresAt = clock.now().plus(7, java.time.temporal.ChronoUnit.DAYS)
+                inviterId = TODO(),
+                validationInfo = TODO()
             )
         }
 
