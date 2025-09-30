@@ -14,6 +14,7 @@ dependencies {
     implementation(project(":modules:services"))
     implementation(project(":modules:domain"))
     implementation("org.springframework:spring-webmvc:6.1.13")
+    implementation("jakarta.platform:jakarta.jakartaee-api:9.1.0")
 }
 
 tasks.test {
