@@ -168,7 +168,7 @@ class JdbiMatchRepository(private val handle : Handle) : MatchRepository {
         """
         )
             .bind("finalHand", turn.finalHand)
-            .bind("id", turn.id)
+            .bind("id", turn.turnId)
             .execute()
     }
     override fun saveRoundResult(result: RoundResult) {
