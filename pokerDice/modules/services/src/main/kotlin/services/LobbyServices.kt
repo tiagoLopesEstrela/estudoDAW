@@ -1,7 +1,7 @@
 package Services
 
-import domain.poker.Lobby.Lobby
-import domain.poker.Lobby.LobbyDomain
+import domain.poker.lobby.Lobby
+import domain.poker.lobby.LobbyDomain
 import transaction.TransactionManager
 import utils.Either
 import utils.failure
@@ -66,5 +66,6 @@ class LobbyServices (
             it.lobbyRepository.closeLobby(lobbyId)
             success(Unit)
             }
+
 
 }
