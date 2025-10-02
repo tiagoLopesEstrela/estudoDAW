@@ -11,7 +11,7 @@ import org.jdbi.v3.core.Handle
 
 class JdbiMatchRepository(private val handle : Handle) : MatchRepository {
 
-    override fun createMatch(lobbyId: Int, hostId: Int): Match {
+    override fun createMatch(lobbyId: Int): Match {
         val matchId = handle.createUpdate(
             """
         INSERT INTO dbo.MATCH (lobbyId, currentRound, status)

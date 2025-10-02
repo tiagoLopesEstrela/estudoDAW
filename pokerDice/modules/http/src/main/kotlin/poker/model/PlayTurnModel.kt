@@ -1,6 +1,6 @@
-package pokerHttp.model
+package poker.model
 
-import domain.poker.match.DiceAction
+import poker.match.DiceAction
 
 data class PlayTurnModel(
     val matchId: Int,

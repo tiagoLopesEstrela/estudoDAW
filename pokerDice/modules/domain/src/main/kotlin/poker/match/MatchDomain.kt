@@ -1,5 +1,6 @@
 package poker.match
 
+import poker.match.MatchState
 import org.springframework.stereotype.Component
 import poker.Face
 import poker.poker.Hand
@@ -16,7 +17,7 @@ data class DiceAction(
 class MatchDomain {
 
     fun isMatchStarted(match: Match): Boolean =
-        match.status != MatchStatus.WAITING
+        match.status == MatchStatus.WAITING
 
     fun startNewRound(match: Match): Round =
         Round(

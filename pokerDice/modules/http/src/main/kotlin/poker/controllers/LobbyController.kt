@@ -95,9 +95,9 @@ class LobbyController(
         return when (res) {
             is Either.Right -> ResponseEntity.ok(mapOf("success" to true))
             is Either.Left -> when (res.value) {
-                Services.LobbyError.LobbyNotFound -> Problem.response(404, Problem.noChannelsFound)
-                Services.LobbyError.AlreadyInLobby -> Problem.response(409, Problem.userAlreadyInvited)
-                Services.LobbyError.LobbyFull -> Problem.response(409, Problem.lobbyIsFull)
+                LobbyError.LobbyNotFound -> Problem.response(404, Problem.noChannelsFound)
+                LobbyError.AlreadyInLobby -> Problem.response(409, Problem.userAlreadyInvited)
+                LobbyError.LobbyFull -> Problem.response(409, Problem.lobbyIsFull)
                 else -> Problem.response(400, Problem.invalidRequestContent)
             }
         }

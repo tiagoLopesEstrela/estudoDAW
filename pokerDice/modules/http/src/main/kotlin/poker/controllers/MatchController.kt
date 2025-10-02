@@ -1,26 +1,20 @@
-package pokerHttp.controllers
+package poker.controllers
 
-import TokenExternalInfo
-import UserRegisterError
 import com.sun.org.slf4j.internal.LoggerFactory
-import domain.poker.user.AuthenticatedUser
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
-import pokerHttp.Routes
+import poker.MatchServices
+import poker.Routes
+import poker.model.PlayTurnModel
 import pokerHttp.model.*
-import services.MatchError
-import services.MatchServices
-import utils.Either
-import java.util.concurrent.TimeUnit
 
 @RestController
 class MatchController(
     private val matchService: MatchServices,
 ) {
-    companion object {
+    /*companion object {
         private val log = LoggerFactory.getLogger(MatchController::class.java)
-    }
+    }*/
 
     @GetMapping(Routes.MATCH.GET)
     fun getMatchById(@PathVariable id: Int): ResponseEntity<MatchByIdModel> {
