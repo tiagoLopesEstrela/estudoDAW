@@ -1,11 +1,11 @@
-package Services
+package services
 
-import domain.poker.lobby.Lobby
-import domain.poker.lobby.LobbyDomain
+import poker.lobby.Lobby
+import poker.lobby.LobbyDomain
+import poker.utils.Either
+import poker.utils.failure
+import poker.utils.success
 import transaction.TransactionManager
-import utils.Either
-import utils.failure
-import utils.success
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
