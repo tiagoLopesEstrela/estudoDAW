@@ -90,9 +90,16 @@ class LobbyController(
         @PathVariable lobbyId: Int,
         user: AuthenticatedUser,
     ): ResponseEntity<*> {
-        // quando adicionares fun joinLobby(lobbyId: Int, userId: Int): LobbyResult<Unit>
-        // no LobbyServices, substitui este corpo pela chamada ao service e faz o map de erros
-        return Problem.response(501, Problem.invalidRequestContent)
+        val res = lobbyService.joinLobby(lobbyId, user.user.id)
+        return when (res) {
+            is Either.Right -> ResponseEntity.ok(mapOf("success" to true))
+            is Either.Left -> when (res.value) {
+                Services.LobbyError.LobbyNotFound -> Problem.response(404, Problem.noChannelsFound)
+                Services.LobbyError.AlreadyInLobby -> Problem.response(409, Problem.userAlreadyInvited)
+                Services.LobbyError.LobbyFull -> Problem.response(409, Problem.lobbyIsFull)
+                else -> Problem.response(400, Problem.invalidRequestContent)
+            }
+        }
     }
 
     // LEAVE lobby
