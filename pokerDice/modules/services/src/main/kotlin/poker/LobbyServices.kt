@@ -1,5 +1,6 @@
-package Services
+package poker
 
+import jakarta.inject.Named
 import poker.lobby.Lobby
 import poker.lobby.LobbyDomain
 import transaction.TransactionManager
@@ -17,7 +18,7 @@ sealed class LobbyError {
 }
 
 typealias LobbyResult<T> = Either<LobbyError, T>
-
+@Named
 class LobbyServices (
     private val transactionManager: TransactionManager,
     private val lobbyDomain: LobbyDomain,

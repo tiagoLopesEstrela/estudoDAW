@@ -18,6 +18,8 @@ import poker.poker.UsersDomainConfig
 import poker.pipeline.AuthenticationInterceptor
 import poker.pipeline.AuthenticatedUserArgumentResolver
 import poker.jbdi.configureWithAppRequirements
+import poker.lobby.LobbyDomain
+import poker.match.MatchDomain
 import kotlin.time.Duration.Companion.hours
 
 @SpringBootApplication
@@ -34,7 +36,13 @@ class PokerDiceApplication {
     fun passwordEncoder() = BCryptPasswordEncoder()
 
     @Bean
+    fun lobbyDomainConfig() = LobbyDomain()
+
+    @Bean
     fun tokenEncoder() = Sha256TokenEncoder()
+
+    @Bean
+    fun matchDomain(): MatchDomain = MatchDomain()
 
     @Bean
     fun inviteEncoder() = Sha256InviteEncoder()

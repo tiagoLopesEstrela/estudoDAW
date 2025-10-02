@@ -1,6 +1,6 @@
 package poker.controllers
 
-import Services.LobbyServices
+
 import poker.user.AuthenticatedUser
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
+import poker.LobbyError
+import poker.LobbyServices
 import poker.Routes
 import poker.model.CreateLobbyInputModel
 import poker.model.Problem
@@ -42,9 +44,9 @@ class LobbyController(
             }
 
             is Either.Left -> when (res.value) {
-                Services.LobbyError.LobbyAlreadyExists ->
+                LobbyError.LobbyAlreadyExists ->
                     Problem.response(409, Problem.channelAlreadyExists)
-                Services.LobbyError.LobbyFull ->
+                LobbyError.LobbyFull ->
                     Problem.response(409, Problem.dontHavePermission)
                 else ->
                     Problem.response(400, Problem.invalidRequestContent)
@@ -60,7 +62,7 @@ class LobbyController(
         return when (res) {
             is Either.Right<*> -> ResponseEntity.ok(res.value)
             is Either.Left<*> -> when (res.value) {
-                Services.LobbyError.NoLobbiesExist -> Problem.response(404, Problem.noChannelsFound)
+                LobbyError.NoLobbiesExist -> Problem.response(404, Problem.noChannelsFound)
                 else -> Problem.response(400, Problem.invalidRequestContent)
             }
             else -> ResponseEntity.ok(res) // service devolveu algo directo (tipo Any)
@@ -76,7 +78,7 @@ class LobbyController(
         return when (res) {
             is Either.Right -> ResponseEntity.ok(res.value)
             is Either.Left -> when (res.value) {
-                Services.LobbyError.LobbyNotFound -> Problem.response(404, Problem.noChannelsFound)
+                LobbyError.LobbyNotFound -> Problem.response(404, Problem.noChannelsFound)
                 else -> Problem.response(400, Problem.invalidRequestContent)
             }
             else -> Problem.response(500, Problem.invalidRequestContent)
@@ -104,8 +106,8 @@ class LobbyController(
         return when (res) {
             is Either.Right -> ResponseEntity.ok(mapOf("success" to true))
             is Either.Left -> when (res.value) {
-                Services.LobbyError.LobbyNotFound -> Problem.response(404, Problem.noChannelsFound)
-                Services.LobbyError.NotInLobby -> Problem.response(400, Problem.userNotInChannel)
+                LobbyError.LobbyNotFound -> Problem.response(404, Problem.noChannelsFound)
+                LobbyError.NotInLobby -> Problem.response(400, Problem.userNotInChannel)
                 else -> Problem.response(400, Problem.invalidRequestContent)
             }
             else -> Problem.response(500, Problem.invalidRequestContent)
@@ -122,7 +124,7 @@ class LobbyController(
         return when (res) {
             is Either.Right -> ResponseEntity.noContent().build<Unit>()
             is Either.Left -> when (res.value) {
-                Services.LobbyError.LobbyNotFound -> Problem.response(404, Problem.noChannelsFound)
+                LobbyError.LobbyNotFound -> Problem.response(404, Problem.noChannelsFound)
                 else -> Problem.response(400, Problem.invalidRequestContent)
             }
             else -> Problem.response(500, Problem.invalidRequestContent)
