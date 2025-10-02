@@ -7,7 +7,7 @@ import domain.poker.turn.Turn
 import domain.poker.turn.TurnResult
 
 interface MatchRepository {
-    fun createMatch(lobbyId: Int, hostId: Int): Match
+    fun createMatch(lobbyId: Int): Match
     fun getMatchById(id: Int): Match?
     fun updateStatus(matchId: Int, status: String)
     fun addPlayerToMatch(matchId: Int, playerId: Int, balance: Int)

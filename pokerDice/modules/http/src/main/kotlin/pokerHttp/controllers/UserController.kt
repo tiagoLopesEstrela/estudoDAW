@@ -73,8 +73,8 @@ class UsersController(
             UserProfileOutputModel(
                 id = user.id,
                 name = user.name
+                )
             )
-        )
     }
 
     @PostMapping(Routes.User.INVITE)

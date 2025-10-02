@@ -27,14 +27,14 @@ class MatchServices(
     private val matchDomain: MatchDomain,
     private val lobbyDomain: LobbyDomain,
 ) {
-    fun createMatch(lobbyId: Int, hostId: Int): MatchResult<Match> =
+    fun createMatch(lobbyId: Int): MatchResult<Match> =
         transactionManager.run {
             val lobby = it.lobbyRepository.getLobbyById(lobbyId)
                 ?: return@run Either.Left(MatchError.MatchNotFound)
             if (!lobbyDomain.canStartMatch(lobby)) {
                 return@run Either.Left(MatchError.NotEnoughPlayers)
             }
-            val match = it.matchRepository.createMatch(lobbyId, hostId)
+            val match = it.matchRepository.createMatch(lobbyId)
             success(match)
         }
 
@@ -77,4 +77,12 @@ class MatchServices(
                 ?: return@run Either.Left(MatchError.MatchNotFound)
             success(matchDomain.getMatchState(match))
         }
+
+    fun getMatchById(matchId: Int): Match? {
+        if (matchId < 0) return null
+        return transactionManager.run {
+            val matchRepository = it.matchRepository
+            matchRepository.getMatchById(matchId)
+        }
+    }
 }
