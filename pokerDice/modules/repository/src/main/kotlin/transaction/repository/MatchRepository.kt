@@ -1,10 +1,10 @@
 package transaction.repository
 
-import domain.poker.match.Match
-import domain.poker.round.Round
-import domain.poker.round.RoundResult
-import domain.poker.turn.Turn
-import domain.poker.turn.TurnResult
+import poker.match.Match
+import poker.round.Round
+import poker.round.RoundResult
+import poker.turn.Turn
+import poker.turn.TurnResult
 
 interface MatchRepository {
     fun createMatch(lobbyId: Int, hostId: Int): Match

@@ -1,10 +1,10 @@
 package transaction.repository
 
-import domain.poker.PasswordValidationInfo
-import domain.poker.invite.InviteDomain
-import domain.poker.token.TokenValidationInfo
-import domain.poker.user.User
-import utils.Token
+import poker.poker.PasswordValidationInfo
+import poker.invite.InviteDomain
+import poker.token.TokenValidationInfo
+import poker.user.User
+import poker.utils.Token
 import kotlinx.datetime.Instant
 
 interface UserRepository {
