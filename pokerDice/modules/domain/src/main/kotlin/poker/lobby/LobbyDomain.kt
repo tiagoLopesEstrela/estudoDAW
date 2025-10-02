@@ -1,7 +1,9 @@
 package poker.lobby
 
+import org.springframework.stereotype.Component
 import poker.poker.Player
 
+@Component
 class LobbyDomain() {
     fun canStartMatch(lobby: Lobby): Boolean {
         return lobby.players.size >= 2 &&

@@ -1,18 +1,18 @@
 package poker.match
 
+import org.springframework.stereotype.Component
 import poker.Face
 import poker.poker.Hand
 import poker.round.Round
 import poker.round.RoundResult
 import poker.turn.TurnResult
 import kotlin.random.Random
-import jakarta
 
 data class DiceAction(
     val heldIndices: List<Int>,
     val rolls: Int
 )
-@Named
+@Component
 class MatchDomain {
 
     fun isMatchStarted(match: Match): Boolean =

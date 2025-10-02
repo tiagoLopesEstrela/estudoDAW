@@ -1,7 +1,6 @@
 package poker.controllers
 
 
-import jdk.vm.ci.services.Services
 import poker.user.AuthenticatedUser
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -10,12 +9,12 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
+import poker.LobbyError
+import poker.LobbyServices
 import poker.Routes
 import poker.model.CreateLobbyInputModel
 import poker.model.Problem
 import poker.utils.Either
-import services.LobbyError
-import services.LobbyServices
 
 @RestController
 class LobbyController(
@@ -96,9 +95,9 @@ class LobbyController(
         return when (res) {
             is Either.Right -> ResponseEntity.ok(mapOf("success" to true))
             is Either.Left -> when (res.value) {
-                LobbyError.LobbyNotFound -> Problem.response(404, Problem.noChannelsFound)
-                LobbyError.AlreadyInLobby -> Problem.response(409, Problem.userAlreadyInvited)
-                LobbyError.LobbyFull -> Problem.response(409, Problem.lobbyIsFull)
+                Services.LobbyError.LobbyNotFound -> Problem.response(404, Problem.noChannelsFound)
+                Services.LobbyError.AlreadyInLobby -> Problem.response(409, Problem.userAlreadyInvited)
+                Services.LobbyError.LobbyFull -> Problem.response(409, Problem.lobbyIsFull)
                 else -> Problem.response(400, Problem.invalidRequestContent)
             }
         }
