@@ -41,5 +41,6 @@ class Problem(
         val userNotInChannel = Problem(URI("${BASE_URL}user-not-in-channel"))
         val userAlreadyInThisChannel = Problem(URI("${BASE_URL}user-already-in-this-channel"))
         val noUpdateProvided = Problem(URI("${BASE_URL}no-update-provided"))
+        val lobbyIsFull= Problem(URI("${BASE_URL}server-is-full"))
     }
 }
