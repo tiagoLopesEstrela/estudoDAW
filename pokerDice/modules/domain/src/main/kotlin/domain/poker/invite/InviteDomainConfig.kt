@@ -1,2 +1,0 @@
-package domain.poker.invite
-
