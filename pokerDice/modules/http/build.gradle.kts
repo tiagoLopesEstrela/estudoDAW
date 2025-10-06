@@ -13,9 +13,11 @@ dependencies {
     testImplementation(kotlin("test"))
     implementation(project(":modules:services"))
     implementation(project(":modules:domain"))
+
     implementation("org.springframework:spring-webmvc:6.2.10")
     implementation("org.slf4j:slf4j-api:2.0.16")
-    implementation("jakarta.platform:jakarta.jakartaee-api:9.1.0")
+    implementation("jakarta.inject:jakarta.inject-api:2.0.1")
+    implementation("jakarta.servlet:jakarta.servlet-api:6.0.0") // 👈 ADICIONA ISTO
 }
 
 tasks.test {

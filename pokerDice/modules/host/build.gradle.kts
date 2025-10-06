@@ -38,6 +38,7 @@ dependencies {
     // To use WebTestClient on tests
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-starter-webflux")
+    implementation("org.springframework.boot:spring-boot-starter-security:3.3.4")
     testImplementation(kotlin("test"))
 
 }
