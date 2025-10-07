@@ -1,6 +1,6 @@
 package poker.model
 
 data class UserLoginInputModel(
-    val username: String,
+    val name: String,
     val password: String,
 )

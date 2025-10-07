@@ -14,7 +14,7 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
     override fun createUser(name: String, passwordValidation: PasswordValidationInfo): Int =
         handle.createUpdate(
             """
-            INSERT INTO users (username, password_validation)
+            INSERT INTO dbo.user (name, password_validation)
             VALUES (:name, :password_validation)
             """
         )
@@ -25,19 +25,19 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
             .one()
 
     override fun getUserByName(name: String): User? =
-        handle.createQuery("SELECT id, username, password_validation FROM users WHERE username = :name")
+        handle.createQuery("SELECT id, name, password_validation FROM dbo.user WHERE name = :name")
             .bind("name", name)
             .map { rs, _, _ ->
                 User(
                     rs.getInt("id"),
-                    rs.getString("username"),
+                    rs.getString("name"),
                     PasswordValidationInfo(rs.getString("password_validation"))
                 )
             }
             .singleOrNull()
 
     override fun doesUserExistByName(name: String): Boolean =
-        handle.createQuery("SELECT COUNT(*) FROM users WHERE username = :name")
+        handle.createQuery("SELECT COUNT(*) FROM user WHERE name = :name")
             .bind("name", name)
             .mapTo(Int::class.java)
             .one() > 0
@@ -45,9 +45,9 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
     override fun getTokenByTokenValidationInfo(tokenValidationInfo: TokenValidationInfo): Pair<User, Token>? =
         handle.createQuery(
             """
-            SELECT u.id, u.username, u.password_validation,
+            SELECT u.id, u.name, u.password_validation,
                    t.token_validation, t.created_at, t.last_used_at
-            FROM users u
+            FROM user u
             JOIN tokens t ON u.id = t.user_id
             WHERE t.token_validation = :validation
             """
@@ -56,7 +56,7 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
             .map { rs, _, _ ->
                 val user = User(
                     rs.getInt("id"),
-                    rs.getString("username"),
+                    rs.getString("name"),
                     PasswordValidationInfo(rs.getString("password_validation"))
                 )
                 val token = Token(

@@ -14,10 +14,15 @@ dependencies {
     implementation(project(":modules:services"))
     implementation(project(":modules:domain"))
 
+    // To use Spring MVC and the Servlet API
     implementation("org.springframework:spring-webmvc:6.2.10")
+    compileOnly("jakarta.servlet:jakarta.servlet-api:6.1.0")
+
+    // To use SLF4J
     implementation("org.slf4j:slf4j-api:2.0.16")
-    implementation("jakarta.inject:jakarta.inject-api:2.0.1")
-    implementation("jakarta.servlet:jakarta.servlet-api:6.0.0") // 👈 ADICIONA ISTO
+
+    // To use Kotlin specific date and time functions
+    implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.4.1")
 }
 
 tasks.test {

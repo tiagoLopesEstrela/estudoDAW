@@ -1,0 +1,13 @@
+###Register
+POST http://localhost:8080/api/register
+Content-Type: application/json
+
+{
+  "name": "lukateste",
+  "password": "lamasu123"
+}
+
+
+### 👤 User - Profile by name
+GET http://localhost:8080/api/user/name/admin
+Accept: application/json

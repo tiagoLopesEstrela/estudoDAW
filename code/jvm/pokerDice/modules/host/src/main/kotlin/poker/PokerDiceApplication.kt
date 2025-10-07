@@ -14,12 +14,12 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
 import poker.invite.InviteDomainConfig
 import poker.invite.Sha256InviteEncoder
 import poker.user.Sha256TokenEncoder
-import poker.poker.UsersDomainConfig
 import poker.pipeline.AuthenticationInterceptor
 import poker.pipeline.AuthenticatedUserArgumentResolver
 import poker.jbdi.configureWithAppRequirements
 import poker.lobby.LobbyDomain
 import poker.match.MatchDomain
+import poker.user.UsersDomainConfig
 import kotlin.time.Duration.Companion.hours
 
 @SpringBootApplication

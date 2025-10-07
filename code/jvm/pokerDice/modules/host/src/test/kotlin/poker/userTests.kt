@@ -20,7 +20,7 @@ class UserTests {
         val client = WebTestClient.bindToServer().baseUrl("http://localhost:$port/api").build()
 
         // and: a random user
-        val username = newTestUserName()
+        val name = newTestUserName()
         val password = "changeit"
 
         // when: creating an user
@@ -28,7 +28,7 @@ class UserTests {
         client.post().uri("/register")
             .bodyValue(
                 mapOf(
-                    "username" to username,
+                    "username" to name,
                     "password" to password,
                 ),
             )

@@ -20,23 +20,15 @@ data class TokenExternalInfo(
     val tokenExpiration: Instant,
 )
 
-sealed class UserRegistrationError {
-    data object UserAlreadyExists : UserRegistrationError()
-
-    data object InsecurePassword : UserRegistrationError()
+sealed class UserError {
+    data object UserAlreadyExists : UserError()
+    data object InsecurePassword : UserError()
+    data object InvitationDontExist : UserError()
+    data object InvitationExpired : UserError()
+    data object InvitationUsed : UserError()
 }
-sealed class UserRegisterError {
-    data object InvitationDontExist : UserRegisterError()
 
-    data object InvitationExpired : UserRegisterError()
-
-    data object InvitationUsed : UserRegisterError()
-
-    data object UserAlreadyExists : UserRegisterError()
-
-    data object InsecurePassword : UserRegisterError()
-}
-typealias UserCreationResult = Either<UserRegistrationError, Int>
+typealias UserCreationResult = Either<UserError, Int>
 
 sealed class TokenCreationError {
     data object UserOrPasswordAreInvalid : TokenCreationError()
@@ -50,38 +42,38 @@ class UsersServices(
     private val clock: Clock,
 ) {
     fun register(
-        username: String,
+        name: String,
         password: String,
     ): UserCreationResult {
         if (!usersDomain.isSafePassword(password)) {
-            return failure(UserRegistrationError.InsecurePassword)
+            return failure(UserError.InsecurePassword)
         }
 
         val passwordValidationInfo = usersDomain.createPasswordValidationInformation(password)
 
         return transactionManager.run {
             val usersRepository = it.usersRepository
-            if (usersRepository.getUserByName(username) != null) {
-                failure(UserRegistrationError.UserAlreadyExists)
+            if (usersRepository.getUserByName(name) != null) {
+                failure(UserError.UserAlreadyExists)
             } else {
-                val id = usersRepository.createUser(username, passwordValidationInfo)
+                val id = usersRepository.createUser(name, passwordValidationInfo)
                 success(id)
             }
         }
     }
 
     fun createToken(
-        username: String,
+        name: String,
         password: String,
     ): TokenCreationResult {
-        if (username.isBlank() || password.isBlank()) {
+        if (name.isBlank() || password.isBlank()) {
             return failure(TokenCreationError.UserOrPasswordAreInvalid)
         }
 
         return transactionManager.run {
             val usersRepository = it.usersRepository
             val user: User =
-                usersRepository.getUserByName(username)
+                usersRepository.getUserByName(name)
                     ?: return@run failure(TokenCreationError.UserOrPasswordAreInvalid)
 
             if (!usersDomain.validatePassword(password, user.password.toString())) {
@@ -133,12 +125,12 @@ class UsersServices(
         }
     }
 
-    fun getUserByName(username: String): User? {
-        if (username.isBlank()) return null
+    fun getUserByName(name: String): User? {
+        if (name.isBlank()) return null
 
         return transactionManager.run {
             val usersRepository = it.usersRepository
-            usersRepository.getUserByName(username)
+            usersRepository.getUserByName(name)
         }
     }
 

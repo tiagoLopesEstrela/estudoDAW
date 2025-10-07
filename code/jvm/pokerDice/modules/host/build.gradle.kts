@@ -15,7 +15,6 @@ repositories {
 
 dependencies {
     testImplementation(kotlin("test"))
-    implementation(project(":modules:domain"))
     implementation(project(":modules:repositoryJbdi"))
     implementation(project(":modules:services"))
     implementation(project(":modules:http"))
@@ -33,12 +32,12 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.4.1")
 
     // To get password encode
-    implementation("org.springframework.security:spring-security-core:6.3.0")
+    implementation("org.springframework.security:spring-security-core:6.5.4")
 
     // To use WebTestClient on tests
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-starter-webflux")
-    implementation("org.springframework.boot:spring-boot-starter-security:3.3.4")
+
     testImplementation(kotlin("test"))
 
 }
