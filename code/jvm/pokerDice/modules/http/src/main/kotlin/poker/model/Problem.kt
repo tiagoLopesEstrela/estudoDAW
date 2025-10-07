@@ -10,7 +10,7 @@ class Problem(
 
     companion object {
         const val MEDIA_TYPE = "application/problem+json"
-        private const val BASE_URL = ""
+        private const val BASE_URL = "https://github.com/isel-leic-daw/2025-daw-leic53d-leic53d-02/tree/main/docs/problems/"
 
         fun response(
             status: Int,
