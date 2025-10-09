@@ -1,6 +1,4 @@
-package poker.poker
-
-import poker.Face
+package poker
 
 enum class HandRank(val strength: Int) {
     FIVE_OF_A_KIND(7),
@@ -33,7 +31,6 @@ class Hand(val faces: List<Face>) : Comparable<Hand> {
     override fun compareTo(other: Hand): Int =
         this.rank().strength.compareTo(other.rank().strength)
 
-    // ---- classificadores ----
 
     private fun isFiveOfAKind(): Boolean {
         val value = faces.first()

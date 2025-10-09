@@ -1,17 +1,20 @@
 package poker.match
 
-import poker.poker.Player
 import poker.round.Round
+import poker.user.User
 
 enum class MatchStatus {
-   WAITING, ONGOING, FINISHED
+    ONGOING,
+    FINISHED
 }
 
 data class Match(
     val id : Int,
     val lobbyId: Int,
-    val players : List<Player>,
-    val currentRound: Int = 0,
-    val status: MatchStatus = MatchStatus.WAITING,
-    val rounds: List<Round> = emptyList()
+    var players : List<User>,
+    var currentRound: Int = 0,
+    val ante: Int,
+    val totalRounds: Int,
+    var status: MatchStatus = MatchStatus.ONGOING,
+    val rounds: MutableList<Round> = mutableListOf(),
 )

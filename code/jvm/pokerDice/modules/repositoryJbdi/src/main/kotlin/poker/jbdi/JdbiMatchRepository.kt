@@ -11,66 +11,77 @@ import org.jdbi.v3.core.Handle
 
 class JdbiMatchRepository(private val handle : Handle) : MatchRepository {
 
-    override fun createMatch(lobbyId: Int): Match {
+    override fun createMatch(lobbyId: Int, ante: Int, totalRounds: Int): Match {
         val matchId = handle.createUpdate(
             """
-        INSERT INTO dbo.MATCH (lobbyId, currentRound, status)
-        VALUES (:lobbyId, :currentRound, :status)
-        """
+            INSERT INTO dbo.MATCH (lobbyId, currentRound, ante, totalRounds, status)
+            VALUES (:lobbyId, 0, :ante, :totalRounds, :status)
+            """
         )
             .bind("lobbyId", lobbyId)
-            .bind("currentRound", 0)
-            .bind("status", MatchStatus.WAITING.name)
+            .bind("ante", ante)
+            .bind("totalRounds", totalRounds)
+            .bind("status", MatchStatus.ONGOING.name)
             .executeAndReturnGeneratedKeys("id")
             .mapTo(Int::class.java)
             .one()
+
         return getMatchById(matchId)!!
     }
 
     override fun getMatchById(id: Int): Match? =
         handle.createQuery(
             """
-        SELECT id, lobbyId, currentRound, status
-        FROM dbo.MATCH
-        WHERE id = :id
-        """
+            SELECT id, lobbyId, currentRound, ante, totalRounds, status
+            FROM dbo.MATCH
+            WHERE id = :id
+            """
         )
             .bind("id", id)
-            .mapTo(Match::class.java)
+            .map { rs, _, _ ->
+                Match(
+                    id = rs.getInt("id"),
+                    lobbyId = rs.getInt("lobbyId"),
+                    players = emptyList(), // preencher via MATCH_PLAYER depois
+                    currentRound = rs.getInt("currentRound"),
+                    ante = rs.getInt("ante"),
+                    totalRounds = rs.getInt("totalRounds"),
+                    status = MatchStatus.valueOf(rs.getString("status"))
+                )
+            }
             .singleOrNull()
 
     override fun updateStatus(matchId: Int, status: String) {
         handle.createUpdate(
             """
-        UPDATE dbo.MATCH
-        SET status = :status
-        WHERE id = :matchId
-        """
+            UPDATE dbo.MATCH
+            SET status = :status
+            WHERE id = :matchId
+            """
         )
             .bind("status", status)
             .bind("matchId", matchId)
             .execute()
     }
 
-    override fun addPlayerToMatch(matchId: Int, playerId: Int, balance: Int) {
+    override fun addPlayerToMatch(matchId: Int, playerId: Int) {
         handle.createUpdate(
             """
-        INSERT INTO dbo.MATCH_PLAYER (matchId, playerId, balance)
-        VALUES (:matchId, :playerId, :balance)
-        """
+            INSERT INTO dbo.MATCH_PLAYER (match_id, user_id)
+            VALUES (:matchId, :playerId)
+            """
         )
             .bind("matchId", matchId)
             .bind("playerId", playerId)
-            .bind("balance", balance)
             .execute()
     }
 
     override fun createRound(round: Round): Int =
         handle.createUpdate(
             """
-        INSERT INTO dbo.ROUND (matchId, roundNumber, pot, winnerId)
-        VALUES (:matchId, :roundNumber, :pot, :winnerId)
-        """
+            INSERT INTO dbo.ROUND (match_id, round_number, pot, winner_Id)
+            VALUES (:matchId, :roundNumber, :pot, :winnerId)
+            """
         )
             .bind("matchId", round.matchId)
             .bind("roundNumber", round.roundNumber)
@@ -83,10 +94,10 @@ class JdbiMatchRepository(private val handle : Handle) : MatchRepository {
     override fun getRoundsByMatch(matchId: Int): List<Round> =
         handle.createQuery(
             """
-        SELECT id, matchId, roundNumber, pot, winnerId
-        FROM dbo.ROUND
-        WHERE matchId = :matchId
-        """
+            SELECT id, match_id, round_number, pot, winner_Id
+            FROM dbo.ROUND
+            WHERE match_id = :matchId
+            """
         )
             .bind("matchId", matchId)
             .mapTo(Round::class.java)
@@ -95,24 +106,24 @@ class JdbiMatchRepository(private val handle : Handle) : MatchRepository {
     override fun setRoundWinner(roundId: Int, playerId: Int) {
         handle.createUpdate(
             """
-        UPDATE dbo.ROUND
-        SET winnerId = :playerId
-        WHERE id = :roundId
-        """
+            UPDATE dbo.ROUND
+            SET winner_Id = :playerId
+            WHERE id = :roundId
+            """
         )
             .bind("playerId", playerId)
             .bind("roundId", roundId)
             .execute()
     }
 
-    override fun createTurn(turn: Turn): Int =
+    override fun createTurn(roundId: Int, turn: TurnResult): Int =
         handle.createUpdate(
             """
-        INSERT INTO dbo.TURN (roundId, playerId, finalHand)
+        INSERT INTO dbo.TURN (round_id, user_id, final_hand)
         VALUES (:roundId, :playerId, :finalHand)
         """
         )
-            .bind("roundId", turn.roundId)
+            .bind("roundId", roundId)
             .bind("playerId", turn.playerId)
             .bind("finalHand", turn.finalHand)
             .executeAndReturnGeneratedKeys("id")
@@ -122,36 +133,22 @@ class JdbiMatchRepository(private val handle : Handle) : MatchRepository {
     override fun getTurnsByRound(roundId: Int): List<Turn> =
         handle.createQuery(
             """
-        SELECT id, roundId, playerId, finalHand
-        FROM dbo.TURN
-        WHERE roundId = :roundId
-        """
+            SELECT id, round_id, user_id, final_hand, rolls_json, hand_rank, rolls_count
+            FROM dbo.TURN
+            WHERE round_id = :roundId
+            """
         )
             .bind("roundId", roundId)
             .mapTo(Turn::class.java)
             .list()
 
-    override fun updateTurnFinalHand(turnId: Int, finalHand: String) {
-        handle.createUpdate(
-            """
-        UPDATE dbo.TURN
-        SET finalHand = :finalHand
-        WHERE id = :turnId
-        """
-        )
-            .bind("finalHand", finalHand)
-            .bind("turnId", turnId)
-            .execute()
-
-    }
-
     override fun saveRound(round: Round) {
         handle.createUpdate(
             """
-        UPDATE dbo.ROUND
-        SET pot = :pot, winnerId = :winnerId
-        WHERE id = :id
-        """
+            UPDATE dbo.ROUND
+            SET pot = :pot, winner_Id = :winnerId
+            WHERE id = :id
+            """
         )
             .bind("pot", round.pot)
             .bind("winnerId", round.winnerId)
@@ -163,21 +160,23 @@ class JdbiMatchRepository(private val handle : Handle) : MatchRepository {
         handle.createUpdate(
             """
         UPDATE dbo.TURN
-        SET finalHand = :finalHand
+        SET final_hand = :finalHand, hand_rank = :handRank
         WHERE id = :id
         """
         )
             .bind("finalHand", turn.finalHand)
+            .bind("handRank", turn.score) // ou converter score em string, se necessário
             .bind("id", turn.turnId)
             .execute()
     }
+
     override fun saveRoundResult(result: RoundResult) {
         handle.createUpdate(
             """
-        UPDATE dbo.ROUND
-        SET pot = :pot, winnerId = :winnerId
-        WHERE id = :roundId
-        """
+            UPDATE dbo.ROUND
+            SET pot = :pot, winner_Id = :winnerId
+            WHERE id = :roundId
+            """
         )
             .bind("pot", result.pot)
             .bind("winnerId", result.winnerId)

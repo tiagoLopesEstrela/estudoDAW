@@ -1,7 +1,7 @@
 package poker.user
 
 
-import poker.poker.PasswordValidationInfo
+import poker.PasswordValidationInfo
 import poker.token.TokenEncoder
 import poker.token.TokenValidationInfo
 

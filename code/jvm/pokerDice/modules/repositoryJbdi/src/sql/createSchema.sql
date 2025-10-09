@@ -3,7 +3,8 @@ create schema dbo;
 create table dbo.User(
     id int generated always as identity primary key,
     name VARCHAR(100) unique not null,
-    password_validation VARCHAR(256) not null
+    password_validation VARCHAR(256) not null,
+    balance int not null
 );
 
 create table dbo.Tokens(
@@ -19,7 +20,9 @@ CREATE TABLE dbo.LOBBY (
    description TEXT,
    hostId INT NOT NULL REFERENCES dbo.User(id),
    rounds INT NOT NULL,
+   ante INT NOT NULL DEFAULT 1,
    expectedPlayers INT NOT NULL,
+   state VARCHAR(20) NOT NULL CHECK(state IN ('OPEN','FULL','CLOSED')),
    timeout BIGINT
 );
 
@@ -29,45 +32,43 @@ CREATE TABLE dbo.LOBBY_PLAYER (
     PRIMARY KEY(lobbyId, userId)
 );
 
-CREATE TABLE dbo.PLAYER (
-    id SERIAL PRIMARY KEY,
-    userId INT REFERENCES dbo.USER(id),
-    balance INT NOT NULL
-);
-
 CREATE TABLE dbo.MATCH (
     id SERIAL PRIMARY KEY,
-    lobbyId INT REFERENCES dbo.LOBBY(id),
+    lobbyId INT REFERENCES dbo.LOBBY(id) ON DELETE CASCADE,
     currentRound INT DEFAULT 0,
-    status VARCHAR(20) NOT NULL CHECK(status IN ('WAITING','ONGOING','FINISHED'))
+    ante INT NOT NULL,
+    totalRounds INT NOT NULL,
+    status VARCHAR(20) NOT NULL CHECK(status IN ('ONGOING','FINISHED'))
 );
 
 CREATE TABLE dbo.MATCH_PLAYER (
-    matchId INT REFERENCES dbo.MATCH(id),
-    playerId INT REFERENCES dbo.PLAYER(id),
-    balance INT NOT NULL,
-    PRIMARY KEY(matchId, playerId)
+    match_id INTEGER REFERENCES dbo.MATCH(id) ON DELETE CASCADE,
+    user_id INTEGER REFERENCES dbo.USER(id) ON DELETE CASCADE,
+    PRIMARY KEY (match_id, user_id)
 );
 
 CREATE TABLE dbo.ROUND (
    id SERIAL PRIMARY KEY,
-   matchId INT REFERENCES dbo.MATCH(id),
-   roundNumber INT NOT NULL,
+   match_id INTEGER REFERENCES dbo.MATCH(id) ON DELETE CASCADE,
+   round_number INT NOT NULL,
    pot INT NOT NULL DEFAULT 0,
-   winnerId INT REFERENCES dbo.PLAYER(id)
+   winner_Id INT REFERENCES dbo.USER(id)
 );
 
 CREATE TABLE dbo.TURN (
-  id SERIAL PRIMARY KEY,
-  roundId INT REFERENCES dbo.ROUND(id),
-  playerId INT REFERENCES dbo.PLAYER(id),
-  finalHand VARCHAR(20)
+   id SERIAL PRIMARY KEY,
+   round_id INTEGER REFERENCES dbo.ROUND(id) ON DELETE CASCADE,
+   user_id INTEGER REFERENCES dbo.USER(id),
+   rolls_json TEXT,
+   final_hand VARCHAR(20),
+   hand_rank VARCHAR(50),
+   rolls_count INT DEFAULT 0
 );
 
 CREATE TABLE dbo.APP_INVITE(
    id SERIAL PRIMARY KEY,
    inviterId INT REFERENCES dbo.USER(id),
-   inviteValidationInfo VARCHAR(255) UNIQUE NOT NULL,
+   invite_code VARCHAR(255) UNIQUE NOT NULL,
    state VARCHAR(20) NOT NULL CHECK(state IN ('pending', 'used', 'expired')),
    createdAt BIGINT NOT NULL
 );

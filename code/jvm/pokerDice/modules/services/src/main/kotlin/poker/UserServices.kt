@@ -56,7 +56,10 @@ class UsersServices(
             if (usersRepository.getUserByName(name) != null) {
                 failure(UserError.UserAlreadyExists)
             } else {
-                val id = usersRepository.createUser(name, passwordValidationInfo)
+                val id = usersRepository.createUser(
+                    name, passwordValidationInfo,
+                    balance = TODO()
+                )
                 success(id)
             }
         }

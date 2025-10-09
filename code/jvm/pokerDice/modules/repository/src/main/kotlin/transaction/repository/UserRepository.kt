@@ -1,14 +1,15 @@
 package transaction.repository
 
-import poker.poker.PasswordValidationInfo
 import poker.invite.InviteDomain
 import poker.token.TokenValidationInfo
 import poker.user.User
 import poker.utils.Token
 import kotlinx.datetime.Instant
+import poker.PasswordValidationInfo
+import poker.utils.Balance
 
 interface UserRepository {
-    fun createUser(name : String, passwordValidation : PasswordValidationInfo): Int
+    fun createUser(name : String, passwordValidation : PasswordValidationInfo, balance: Int): Int
     fun getUserByName(name: String): User?
     fun doesUserExistByName(name: String): Boolean
     fun createToken(token: Token, maxTokens: Int): Int
