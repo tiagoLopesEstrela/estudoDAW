@@ -1,12 +1,12 @@
 package poker.match
 
-import poker.poker.Player
 import poker.round.Round
+import poker.user.User
 
 data class MatchState(
     val matchId: Int,
     val currentRound: Int,
     val status: MatchStatus,
-    val players: List<Player>,
+    val players: List<User>,
     val rounds: List<Round>
 )

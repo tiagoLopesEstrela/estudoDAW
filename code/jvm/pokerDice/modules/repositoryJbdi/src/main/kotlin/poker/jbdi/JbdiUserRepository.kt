@@ -1,6 +1,7 @@
 package poker.jbdi
 
-import poker.poker.PasswordValidationInfo
+import kotlinx.datetime.Clock
+import poker.PasswordValidationInfo
 import poker.invite.InviteDomain
 import poker.token.TokenValidationInfo
 import poker.user.User
@@ -11,33 +12,35 @@ import org.jdbi.v3.core.Handle
 import poker.utils.Token
 
 class JbdiUserRepository(private val handle: Handle) : UserRepository {
-    override fun createUser(name: String, passwordValidation: PasswordValidationInfo): Int =
+    override fun createUser(name: String, passwordValidation: PasswordValidationInfo, balance: Int ): Int =
         handle.createUpdate(
             """
-            INSERT INTO users (username, password_validation)
-            VALUES (:name, :password_validation)
-            """
+        INSERT INTO dbo.user (name, password_validation, balance)
+        VALUES (:name, :password_validation, :balance)
+        """
         )
             .bind("name", name)
             .bind("password_validation", passwordValidation.validationInfo)
+            .bind("balance", balance)
             .executeAndReturnGeneratedKeys("id")
             .mapTo(Int::class.java)
             .one()
 
     override fun getUserByName(name: String): User? =
-        handle.createQuery("SELECT id, username, password_validation FROM users WHERE username = :name")
+        handle.createQuery("SELECT id, name, password_validation FROM dbo.user WHERE name = :name")
             .bind("name", name)
             .map { rs, _, _ ->
                 User(
                     rs.getInt("id"),
-                    rs.getString("username"),
-                    PasswordValidationInfo(rs.getString("password_validation"))
+                    rs.getString("name"),
+                    PasswordValidationInfo(rs.getString("password_validation")),
+                    rs.getInt("balance") // NOVO
                 )
             }
             .singleOrNull()
 
     override fun doesUserExistByName(name: String): Boolean =
-        handle.createQuery("SELECT COUNT(*) FROM users WHERE username = :name")
+        handle.createQuery("SELECT COUNT(*) FROM user WHERE name = :name")
             .bind("name", name)
             .mapTo(Int::class.java)
             .one() > 0
@@ -45,9 +48,9 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
     override fun getTokenByTokenValidationInfo(tokenValidationInfo: TokenValidationInfo): Pair<User, Token>? =
         handle.createQuery(
             """
-            SELECT u.id, u.username, u.password_validation,
+            SELECT u.id, u.name, u.password_validation,
                    t.token_validation, t.created_at, t.last_used_at
-            FROM users u
+            FROM user u
             JOIN tokens t ON u.id = t.user_id
             WHERE t.token_validation = :validation
             """
@@ -56,8 +59,9 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
             .map { rs, _, _ ->
                 val user = User(
                     rs.getInt("id"),
-                    rs.getString("username"),
-                    PasswordValidationInfo(rs.getString("password_validation"))
+                    rs.getString("name"),
+                    PasswordValidationInfo(rs.getString("password_validation")),
+                    balance = rs.getInt("balance")
                 )
                 val token = Token(
                     TokenValidationInfo(rs.getString("token_validation")),
@@ -71,7 +75,7 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
 
 
     override fun createToken(token: Token, maxTokens: Int): Int {
-        // remover tokens antigos se exceder limite
+
         handle.createUpdate(
             """
             DELETE FROM tokens
@@ -85,6 +89,8 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
         )
             .bind("user_id", token.userId)
             .bind("maxTokens", maxTokens - 1)
+            .bind("created_at", token.createdAt.epochSeconds)
+            .bind("last_used_at", token.lastUsedAt.epochSeconds)
             .execute()
 
         return handle.createUpdate(
@@ -129,12 +135,13 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
     override fun createInvite(inviterId: Int, validationInfo: String): Int =
         handle.createUpdate(
             """
-            INSERT INTO invites(user_id, code, used, created_at)
-            VALUES (:user_id, :code, false, now())
-            """
+        INSERT INTO dbo.APP_INVITE(inviterId, invite_code, state, createdAt)
+        VALUES (:inviterId, :invite_code, 'pending', :createdAt)
+        """
         )
-            .bind("user_id", inviterId)
-            .bind("code", validationInfo)
+            .bind("inviterId", inviterId)
+            .bind("invite_code", validationInfo)
+            .bind("createdAt", Clock.System.now().epochSeconds)
             .executeAndReturnGeneratedKeys("id")
             .mapTo(Int::class.java)
             .one()

@@ -13,7 +13,7 @@ repositories {
 
 dependencies {
     testImplementation(kotlin("test"))
-    api("org.springframework.security:spring-security-core:6.3.0")
+    api("org.springframework.security:spring-security-core:6.5.5")
     implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.5.0")
 }
 

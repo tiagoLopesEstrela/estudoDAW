@@ -1,4 +1,4 @@
-package poker.poker
+package poker
 
 data class PasswordValidationInfo(
     val validationInfo: String,

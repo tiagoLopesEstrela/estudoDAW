@@ -1,37 +1,31 @@
 package poker.jbdi
 
-import poker.poker.Player
 import poker.lobby.Lobby
 import poker.user.User
 import org.jdbi.v3.core.Handle
+import poker.lobby.LobbyStatus
 import transaction.repository.LobbyRepository
-import poker.utils.Balance
-import poker.utils.Description
 import poker.utils.ExpectedPlayers
 import poker.utils.Id
 import poker.utils.Name
-import poker.utils.Rounds
 import kotlin.time.Duration.Companion.milliseconds
 
 class JbdiLobbyRepository(private val handle: Handle) : LobbyRepository {
 
-    override fun createLobby(name: String, isPublic: Boolean, hostId: Int): Lobby {
-        val defaultRounds = 5
-        val defaultExpectedPlayers = 4
-        val defaultTimeoutMs = 0L
-
+    override fun createLobby(name: String, isPublic: Boolean, hostId: Int, rounds: Int , expectedPlayers: Int , ante: Int , timeout: Long ): Lobby {
         val id = handle.createUpdate(
             """
-            INSERT INTO dbo.LOBBY (name, description, hostId, rounds, expectedPlayers, timeout)
-            VALUES (:name, :description, :hostId, :rounds, :expectedPlayers, :timeout)
+            INSERT INTO dbo.LOBBY (name, description, hostId, rounds, expectedPlayers, ante, state, timeout)
+            VALUES (:name, :description, :hostId, :rounds, :expectedPlayers, :ante, 'OPEN', :timeout)
             """
         )
             .bind("name", name)
             .bind("description", if (isPublic) "public" else "private")
             .bind("hostId", hostId)
-            .bind("rounds", defaultRounds)
-            .bind("expectedPlayers", defaultExpectedPlayers)
-            .bind("timeout", defaultTimeoutMs)
+            .bind("rounds", rounds)
+            .bind("expectedPlayers", expectedPlayers)
+            .bind("ante", ante)
+            .bind("timeout", timeout)
             .executeAndReturnGeneratedKeys("id")
             .mapTo(Int::class.java)
             .one()
@@ -42,8 +36,9 @@ class JbdiLobbyRepository(private val handle: Handle) : LobbyRepository {
     override fun getLobbyById(id: Int): Lobby? {
         val lobbyRow = handle.createQuery(
             """
-            SELECT id, name, description, hostId, rounds, expectedPlayers, COALESCE(timeout,0) as timeout
-            FROM dbo.LOBBY WHERE id = :id
+            SELECT id, name, description, hostId, rounds, expectedPlayers, ante, state, COALESCE(timeout,0) AS timeout
+            FROM dbo.LOBBY
+            WHERE id = :id
             """
         )
             .bind("id", id)
@@ -52,47 +47,59 @@ class JbdiLobbyRepository(private val handle: Handle) : LobbyRepository {
 
         val hostUser = handle.createQuery(
             """
-            SELECT id, name, password_validation as password
+            SELECT id, name, password_validation, balance
             FROM dbo.USER
             WHERE id = :hostId
             """
         )
             .bind("hostId", lobbyRow.hostId)
-            .mapTo(User::class.java)
+            .map { rs, _, _ ->
+                User(
+                    id = rs.getInt("id"),
+                    name = rs.getString("name"),
+                    password = rs.getString("password_validation"),
+                    balance = rs.getInt("balance")
+                )
+            }
             .one()
 
-        val players: List<Player> = handle.createQuery(
+        val players: List<User> = handle.createQuery(
             """
-            SELECT u.id, u.name, u.password_validation as password
+            SELECT u.id, u.name, u.password_validation, u.balance
             FROM dbo.LOBBY_PLAYER lp
             JOIN dbo.USER u ON u.id = lp.userId
             WHERE lp.lobbyId = :lobbyId
             """
         )
             .bind("lobbyId", id)
-            .mapTo(User::class.java)
+            .map { rs, _, _ ->
+                User(
+                    id = rs.getInt("id"),
+                    name = rs.getString("name"),
+                    password = rs.getString("password_validation"),
+                    balance = rs.getInt("balance")
+                )
+            }
             .list()
-            .map { user -> Player(user = user, balance = Balance(0)) }
+
+        val status = LobbyStatus.valueOf(lobbyRow.state)
 
         return Lobby(
             id = Id(lobbyRow.id),
             name = Name(lobbyRow.name),
             host = hostUser,
-            description = Description(lobbyRow.description ?: ""),
-            rounds = Rounds(lobbyRow.rounds),
+            description = lobbyRow.description ?: "",
+            rounds = lobbyRow.rounds,
             players = players,
             expectedPlayers = ExpectedPlayers(lobbyRow.expectedPlayers),
-            timeout = lobbyRow.timeout.milliseconds
+            timeout = lobbyRow.timeout.milliseconds,
+            ante = lobbyRow.ante,
+            status = status
         )
     }
 
     override fun listAvailableLobbies(): List<Lobby> {
-        val ids = handle.createQuery(
-            """
-            SELECT id FROM dbo.LOBBY
-            """
-        ).mapTo(Int::class.java).list()
-
+        val ids = handle.createQuery("SELECT id FROM dbo.LOBBY").mapTo(Int::class.java).list()
         return ids.mapNotNull { getLobbyById(it) }
     }
 
@@ -107,6 +114,8 @@ class JbdiLobbyRepository(private val handle: Handle) : LobbyRepository {
             .bind("lobbyId", lobbyId)
             .bind("userId", userId)
             .execute()
+
+        updateLobbyStatus(lobbyId)
     }
 
     override fun removePlayerFromLobby(lobbyId: Int, userId: Int) {
@@ -119,13 +128,12 @@ class JbdiLobbyRepository(private val handle: Handle) : LobbyRepository {
             .bind("lobbyId", lobbyId)
             .bind("userId", userId)
             .execute()
+
+        updateLobbyStatus(lobbyId)
     }
 
     override fun closeLobby(lobbyId: Int) {
-        handle.createUpdate("DELETE FROM dbo.LOBBY_PLAYER WHERE lobbyId = :lobbyId")
-            .bind("lobbyId", lobbyId)
-            .execute()
-        handle.createUpdate("DELETE FROM dbo.LOBBY WHERE id = :lobbyId")
+        handle.createUpdate("UPDATE dbo.LOBBY SET state = 'CLOSED' WHERE id = :lobbyId")
             .bind("lobbyId", lobbyId)
             .execute()
     }
@@ -138,6 +146,28 @@ class JbdiLobbyRepository(private val handle: Handle) : LobbyRepository {
         return id?.let { getLobbyById(it) }
     }
 
+    private fun updateLobbyStatus(lobbyId: Int) {
+        val playerCount = handle.createQuery("SELECT COUNT(*) FROM dbo.LOBBY_PLAYER WHERE lobbyId = :lobbyId")
+            .bind("lobbyId", lobbyId)
+            .mapTo(Int::class.java)
+            .one()
+
+        val expectedPlayers = handle.createQuery("SELECT expectedPlayers FROM dbo.LOBBY WHERE id = :lobbyId")
+            .bind("lobbyId", lobbyId)
+            .mapTo(Int::class.java)
+            .one()
+
+        val newState = when {
+            playerCount >= expectedPlayers -> "FULL"
+            else -> "OPEN"
+        }
+
+        handle.createUpdate("UPDATE dbo.LOBBY SET state = :state WHERE id = :lobbyId")
+            .bind("state", newState)
+            .bind("lobbyId", lobbyId)
+            .execute()
+    }
+
     private data class LobbyRow(
         val id: Int,
         val name: String,
@@ -145,6 +175,8 @@ class JbdiLobbyRepository(private val handle: Handle) : LobbyRepository {
         val hostId: Int,
         val rounds: Int,
         val expectedPlayers: Int,
+        val ante: Int,
+        val state: String,
         val timeout: Long
     )
 }

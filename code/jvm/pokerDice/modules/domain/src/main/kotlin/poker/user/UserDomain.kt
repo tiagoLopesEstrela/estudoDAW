@@ -1,10 +1,10 @@
 package poker.user
 
 
-import poker.poker.PasswordValidationInfo
+import poker.PasswordValidationInfo
 import poker.token.TokenEncoder
 import poker.token.TokenValidationInfo
-import poker.poker.UsersDomainConfig
+
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
 import org.springframework.security.crypto.password.PasswordEncoder

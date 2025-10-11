@@ -7,16 +7,15 @@ import poker.turn.Turn
 import poker.turn.TurnResult
 
 interface MatchRepository {
-    fun createMatch(lobbyId: Int): Match
+    fun createMatch(lobbyId: Int,ante: Int, totalRounds: Int): Match
     fun getMatchById(id: Int): Match?
     fun updateStatus(matchId: Int, status: String)
-    fun addPlayerToMatch(matchId: Int, playerId: Int, balance: Int)
+    fun addPlayerToMatch(matchId: Int, playerId: Int)
     fun createRound(round: Round): Int
     fun getRoundsByMatch(matchId: Int): List<Round>
     fun setRoundWinner(roundId: Int, playerId: Int)
-    fun createTurn(turn: Turn): Int
+    fun createTurn(roundId : Int, turn: TurnResult): Int
     fun getTurnsByRound(roundId: Int): List<Turn>
-    fun updateTurnFinalHand(turnId: Int, finalHand: String)
     fun saveRound(round: Round)
     fun saveTurn(turn: TurnResult)
     fun saveRoundResult(result: RoundResult)

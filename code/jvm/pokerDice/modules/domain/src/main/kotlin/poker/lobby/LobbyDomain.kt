@@ -1,28 +1,31 @@
 package poker.lobby
 
 import org.springframework.stereotype.Component
-import poker.poker.Player
+import poker.user.User
+import kotlin.time.Duration.Companion.milliseconds
 
 @Component
 class LobbyDomain() {
-    fun canStartMatch(lobby: Lobby): Boolean {
-        return lobby.players.size >= 2 &&
-                lobby.players.size == lobby.expectedPlayers.count
+    fun canStartMatch(lobby: Lobby, currentTime: Long): Boolean {
+        val minPlayersMet = lobby.players.size >= 2
+        val fullLobby = lobby.players.size == lobby.expectedPlayers.count
+        val timeoutElapsed = lobby.timeout != null && currentTime.milliseconds >= lobby.timeout
+        return minPlayersMet && (fullLobby || timeoutElapsed)
     }
-    fun addPlayer(lobby: Lobby, player: Player): Lobby {
-        require(lobby.players.size < lobby.expectedPlayers.count) {
-            "Lobby já está cheio"
-        }
+    fun addPlayer(lobby: Lobby, player: User): Lobby {
+        require(lobby.status == LobbyStatus.OPEN) { "Não é possível entrar em um lobby fechado" }
+        require(lobby.players.size < lobby.expectedPlayers.count) { "Lobby já está cheio" }
         return lobby.copy(players = lobby.players + player)
     }
     fun removePlayer(lobby: Lobby, playerId: Int): Lobby {
-        return lobby.copy(players = lobby.players.filterNot { it.user.id == playerId })
+        return lobby.copy(players = lobby.players.filterNot { it.id == playerId })
     }
-    fun canCloseLobby(lobby: Lobby, userId: Int): Boolean {
-        return lobby.host.id == userId
+    fun closeLobby(lobby: Lobby, userId: Int): Lobby {
+        require(lobby.host.id == userId) { "Apenas o host pode fechar o lobby" }
+        return lobby.copy(status = LobbyStatus.CLOSED)
     }
 
     fun isPlayerInLobby(lobby: Lobby, playerId: Int): Boolean {
-        return lobby.players.any { it.user.id == playerId }
+        return lobby.players.any { it.id == playerId }
     }
 }

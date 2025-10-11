@@ -1,5 +1,5 @@
 package poker.controllers
-import poker.UserRegisterError
+import poker.UserError
 import org.slf4j.LoggerFactory
 import poker.user.AuthenticatedUser
 import org.springframework.http.ResponseEntity
@@ -22,7 +22,7 @@ class UsersController(
     fun register(
         @RequestBody input: UserRegisterInputModel,
     ): ResponseEntity<*> {
-        val res = userService.register(input.username, input.password)
+        val res = userService.register(input.name, input.password)
         return when (res) {
             is Either.Right<*> ->
                 ResponseEntity
@@ -32,13 +32,13 @@ class UsersController(
                         Routes.User.LOGIN,
                     ).build<Unit>()
             is Either.Left<*> -> {
-                val error = res.value as UserRegisterError
+                val error = res.value as UserError
                 when (error) {
-                    UserRegisterError.InsecurePassword -> Problem.response(400, Problem.insecurePassword)
-                    UserRegisterError.UserAlreadyExists -> Problem.response(400, Problem.userAlreadyExists)
-                    UserRegisterError.InvitationDontExist -> Problem.response(400, Problem.invitationDontExist)
-                    UserRegisterError.InvitationExpired -> Problem.response(400, Problem.invitationExpired)
-                    UserRegisterError.InvitationUsed -> Problem.response(400, Problem.invitationUsed)
+                    UserError.InsecurePassword -> Problem.response(400, Problem.insecurePassword)
+                    UserError.UserAlreadyExists -> Problem.response(400, Problem.userAlreadyExists)
+                    UserError.InvitationDontExist -> Problem.response(400, Problem.invitationDontExist)
+                    UserError.InvitationExpired -> Problem.response(400, Problem.invitationExpired)
+                    UserError.InvitationUsed -> Problem.response(400, Problem.invitationUsed)
                 }
             }
         }
@@ -48,7 +48,7 @@ class UsersController(
     fun login(
         @RequestBody input: UserLoginInputModel,
     ): ResponseEntity<*> {
-        val res = userService.createToken(input.username, input.password)
+        val res = userService.createToken(input.name, input.password)
         return when (res) {
             is Either.Right ->
                 ResponseEntity

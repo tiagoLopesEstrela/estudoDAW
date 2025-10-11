@@ -1,4 +1,4 @@
-package poker.poker
+package poker.user
 
 import kotlin.time.Duration
 

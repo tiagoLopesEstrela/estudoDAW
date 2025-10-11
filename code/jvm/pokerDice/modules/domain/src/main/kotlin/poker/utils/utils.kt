@@ -2,7 +2,6 @@ package poker.utils
 
 import poker.token.TokenValidationInfo
 import kotlinx.datetime.Instant
-//import org.mindrot.jbcrypt.BCrypt
 
 data class Id(val id: Int) {
     init {
@@ -43,20 +42,7 @@ class Token(
     val lastUsedAt: Instant,
 )
 
-
-data class Password(val value: String) {
-    init {
-        require(value.isNotBlank()) { "Password must not be empty" }
-        if (!value.startsWith("\$2a\$")) {
-            require(value.length in 8..50) { "Password must be between 8 and 50 characters" }
-        }
-    }
-
-    //fun hash(): String = BCrypt.hashpw(value, BCrypt.gensalt())
-    //fun verify(hashed: String): Boolean = BCrypt.checkpw(value,hashed)
-}
-
-data class Balance(val amount: Int) {
+data class Balance(var amount: Int) {
     init {
         if (amount >= 0) throw IllegalArgumentException("Balance must be non-negative")
     }
