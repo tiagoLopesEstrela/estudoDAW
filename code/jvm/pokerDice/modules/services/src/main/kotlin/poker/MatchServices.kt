@@ -11,6 +11,7 @@ import poker.turn.TurnResult
 import transaction.TransactionManager
 import poker.utils.Either
 import poker.utils.success
+import kotlin.math.round
 
 sealed class MatchError {
     data object MatchNotFound : MatchError()
@@ -31,10 +32,12 @@ class MatchServices(
         transactionManager.run {
             val lobby = it.lobbyRepository.getLobbyById(lobbyId)
                 ?: return@run Either.Left(MatchError.MatchNotFound)
-            if (!lobbyDomain.canStartMatch(lobby)) {
+            val currentTime = System.currentTimeMillis()
+            if (!lobbyDomain.canStartMatch(lobby, currentTime)) {
                 return@run Either.Left(MatchError.NotEnoughPlayers)
             }
-            val match = it.matchRepository.createMatch(lobbyId)
+            val match = it.matchRepository.createMatch(lobbyId, lobby.ante, lobby.rounds)
+
             success(match)
         }
 
@@ -50,23 +53,25 @@ class MatchServices(
             success(round)
         }
 
-    fun playTurn(matchId: Int, playerId: Int, diceAction: DiceAction): MatchResult<TurnResult> =
+    fun playTurn(roundId: Int, playerId: Int, diceAction: DiceAction): MatchResult<TurnResult> =
         transactionManager.run {
-            val match = it.matchRepository.getMatchById(matchId)
+            val round = it.matchRepository.getRoundById(roundId)
                 ?: return@run Either.Left(MatchError.MatchNotFound)
-            if (!matchDomain.isPlayerTurn(match, playerId)) {
+            if (!matchDomain.isPlayerTurn(round, playerId)) {
                 return@run Either.Left(MatchError.NotYourTurn)
             }
-            val result = matchDomain.playTurn(match, playerId, diceAction)
+            val result = matchDomain.playTurn(round, playerId, diceAction)
             it.matchRepository.saveTurn(result)
             success(result)
         }
 
-    fun endRound(matchId: Int): MatchResult<RoundResult> =
+    fun endRound(matchId: Int,roundId: Int): MatchResult<RoundResult> =
         transactionManager.run {
             val match = it.matchRepository.getMatchById(matchId)
                 ?: return@run Either.Left(MatchError.MatchNotFound)
-            val result = matchDomain.endRound(match)
+            val round = it.matchRepository.getRoundById(roundId)
+                ?: return@run Either.Left(MatchError.MatchNotFound)
+            val result = matchDomain.endRound(match,round)
             it.matchRepository.saveRoundResult(result)
             success(result)
         }

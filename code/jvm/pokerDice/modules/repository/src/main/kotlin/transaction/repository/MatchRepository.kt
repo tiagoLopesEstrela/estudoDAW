@@ -12,6 +12,7 @@ interface MatchRepository {
     fun updateStatus(matchId: Int, status: String)
     fun addPlayerToMatch(matchId: Int, playerId: Int)
     fun createRound(round: Round): Int
+    fun getRoundById(roundId: Int): Round?
     fun getRoundsByMatch(matchId: Int): List<Round>
     fun setRoundWinner(roundId: Int, playerId: Int)
     fun createTurn(roundId : Int, turn: TurnResult): Int

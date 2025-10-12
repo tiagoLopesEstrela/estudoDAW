@@ -20,25 +20,26 @@ class UserTests {
         val client = WebTestClient.bindToServer().baseUrl("http://localhost:$port/api").build()
 
         // and: a random user
-        val name = newTestUserName()
+        val username = newTestUserName()
         val password = "changeit"
 
         // when: creating an user
         // then: the response is a 201 with a proper Location header
-        client.post().uri("/register")
+        client.post().uri("/users")
             .bodyValue(
                 mapOf(
-                    "username" to name,
+                    "username" to username,
                     "password" to password,
                 ),
             )
             .exchange()
             .expectStatus().isCreated
             .expectHeader().value("location") {
-                assertTrue(it.startsWith("/api/register/"))
+                assertTrue(it.startsWith("/api/users/"))
             }
     }
-/*
+
+    /*
     @Test
     fun `can create an user, obtain a token, and access user home, and logout`() {
         // given: an HTTP client
@@ -111,7 +112,10 @@ class UserTests {
             .expectStatus().isUnauthorized
             .expectHeader().valueEquals("WWW-Authenticate", "bearer")
     }
-*/
+
+
+}
+ */
     companion object {
         private fun newTestUserName() = "user-${abs(Random.nextLong())}"
     }

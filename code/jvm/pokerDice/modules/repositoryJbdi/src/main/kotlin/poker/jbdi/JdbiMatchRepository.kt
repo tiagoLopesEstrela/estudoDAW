@@ -91,6 +91,20 @@ class JdbiMatchRepository(private val handle : Handle) : MatchRepository {
             .mapTo(Int::class.java)
             .one()
 
+    override fun getRoundById(roundId: Int): Round? =
+        handle.createQuery(
+            """
+            SELECT id, match_id, round_number, pot, winner_Id
+            FROM dbo.ROUND
+            WHERE id = :roundId
+            """
+        )
+            .bind("roundId", roundId)
+            .mapTo(Round::class.java)
+            .singleOrNull()
+
+
+
     override fun getRoundsByMatch(matchId: Int): List<Round> =
         handle.createQuery(
             """

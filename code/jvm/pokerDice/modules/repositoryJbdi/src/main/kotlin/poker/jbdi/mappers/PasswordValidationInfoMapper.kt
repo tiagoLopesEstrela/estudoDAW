@@ -3,7 +3,7 @@ package poker.jbdi.mappers
 
 import org.jdbi.v3.core.mapper.ColumnMapper
 import org.jdbi.v3.core.statement.StatementContext
-import poker.poker.PasswordValidationInfo
+import poker.PasswordValidationInfo
 import java.sql.ResultSet
 import java.sql.SQLException
 

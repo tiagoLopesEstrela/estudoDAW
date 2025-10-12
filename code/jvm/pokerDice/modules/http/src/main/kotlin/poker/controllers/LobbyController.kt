@@ -29,7 +29,7 @@ class LobbyController(
         @RequestBody input: CreateLobbyInputModel,
         user: AuthenticatedUser,
     ): ResponseEntity<*> {
-        val res = lobbyService.createLobby(input.name, input.isPublic, user.user.id)
+        val res = lobbyService.createLobby(input.name, input.isPublic, user.user.id, input.rounds, input.expectedPlayers, input.ante, input.timeout)
         return when (res) {
             is Either.Right -> {
                 val lobby = res.value

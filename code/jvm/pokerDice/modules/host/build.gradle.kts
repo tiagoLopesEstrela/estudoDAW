@@ -1,56 +1,3 @@
-/*
-plugins {
-    kotlin("jvm") version "2.1.20"
-    kotlin("plugin.spring") version "2.1.20"
-
-    id("org.springframework.boot") version "3.3.4"
-    id("io.spring.dependency-management") version "1.1.5"
-}
-
-group = "pokerDice"
-version = "1.0-SNAPSHOT"
-
-repositories {
-    mavenCentral()
-}
-
-dependencies {
-    testImplementation(kotlin("test"))
-    implementation(project(":modules:repositoryJbdi"))
-    implementation(project(":modules:services"))
-    implementation(project(":modules:http"))
-
-    implementation("org.springframework.boot:spring-boot-starter-web")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
-    implementation("org.jetbrains.kotlin:kotlin-reflect")
-    implementation("org.springframework.boot:spring-boot-starter-validation")
-
-    // for JDBI and Postgres
-    implementation("org.jdbi:jdbi3-core:3.37.1")
-    implementation("org.postgresql:postgresql:42.7.2")
-
-    // To use Kotlin specific date and time functions
-    implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.4.1")
-
-    // To get password encode
-    implementation("org.springframework.security:spring-security-core:6.5.4")
-
-    // To use WebTestClient on tests
-    testImplementation("org.springframework.boot:spring-boot-starter-test")
-    testImplementation("org.springframework.boot:spring-boot-starter-webflux")
-
-    testImplementation(kotlin("test"))
-
-}
-
-
-tasks.test {
-    useJUnitPlatform()
-}
-kotlin {
-    jvmToolchain(23)
-}
- */
 plugins {
     kotlin("jvm") version "2.1.20"
     kotlin("plugin.spring") version "2.1.20"
@@ -106,33 +53,47 @@ tasks.test {
 
 kotlin {
     jvmToolchain(23)
+}
     sourceSets {
-        val test by getting {
+        test{
             kotlin.srcDir("src/test/kotlin")
             resources.srcDir("src/test/resources")
         }
     }
-}
+
 
 /**
  * Docker related tasks
  */
 tasks.register<Copy>("extractUberJar") {
-    dependsOn("assemble")
-    from(zipTree(layout.buildDirectory.file("libs/pokerDice-$version.jar").get().toString()))
+    dependsOn(tasks.bootJar)
+
+    // pega dinamicamente o JAR gerado pelo bootJar
+    val bootJarFile = tasks.bootJar.get().archiveFile.get().asFile
+
+    from(zipTree(bootJarFile))
     into("build/dependency")
 }
 
+/**
+ * Tags das imagens Docker
+ */
 val dockerImageTagJvm = "poker-dice-jvm"
 val dockerImageTagNginx = "poker-dice-nginx"
 val dockerImageTagPostgresTest = "poker-dice-postgres-test"
 val dockerImageTagUbuntu = "poker-dice-ubuntu"
 
+/**
+ * Build da imagem Docker do JVM
+ */
 tasks.register<Exec>("buildImageJvm") {
     dependsOn("extractUberJar")
     commandLine("docker", "build", "-t", dockerImageTagJvm, "-f", "tests/Dockerfile-jvm", ".")
 }
 
+/**
+ * Build das outras imagens Docker
+ */
 tasks.register<Exec>("buildImageNginx") {
     commandLine("docker", "build", "-t", dockerImageTagNginx, "-f", "tests/Dockerfile-nginx", ".")
 }
@@ -153,6 +114,9 @@ tasks.register<Exec>("buildImageUbuntu") {
     commandLine("docker", "build", "-t", dockerImageTagUbuntu, "-f", "tests/Dockerfile-ubuntu", ".")
 }
 
+/**
+ * Build de todas as imagens
+ */
 tasks.register("buildImageAll") {
     dependsOn("buildImageJvm")
     dependsOn("buildImageNginx")
@@ -160,6 +124,9 @@ tasks.register("buildImageAll") {
     dependsOn("buildImageUbuntu")
 }
 
+/**
+ * Docker Compose up/down
+ */
 tasks.register<Exec>("allUp") {
     commandLine("docker", "compose", "up", "--force-recreate", "-d")
 }
@@ -167,5 +134,3 @@ tasks.register<Exec>("allUp") {
 tasks.register<Exec>("allDown") {
     commandLine("docker", "compose", "down")
 }
-
-

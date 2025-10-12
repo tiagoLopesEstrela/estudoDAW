@@ -1,7 +1,7 @@
 services:
-  ttt-postgres-tests:
-    container_name: ttt-postgres-tests
-    image: tic-tac-toe-postgres-test
+  db-tests:
+    container_name: pokerdb-local
+    image: postgres:16
     environment:
       - POSTGRES_USER=poker_user
       - POSTGRES_PASSWORD=poker_pass
@@ -9,51 +9,59 @@ services:
     ports:
       - 5432:5432
 
-  # ttt-jvm-1 and ttt-jvm-2 are used to illustrate scenarios with a fixed number of servers
-  # with static and well know names.
-  ttt-jvm-1:
-    container_name: ttt-jvm-1
-    hostname: ttt-jvm-1
-    image: tic-tac-toe-jvm
+#  poker-jvm-1:
+#    container_name: poker-jvm-1
+#    hostname: poker-jvm-1
+#    image: poker-dice-jvm
+#    environment:
+#      PORT: 8081
+#      DB_URL: "jdbc:postgresql://localhost:5432/poker_db?user=poker_user&password=poker_pass"
+#    ports:
+#      - 8081:8081
+  poker-jvm-1:
+    build:
+      context: .
+      dockerfile: tests/Dockerfile-jvm
+    image: poker-dice-jvm
+    container_name: poker-jvm-1
+    hostname: poker-jvm-1
     environment:
-      PORT: 8081
-      DB_URL: "jdbc:postgresql://db-tests:5432/db?user=poker_user&password=poker_pass"
+        PORT: 8081
+        DB_URL: "jdbc:postgresql://db-tests:5432/poker_db?user=poker_user&password=poker_pass"
     ports:
-      - 8081:8081
+        - 8081:8081
+    depends_on:
+        - db-tests
 
-  ttt-jvm-2:
-    container_name: ttt-jvm-2
-    hostname: ttt-jvm-2
-    image: tic-tac-toe-jvm
+
+  poker-jvm-2:
+    container_name: poker-jvm-2
+    hostname: poker-jvm-2
+    image: poker-dice-jvm
     environment:
       PORT: 8082
-      DB_URL: "jdbc:postgresql://db-tests:5432/db?user=poker_user&password=poker_pass"
+      DB_URL: "jdbc:postgresql://db-tests:5432/poker_db?user=poker_user&password=poker_pass"
     ports:
       - 8082:8082
 
-  # ttt-jvm-dynamic is used to illustrate scenarios with a dynamic number of servers
-  # without static and well know names.
-  # We will use docker compose scaling to create multiple instances of this service
-  ttt-jvm-dynamic:
-    image: tic-tac-toe-jvm
-    hostname: ttt-jvm-dynamic
+  poker-jvm-dynamic:
+    image: poker-dice-jvm
+    hostname: poker-jvm-dynamic
     environment:
       PORT: 8080
-      DB_URL: "jdbc:postgresql://db-tests:5432/db?user=poker_user&password=poker_pass"
+      DB_URL: "jdbc:postgresql://db-tests:5432/poker_db?user=poker_user&password=poker_pass"
 
-  # The service running the load-balancer
   nginx:
-    container_name: ttt-nginx
-    image: tic-tac-toe-nginx
+    container_name: poker-nginx
+    image: poker-dice-nginx
     ports:
       - 8080:8080
       - 8088:8088
     depends_on:
-      - ttt-jvm-1
-      - ttt-jvm-2
+      - poker-jvm-1
+      - poker-jvm-2
 
-  # Just a machine running ubuntu, with 'dig' installed so that we can observe the docker compose environment.
   ubuntu:
     container_name: ubuntu
-    image: tic-tac-toe-ubuntu
+    image: ubuntu
     tty: true

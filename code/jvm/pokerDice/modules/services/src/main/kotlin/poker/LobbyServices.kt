@@ -9,6 +9,7 @@ import poker.utils.success
 import transaction.TransactionManager
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
+import kotlin.run
 
 sealed class LobbyError {
     data object LobbyNotFound : LobbyError()
@@ -27,19 +28,19 @@ class LobbyServices (
 ) {
     private val lock = ReentrantLock()
 
-    fun createLobby(name: String, isPublic: Boolean, hostId:Int): LobbyResult<Lobby> =
+    fun createLobby(name: String, isPublic: Boolean, hostId: Int, rounds: Int, expectedPlayers: Int, ante: Int, timeout: Long): LobbyResult<Lobby> =
         lock.withLock {
             transactionManager.run {
                 val lobbyRepository = it.lobbyRepository
                 if (lobbyRepository.getLobbyByName(name) != null) {
                     failure(LobbyError.LobbyAlreadyExists)
-                }
-                else {
-                    val lobby = it.lobbyRepository.createLobby(name, isPublic, hostId)
+                } else {
+                    val lobby = lobbyRepository.createLobby(name, isPublic, hostId, rounds, expectedPlayers, ante, timeout)
                     success(lobby)
                 }
             }
         }
+
 
     fun getLobbyById(id: Int): LobbyResult<Lobby> =
         lock.withLock {

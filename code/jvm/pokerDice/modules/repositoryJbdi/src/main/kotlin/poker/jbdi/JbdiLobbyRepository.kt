@@ -3,6 +3,7 @@ package poker.jbdi
 import poker.lobby.Lobby
 import poker.user.User
 import org.jdbi.v3.core.Handle
+import poker.PasswordValidationInfo
 import poker.lobby.LobbyStatus
 import transaction.repository.LobbyRepository
 import poker.utils.ExpectedPlayers
@@ -57,7 +58,7 @@ class JbdiLobbyRepository(private val handle: Handle) : LobbyRepository {
                 User(
                     id = rs.getInt("id"),
                     name = rs.getString("name"),
-                    password = rs.getString("password_validation"),
+                    password = PasswordValidationInfo(rs.getString("password_validation")),
                     balance = rs.getInt("balance")
                 )
             }
@@ -76,7 +77,7 @@ class JbdiLobbyRepository(private val handle: Handle) : LobbyRepository {
                 User(
                     id = rs.getInt("id"),
                     name = rs.getString("name"),
-                    password = rs.getString("password_validation"),
+                    password = PasswordValidationInfo(rs.getString("password_validation")),
                     balance = rs.getInt("balance")
                 )
             }

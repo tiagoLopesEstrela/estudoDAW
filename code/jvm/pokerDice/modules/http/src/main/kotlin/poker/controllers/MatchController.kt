@@ -74,12 +74,13 @@ class MatchController(
         )
     }
     @PostMapping(Routes.MATCH.END)
-    fun endRound(@PathVariable matchId: Int): ResponseEntity<EndRoundModel> {
-        val result = matchService.endRound(matchId)
+    fun endRound(@PathVariable matchId: Int, @PathVariable roundId: Int ): ResponseEntity<EndRoundModel> {
+        val result = matchService.endRound(matchId, roundId)
             ?: return ResponseEntity.notFound().build()
         return ResponseEntity.ok(
             EndRoundModel(
-                matchId
+                matchId,
+                roundId
             )
         )
     }

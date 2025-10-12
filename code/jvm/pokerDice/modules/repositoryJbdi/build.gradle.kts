@@ -13,6 +13,7 @@ dependencies {
     // Module dependencies
 
     api(project(":modules:repository"))
+    implementation(project(":modules:domain"))
     // To get the DI annotation
     implementation("jakarta.inject:jakarta.inject-api:2.0.1")
 
