@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class UserTests {
-
+    // One of the very few places where we use property injection
     @LocalServerPort
     var port: Int = 0
 
@@ -20,22 +20,20 @@ class UserTests {
         val client = WebTestClient.bindToServer().baseUrl("http://localhost:$port/api").build()
 
         // and: a random user
-        val username = newTestUserName()
-        val password = "complexNigga123!"
+        val name = newTestUserName()
+        val password = "Lamasu27@jnuygvtyyuhbjh"
 
-        // when: creating an user
-        // then: the response is a 201 with a proper Location header
         client.post().uri("/register")
             .bodyValue(
                 mapOf(
-                    "username" to username,
+                    "name" to name,
                     "password" to password,
                 ),
             )
             .exchange()
             .expectStatus().isCreated
             .expectHeader().value("location") {
-                assertTrue(it.startsWith("/api/login/"))
+                assertTrue(it.startsWith("/api/login"))
             }
     }
 
