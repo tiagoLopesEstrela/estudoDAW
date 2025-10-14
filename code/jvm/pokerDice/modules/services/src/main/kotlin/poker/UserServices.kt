@@ -58,7 +58,7 @@ class UsersServices(
             } else {
                 val id = usersRepository.createUser(
                     name, passwordValidationInfo,
-                    balance = TODO()
+                    balance = 10
                 )
                 success(id)
             }
