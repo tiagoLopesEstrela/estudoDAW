@@ -7,3 +7,4 @@ object Environment {
 }
 
 //DB_URL=jdbc:postgresql://localhost:5432/daw
+//jdbc:postgresql://localhost:5432/daw?user=postgres&password=tubarao
