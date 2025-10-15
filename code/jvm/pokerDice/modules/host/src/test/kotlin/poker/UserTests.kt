@@ -21,13 +21,13 @@ class UserTests {
 
         // and: a random user
         val name = newTestUserName()
-        val password = "Lamasu27@jnuygvtyyuhbjh"
+        val password = "Lamasu27@!jjh"
 
         client.post().uri("/register")
             .bodyValue(
                 mapOf(
                     "name" to name,
-                    "password" to password,
+                    "password" to password
                 ),
             )
             .exchange()

@@ -27,7 +27,7 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
             .one()
 
     override fun getUserByName(name: String): User? =
-        handle.createQuery("SELECT id, name, password_validation FROM dbo.user WHERE name = :name")
+        handle.createQuery("SELECT id, name, password_validation, balance FROM dbo.user WHERE name = :name")
             .bind("name", name)
             .map { rs, _, _ ->
                 User(
