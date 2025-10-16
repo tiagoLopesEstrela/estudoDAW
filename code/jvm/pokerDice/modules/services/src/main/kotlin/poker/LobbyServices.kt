@@ -70,19 +70,20 @@ class LobbyServices (
                 if (!lobbyDomain.isPlayerInLobby(lobby, userId)) {
                     return@run failure(LobbyError.NotInLobby)
                 }
-
                 // Remove o jogador do lobby
                 it.lobbyRepository.removePlayerFromLobby(lobbyId, userId)
-
-                var updatedLobby = lobbyDomain.removePlayer(lobby, userId)
-
                 // Se o host saiu e o lobby ainda não começou
-                if (lobby.host.id == userId && lobby.status == LobbyStatus.OPEN) {
-                    updatedLobby = lobbyDomain.deleteLobby(lobby, userId)
-                    // Notifica os jogadores restantes
-                    updatedLobby.players.forEach { player ->
-                        notifyPlayerLobbyClosed(player.id, updatedLobby.id.id)
+                if (lobby.host.id == userId) {
+                    // Remove cada jogador restante
+                    lobby.players.forEach { player ->
+                        if (player.id != userId) {
+                            it.lobbyRepository.removePlayerFromLobby(lobbyId, player.id)
+                            notifyPlayerLobbyClosed(player.id, lobbyId)
+                        }
                     }
+
+                    // Agora podemos apagar o lobby sem conflito de FK
+                    it.lobbyRepository.deleteLobby(lobbyId)
                 }
 
                 success(Unit)

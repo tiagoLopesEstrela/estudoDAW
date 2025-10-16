@@ -67,7 +67,7 @@ class LobbyDomainTests {
     @Test
     fun `host can close lobby`() {
         val lobby = createLobby()
-        val closed = domain.closeLobby(lobby, host.id)
+        val closed = domain.deleteLobby(lobby, host.id)
 
         assertEquals(LobbyStatus.CLOSED, closed.status)
     }
@@ -76,7 +76,7 @@ class LobbyDomainTests {
     fun `non-host cannot close lobby`() {
         val lobby = createLobby()
         assertFailsWith<IllegalArgumentException> {
-            domain.closeLobby(lobby, user2.id)
+            domain.deleteLobby(lobby, user2.id)
         }
     }
 

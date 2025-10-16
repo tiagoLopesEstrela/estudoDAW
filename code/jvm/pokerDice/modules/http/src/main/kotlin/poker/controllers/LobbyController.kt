@@ -71,7 +71,6 @@ class LobbyController(
                         }
                     )
                 )
-                ResponseEntity.ok(output)
             }
             is Either.Left -> when (res.value) {
                 LobbyError.NoLobbiesExist -> Problem.response(404, Problem.nolobbysFound)

@@ -11,8 +11,6 @@ data class TokenResponse(val token: String)
 data class InviteCodeResponse(val inviteCode: String)
 data class CreateLobbyResponse(val lobbyId: Int, val name: String, val hostUsername: String)
 data class LobbyInfo(val id: Int, val name: String, val hostUsername: String, val currentPlayers: Int, val maxPlayers: Int, val rounds: Int)
-data class LobbiesResponse(val lobbies: List<LobbyInfo>)
-
 
 @SpringBootTest(classes = [PokerDiceApplication::class], webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class UserTests {
@@ -33,23 +31,18 @@ class UserTests {
         val client = WebTestClient.bindToServer()
             .baseUrl("http://localhost:$port${Routes.BASE}")
             .build()
+        var inviteCode: String?
+        var lobbyId: Int?
 
-        var adminToken: String? = null
-        var newUserToken: String? = null
-        var inviteCode: String? = null
-        var lobbyId: Int? = null
-
-        // --- 1. Register Admin ---
-        log.info("--- 1. Registering Admin User ---")
+        log.info("Registering Admin User")
         client.post().uri(Routes.User.REGISTER.removePrefix(Routes.BASE))
             .bodyValue(mapOf("name" to ADMIN_USERNAME, "password" to ADMIN_PASSWORD))
             .exchange()
             .expectStatus().isCreated
         log.info("Admin user '$ADMIN_USERNAME' registered successfully.")
 
-        // --- 2. Admin login ---
-        log.info("--- 1. Testing Admin Login ---")
-        adminToken = client.post().uri(Routes.User.LOGIN.removePrefix(Routes.BASE))
+        log.info("Testing Admin Login")
+        val adminToken = client.post().uri(Routes.User.LOGIN.removePrefix(Routes.BASE))
             .bodyValue(mapOf("name" to ADMIN_USERNAME, "password" to ADMIN_PASSWORD))
             .exchange()
             .expectStatus().isOk
@@ -58,8 +51,7 @@ class UserTests {
         check(adminToken != null) { "Admin Token is null" }
         log.info("Admin Token received: $adminToken")
 
-        // --- 3. Create Invite Code ---
-        log.info("--- 2. Creating User Invite Code ---")
+        log.info("Creating User Invite Code")
         inviteCode = client.post().uri(Routes.User.INVITE.removePrefix(Routes.BASE))
             .header("Authorization", "Bearer $adminToken")
             .exchange()
@@ -69,8 +61,7 @@ class UserTests {
         check(inviteCode != null) { "Invite Code is null" }
         log.info("Invite Code: $inviteCode")
 
-        // --- 4. Register New User ---
-        log.info("--- 3. Registering New User ---")
+        log.info("Registering New User")
         client.post().uri(Routes.User.REGISTER.removePrefix(Routes.BASE))
             .bodyValue(mapOf(
                 "name" to NEW_USER_USERNAME,
@@ -81,9 +72,8 @@ class UserTests {
             .expectStatus().isCreated
         log.info("User '$NEW_USER_USERNAME' registered successfully.")
 
-        // --- 5. New User login ---
-        log.info("--- 4. Testing Login with New User ---")
-        newUserToken = client.post().uri(Routes.User.LOGIN.removePrefix(Routes.BASE))
+        log.info("Testing Login with New User")
+        val newUserToken = client.post().uri(Routes.User.LOGIN.removePrefix(Routes.BASE))
             .bodyValue(mapOf("name" to NEW_USER_USERNAME, "password" to NEW_USER_PASSWORD))
             .exchange()
             .expectStatus().isOk
@@ -92,8 +82,7 @@ class UserTests {
         check(newUserToken != null) { "New User Token is null" }
         log.info("New User Token received: $newUserToken")
 
-        // --- 6. Create Lobby ---
-        log.info("--- 5. Creating Lobby ---")
+        log.info("Creating Lobby")
         val lobbyRequest = mapOf(
             "name" to LOBBY_NAME,
             "isPublic" to true,
@@ -112,37 +101,33 @@ class UserTests {
         check(lobbyId != null) { "Lobby ID is null" }
         log.info("Lobby created with ID: $lobbyId")
 
-        // --- 7. Admin joins lobby ---
-        log.info("--- 6. Admin Joining Lobby ---")
+        log.info("Admin Joining Lobby")
         client.post().uri(Routes.LOBBY.JOIN.replace("{lobbyId}", lobbyId.toString()).removePrefix(Routes.BASE))
             .header("Authorization", "Bearer $adminToken")
             .exchange()
             .expectStatus().isOk
         log.info("Admin joined lobby ID: $lobbyId")
 
-        // --- 7a. New User (Host) joins lobby ---
-        log.info("--- 7a. Host (New User) Joining Lobby ---")
+        log.info("Host New User Joining Lobby")
         client.post().uri(Routes.LOBBY.JOIN.replace("{lobbyId}", lobbyId.toString()).removePrefix(Routes.BASE))
             .header("Authorization", "Bearer $newUserToken")
             .exchange()
             .expectStatus().isOk
         log.info("Host '$NEW_USER_USERNAME' joined lobby ID: $lobbyId")
 
-        // --- 8. Host leaves lobby ---
-        log.info("--- 8. Host (New User) Leaving Lobby ---")
+        log.info("Host New User Leaving Lobby")
         client.post().uri(Routes.LOBBY.LEAVE.replace("{lobbyId}", lobbyId.toString()).removePrefix(Routes.BASE))
             .header("Authorization", "Bearer $newUserToken")
             .exchange()
             .expectStatus().isOk
         log.info("Host '$NEW_USER_USERNAME' left and closed lobby ID: $lobbyId")
 
-        // --- 9. Verify lobby is closed ---
-        log.info("--- 9. Attempting to get closed Lobby Info ---")
+        log.info("Attempting to get deleted Lobby Info")
         client.get().uri(Routes.LOBBY.GET.replace("{lobbyId}", lobbyId.toString()).removePrefix(Routes.BASE))
             .header("Authorization", "Bearer $adminToken")
             .exchange()
             .expectStatus().isNotFound
-        log.info("Lobby access failed as expected (Lobby Closed).")
+        log.info("Lobby access failed as expected (Lobby Deleted).")
     }
 }
 
