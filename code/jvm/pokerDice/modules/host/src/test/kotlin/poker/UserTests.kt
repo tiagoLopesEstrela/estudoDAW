@@ -10,6 +10,7 @@ import kotlin.test.assertTrue
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class UserTests {
+    // One of the very few places where we use property injection
     @LocalServerPort
     var port: Int = 0
     private fun newTestUserName() = "user-${abs(Random.nextLong())}"
@@ -20,13 +21,13 @@ class UserTests {
 
         // and: a random user
         val name = newTestUserName()
-        val password = "Lamasu27@jnuygvtyyuhbjh"
+        val password = "Lamasu27@!jjh"
 
         client.post().uri("/register")
             .bodyValue(
                 mapOf(
                     "name" to name,
-                    "password" to password,
+                    "password" to password
                 ),
             )
             .exchange()
