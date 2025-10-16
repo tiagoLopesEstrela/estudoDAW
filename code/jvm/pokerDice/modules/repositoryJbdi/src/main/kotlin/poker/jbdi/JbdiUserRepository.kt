@@ -34,13 +34,13 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
                     rs.getInt("id"),
                     rs.getString("name"),
                     PasswordValidationInfo(rs.getString("password_validation")),
-                    rs.getInt("balance") // NOVO
+                    rs.getInt("balance")
                 )
             }
             .singleOrNull()
 
     override fun doesUserExistByName(name: String): Boolean =
-        handle.createQuery("SELECT COUNT(*) FROM user WHERE name = :name")
+        handle.createQuery("SELECT COUNT(*) FROM dbo.user WHERE name = :name") // Use dbo.user se for o caso
             .bind("name", name)
             .mapTo(Int::class.java)
             .one() > 0
@@ -48,10 +48,10 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
     override fun getTokenByTokenValidationInfo(tokenValidationInfo: TokenValidationInfo): Pair<User, Token>? =
         handle.createQuery(
             """
-            SELECT u.id, u.name, u.password_validation,
+            SELECT u.id, u.name, u.password_validation, u.balance,
                    t.token_validation, t.created_at, t.last_used_at
-            FROM user u
-            JOIN tokens t ON u.id = t.user_id
+            FROM dbo.user u
+            JOIN dbo.tokens t ON u.id = t.user_id
             WHERE t.token_validation = :validation
             """
         )
@@ -63,6 +63,7 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
                     PasswordValidationInfo(rs.getString("password_validation")),
                     balance = rs.getInt("balance")
                 )
+                // ... (rest of the mapping is correct)
                 val token = Token(
                     TokenValidationInfo(rs.getString("token_validation")),
                     user.id,

@@ -78,8 +78,8 @@ class UsersServices(
             val user: User =
                 usersRepository.getUserByName(name)
                     ?: return@run failure(TokenCreationError.UserOrPasswordAreInvalid)
-
-            if (!usersDomain.validatePassword(password, user.password.toString())) {
+            val storedHash = user.password.validationInfo
+            if (!usersDomain.validatePassword(password, storedHash)) {
                 return@run failure(TokenCreationError.UserOrPasswordAreInvalid)
             }
 

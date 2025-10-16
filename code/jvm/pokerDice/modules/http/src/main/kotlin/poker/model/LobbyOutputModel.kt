@@ -5,5 +5,6 @@ data class LobbyOutputModel(
     val name: String,
     val isPublic: Boolean,
     val hostId: Int,
-    val players: List<Int> = emptyList(), // ids dos jogadores; ajusta se quiseres objects mais ricos
+    val hostUsername: String,
+    val players: List<Int> = emptyList(),
 )
