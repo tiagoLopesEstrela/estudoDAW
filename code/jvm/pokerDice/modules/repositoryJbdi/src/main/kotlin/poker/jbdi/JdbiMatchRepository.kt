@@ -42,7 +42,7 @@ class JdbiMatchRepository(private val handle : Handle) : MatchRepository {
                 Match(
                     id = rs.getInt("id"),
                     lobbyId = rs.getInt("lobbyId"),
-                    players = emptyList(), // preencher via MATCH_PLAYER depois
+                    players = emptyList(),
                     currentRound = rs.getInt("currentRound"),
                     ante = rs.getInt("ante"),
                     totalRounds = rs.getInt("totalRounds"),
@@ -179,7 +179,7 @@ class JdbiMatchRepository(private val handle : Handle) : MatchRepository {
         """
         )
             .bind("finalHand", turn.finalHand)
-            .bind("handRank", turn.score) // ou converter score em string, se necessário
+            .bind("handRank", turn.score)
             .bind("id", turn.turnId)
             .execute()
     }

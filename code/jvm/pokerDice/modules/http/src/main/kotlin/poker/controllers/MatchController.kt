@@ -1,20 +1,20 @@
 package poker.controllers
 
-import com.sun.org.slf4j.internal.LoggerFactory
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import poker.MatchServices
 import poker.Routes
+import poker.model.CreateMatchModel
+import poker.model.EndRoundModel
+import poker.model.MatchByIdModel
+import poker.model.MatchStateModel
 import poker.model.PlayTurnModel
-import pokerHttp.model.*
+import poker.model.StartRoundModel
 
 @RestController
 class MatchController(
     private val matchService: MatchServices,
 ) {
-    /*companion object {
-        private val log = LoggerFactory.getLogger(MatchController::class.java)
-    }*/
 
     @GetMapping(Routes.MATCH.GET)
     fun getMatchById(@PathVariable id: Int): ResponseEntity<MatchByIdModel> {
@@ -32,9 +32,9 @@ class MatchController(
         val match = matchService.createMatch(lobbyId)
             ?: return ResponseEntity.notFound().build()
         return ResponseEntity.ok(
-                CreateMatchModel(
-                    lobbyId = lobbyId
-                )
+            CreateMatchModel(
+                lobbyId = lobbyId
+            )
             )
     }
 

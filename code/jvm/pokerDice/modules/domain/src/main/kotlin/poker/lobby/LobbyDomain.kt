@@ -9,7 +9,7 @@ class LobbyDomain() {
     fun canStartMatch(lobby: Lobby, currentTime: Long): Boolean {
         val minPlayersMet = lobby.players.size >= 2
         val fullLobby = lobby.players.size == lobby.expectedPlayers.count
-        val timeoutElapsed = lobby.timeout != null && currentTime.milliseconds >= lobby.timeout
+        val timeoutElapsed = currentTime.milliseconds >= lobby.timeout
         return minPlayersMet && (fullLobby || timeoutElapsed)
     }
     fun addPlayer(lobby: Lobby, player: User): Lobby {

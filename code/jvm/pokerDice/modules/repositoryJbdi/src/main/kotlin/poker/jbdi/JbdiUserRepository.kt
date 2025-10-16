@@ -40,7 +40,7 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
             .singleOrNull()
 
     override fun doesUserExistByName(name: String): Boolean =
-        handle.createQuery("SELECT COUNT(*) FROM dbo.user WHERE name = :name") // Use dbo.user se for o caso
+        handle.createQuery("SELECT COUNT(*) FROM dbo.user WHERE name = :name")
             .bind("name", name)
             .mapTo(Int::class.java)
             .one() > 0
@@ -63,7 +63,6 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
                     PasswordValidationInfo(rs.getString("password_validation")),
                     balance = rs.getInt("balance")
                 )
-                // ... (rest of the mapping is correct)
                 val token = Token(
                     TokenValidationInfo(rs.getString("token_validation")),
                     user.id,

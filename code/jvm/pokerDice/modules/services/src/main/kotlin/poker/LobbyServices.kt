@@ -10,7 +10,6 @@ import poker.utils.success
 import transaction.TransactionManager
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
-import kotlin.run
 
 sealed class LobbyError {
     data object LobbyNotFound : LobbyError()
@@ -71,17 +70,14 @@ class LobbyServices (
                     return@run failure(LobbyError.NotInLobby)
                 }
 
-                // Remove o jogador do lobby
                 it.lobbyRepository.removePlayerFromLobby(lobbyId, userId)
 
                 var updatedLobby = lobbyDomain.removePlayer(lobby, userId)
 
-                // Se o host saiu e o lobby ainda não começou
                 if (lobby.host.id == userId && lobby.status == LobbyStatus.OPEN) {
                     updatedLobby = lobbyDomain.closeLobby(lobby, userId)
-                    it.lobbyRepository.save(updatedLobby) // Salva o status atualizado
+                    it.lobbyRepository.save(updatedLobby)
 
-                    // Notifica os jogadores restantes
                     updatedLobby.players.forEach { player ->
                         notifyPlayerLobbyClosed(player.id, updatedLobby.id.id)
                     }
@@ -91,16 +87,14 @@ class LobbyServices (
             }
         }
 
-    // Exemplo simples de notificação
     fun notifyPlayerLobbyClosed(playerId: Int, lobbyId: Int) {
-        // Aqui podes usar WebSocket, eventos, mensagens push, etc.
         println("Notifying player $playerId: Lobby $lobbyId has been closed")
     }
 
     fun closeLobby(lobbyId: Int): LobbyResult<Unit> =
         transactionManager.run {
             val lobby = it.lobbyRepository.getLobbyById(lobbyId)
-                ?: failure(LobbyError.LobbyNotFound)//@run Either.Left(LobbyError.LobbyNotFound)
+                ?: failure(LobbyError.LobbyNotFound)
             it.lobbyRepository.closeLobby(lobbyId)
             success(Unit)
             }

@@ -82,7 +82,6 @@ class UsersServices(
             if (!usersDomain.validatePassword(password, storedHash)) {
                 return@run failure(TokenCreationError.UserOrPasswordAreInvalid)
             }
-
             val tokenValue = usersDomain.generateTokenValue()
             val now = clock.now()
             val newToken = Token(
@@ -91,9 +90,7 @@ class UsersServices(
                 createdAt = now,
                 lastUsedAt = now,
             )
-
             usersRepository.createToken(newToken, usersDomain.maxNumberOfTokensPerUser)
-
             Either.Right(
                 TokenExternalInfo(
                     tokenValue,
@@ -114,9 +111,7 @@ class UsersServices(
             if (userAndToken != null && usersDomain.isTokenTimeValid(clock, userAndToken.second)) {
                 usersRepository.updateTokenLastUsed(userAndToken.second, clock.now())
                 userAndToken.first
-            } else {
-                null
-            }
+            } else null
         }
     }
 
@@ -130,7 +125,6 @@ class UsersServices(
 
     fun getUserByName(name: String): User? {
         if (name.isBlank()) return null
-
         return transactionManager.run {
             val usersRepository = it.usersRepository
             usersRepository.getUserByName(name)
@@ -139,16 +133,13 @@ class UsersServices(
 
     fun createInvite(userId: Int): String {
         val inviteCode = UUID.randomUUID().toString().replace("-", "").substring(0, 8)
-
         transactionManager.run {
             val usersRepository = it.usersRepository
-            // usa inviterId = userId e validationInfo = inviteCode
             usersRepository.createInvite(
                 inviterId = userId,
                 validationInfo = inviteCode
             )
         }
-
         return inviteCode
     }
 

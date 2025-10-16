@@ -21,7 +21,6 @@ class AuthenticationInterceptor(
                 it.parameterType == AuthenticatedUser::class.java
             }
         ) {
-            // enforce authentication
             val user =
                 authorizationHeaderProcessor
                     .processAuthorizationHeaderValue(request.getHeader(NAME_AUTHORIZATION_HEADER))
@@ -38,7 +37,6 @@ class AuthenticationInterceptor(
     }
 
     companion object {
-        /*private val logger = LoggerFactory.getLogger(AuthenticationInterceptor::class.java)*/
         const val NAME_AUTHORIZATION_HEADER = "Authorization"
         private const val NAME_WWW_AUTHENTICATE_HEADER = "WWW-Authenticate"
     }

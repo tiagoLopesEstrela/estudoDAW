@@ -91,7 +91,7 @@ class MatchDomain {
         val maxScore = turns.maxOf { it.score }
         var tiedPlayers = turns.filter { it.score == maxScore }.map { it.playerId }
 
-        while (tiedPlayers.size > 1) { //desempate
+        while (tiedPlayers.size > 1) {
             println("Tie detected between players: $tiedPlayers — rerolling to break tie")
 
             val rerollTurns = mutableListOf<TurnResult>()

@@ -1,7 +1,6 @@
 package transaction.repository
 
 import poker.lobby.Lobby
-import poker.utils.Rounds
 
 interface LobbyRepository {
     fun createLobby(name: String, isPublic: Boolean, hostId: Int, rounds: Int, expectedPlayers : Int, ante : Int, timeout : Long): Lobby

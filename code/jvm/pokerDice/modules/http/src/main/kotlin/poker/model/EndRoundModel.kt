@@ -1,4 +1,4 @@
-package pokerHttp.model
+package poker.model
 
 data class EndRoundModel(
     val matchId: Int,

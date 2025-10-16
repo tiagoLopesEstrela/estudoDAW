@@ -1,116 +1,147 @@
 package poker
 
+import org.slf4j.LoggerFactory
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.test.web.reactive.server.WebTestClient
-import kotlin.math.abs
-import kotlin.random.Random
+import org.springframework.test.web.reactive.server.returnResult
 import kotlin.test.Test
-import kotlin.test.assertTrue
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+data class TokenResponse(val token: String)
+data class InviteCodeResponse(val inviteCode: String)
+data class CreateLobbyResponse(val lobbyId: Int, val name: String, val hostUsername: String)
+data class LobbyInfo(val id: Int, val name: String, val hostUsername: String, val currentPlayers: Int, val maxPlayers: Int, val rounds: Int)
+data class LobbiesResponse(val lobbies: List<LobbyInfo>)
+
+
+@SpringBootTest(classes = [PokerDiceApplication::class], webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class UserTests {
-    // One of the very few places where we use property injection
+    companion object {
+        val log = LoggerFactory.getLogger(UserTests::class.java)
+        private const val ADMIN_USERNAME = "admin"
+        private const val ADMIN_PASSWORD = "Admin123!"
+        private const val NEW_USER_USERNAME = "PokerUserTest"
+        private const val NEW_USER_PASSWORD = "UserPassword123!"
+        private const val LOBBY_NAME = "TestLobby"
+    }
+
     @LocalServerPort
     var port: Int = 0
-    private fun newTestUserName() = "user-${abs(Random.nextLong())}"
+
     @Test
-    fun `can create an user`() {
-        // given: an HTTP client
-        val client = WebTestClient.bindToServer().baseUrl("http://localhost:$port/api").build()
+    fun `test user authentication and lobby lifecycle`() {
+        val client = WebTestClient.bindToServer()
+            .baseUrl("http://localhost:$port${Routes.BASE}")
+            .build()
 
-        // and: a random user
-        val name = newTestUserName()
-        val password = "Lamasu27@!jjh"
+        var adminToken: String? = null
+        var newUserToken: String? = null
+        var inviteCode: String? = null
+        var lobbyId: Int? = null
 
-        client.post().uri("/register")
-            .bodyValue(
-                mapOf(
-                    "name" to name,
-                    "password" to password
-                ),
-            )
+        // --- 1. Register Admin ---
+        log.info("--- 1. Registering Admin User ---")
+        client.post().uri(Routes.User.REGISTER.removePrefix(Routes.BASE))
+            .bodyValue(mapOf("name" to ADMIN_USERNAME, "password" to ADMIN_PASSWORD))
             .exchange()
             .expectStatus().isCreated
-            .expectHeader().value("location") {
-                assertTrue(it.startsWith("/api/login"))
-            }
-    }
+        log.info("Admin user '$ADMIN_USERNAME' registered successfully.")
 
-/*
-    @Test
-    fun `can create an user, obtain a token, and access user home, and logout`() {
-        // given: an HTTP client
-        val client = WebTestClient.bindToServer().baseUrl("http://localhost:$port/api").build()
+        // --- 2. Admin login ---
+        log.info("--- 1. Testing Admin Login ---")
+        adminToken = client.post().uri(Routes.User.LOGIN.removePrefix(Routes.BASE))
+            .bodyValue(mapOf("name" to ADMIN_USERNAME, "password" to ADMIN_PASSWORD))
+            .exchange()
+            .expectStatus().isOk
+            .returnResult<TokenResponse>()
+            .responseBody.blockFirst()?.token
+        check(adminToken != null) { "Admin Token is null" }
+        log.info("Admin Token received: $adminToken")
 
-        // and: a random user
-        val username = newTestUserName()
-        val password = "changeit"
-
-        // when: creating an user
-        // then: the response is a 201 with a proper Location header
-        client.post().uri("/users")
-            .bodyValue(
-                mapOf(
-                    "username" to username,
-                    "password" to password,
-                ),
-            )
+        // --- 3. Create Invite Code ---
+        log.info("--- 2. Creating User Invite Code ---")
+        inviteCode = client.post().uri(Routes.User.INVITE.removePrefix(Routes.BASE))
+            .header("Authorization", "Bearer $adminToken")
             .exchange()
             .expectStatus().isCreated
-            .expectHeader().value("location") {
-                assertTrue(it.startsWith("/api/users/"))
-            }
+            .returnResult<InviteCodeResponse>()
+            .responseBody.blockFirst()?.inviteCode
+        check(inviteCode != null) { "Invite Code is null" }
+        log.info("Invite Code: $inviteCode")
 
-        // when: creating a token
-        // then: the response is a 200
-        val result =
-            client.post().uri("/users/token")
-                .bodyValue(
-                    mapOf(
-                        "username" to username,
-                        "password" to password,
-                    ),
-                )
-                .exchange()
-                .expectStatus().isOk
-                .expectBody(TokenResponse::class.java)
-                .returnResult()
-                .responseBody!!
+        // --- 4. Register New User ---
+        log.info("--- 3. Registering New User ---")
+        client.post().uri(Routes.User.REGISTER.removePrefix(Routes.BASE))
+            .bodyValue(mapOf(
+                "name" to NEW_USER_USERNAME,
+                "password" to NEW_USER_PASSWORD,
+                "inviteCode" to inviteCode
+            ))
+            .exchange()
+            .expectStatus().isCreated
+        log.info("User '$NEW_USER_USERNAME' registered successfully.")
 
-        // when: getting the user home with a valid token
-        // then: the response is a 200 with the proper representation
-        client.get().uri("/me")
-            .header("Authorization", "Bearer ${result.token}")
+        // --- 5. New User login ---
+        log.info("--- 4. Testing Login with New User ---")
+        newUserToken = client.post().uri(Routes.User.LOGIN.removePrefix(Routes.BASE))
+            .bodyValue(mapOf("name" to NEW_USER_USERNAME, "password" to NEW_USER_PASSWORD))
             .exchange()
             .expectStatus().isOk
-            .expectBody()
-            .jsonPath("username").isEqualTo(username)
+            .returnResult<TokenResponse>()
+            .responseBody.blockFirst()?.token
+        check(newUserToken != null) { "New User Token is null" }
+        log.info("New User Token received: $newUserToken")
 
-        // when: getting the user home with an invalid token
-        // then: the response is a 4001 with the proper problem
-        client.get().uri("/me")
-            .header("Authorization", "Bearer ${result.token}-invalid")
+        // --- 6. Create Lobby ---
+        log.info("--- 5. Creating Lobby ---")
+        val lobbyRequest = mapOf(
+            "name" to LOBBY_NAME,
+            "isPublic" to true,
+            "rounds" to 3,
+            "expectedPlayers" to 4,
+            "ante" to 10,
+            "timeout" to 60000L
+        )
+        lobbyId = client.post().uri(Routes.LOBBY.CREATEORGETALL.removePrefix(Routes.BASE))
+            .header("Authorization", "Bearer $newUserToken")
+            .bodyValue(lobbyRequest)
             .exchange()
-            .expectStatus().isUnauthorized
-            .expectHeader().valueEquals("WWW-Authenticate", "bearer")
+            .expectStatus().isCreated
+            .returnResult<CreateLobbyResponse>()
+            .responseBody.blockFirst()?.lobbyId
+        check(lobbyId != null) { "Lobby ID is null" }
+        log.info("Lobby created with ID: $lobbyId")
 
-        // when: revoking the token
-        // then: response is a 200
-        client.post().uri("/logout")
-            .header("Authorization", "Bearer ${result.token}")
+        // --- 7. Admin joins lobby ---
+        log.info("--- 6. Admin Joining Lobby ---")
+        client.post().uri(Routes.LOBBY.JOIN.replace("{lobbyId}", lobbyId.toString()).removePrefix(Routes.BASE))
+            .header("Authorization", "Bearer $adminToken")
             .exchange()
             .expectStatus().isOk
+        log.info("Admin joined lobby ID: $lobbyId")
 
-        // when: getting the user home with the revoked token
-        // then: response is a 401
-        client.get().uri("/me")
-            .header("Authorization", "Bearer ${result.token}")
+        // --- 7a. New User (Host) joins lobby ---
+        log.info("--- 7a. Host (New User) Joining Lobby ---")
+        client.post().uri(Routes.LOBBY.JOIN.replace("{lobbyId}", lobbyId.toString()).removePrefix(Routes.BASE))
+            .header("Authorization", "Bearer $newUserToken")
             .exchange()
-            .expectStatus().isUnauthorized
-            .expectHeader().valueEquals("WWW-Authenticate", "bearer")
+            .expectStatus().isOk
+        log.info("Host '$NEW_USER_USERNAME' joined lobby ID: $lobbyId")
+
+        // --- 8. Host leaves lobby ---
+        log.info("--- 8. Host (New User) Leaving Lobby ---")
+        client.post().uri(Routes.LOBBY.LEAVE.replace("{lobbyId}", lobbyId.toString()).removePrefix(Routes.BASE))
+            .header("Authorization", "Bearer $newUserToken")
+            .exchange()
+            .expectStatus().isOk
+        log.info("Host '$NEW_USER_USERNAME' left and closed lobby ID: $lobbyId")
+
+        // --- 9. Verify lobby is closed ---
+        log.info("--- 9. Attempting to get closed Lobby Info ---")
+        client.get().uri(Routes.LOBBY.GET.replace("{lobbyId}", lobbyId.toString()).removePrefix(Routes.BASE))
+            .header("Authorization", "Bearer $adminToken")
+            .exchange()
+            .expectStatus().isNotFound
+        log.info("Lobby access failed as expected (Lobby Closed).")
     }
-*/
-
 }
-

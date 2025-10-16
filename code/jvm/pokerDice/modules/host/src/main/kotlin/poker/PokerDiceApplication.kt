@@ -35,14 +35,14 @@ class PokerDiceApplication {
     @Bean
     fun passwordEncoder() = BCryptPasswordEncoder()
 
-    @Bean
-    fun lobbyDomainConfig() = LobbyDomain()
+    /*@Bean
+    fun lobbyDomainConfig() = LobbyDomain()*/
 
     @Bean
     fun tokenEncoder() = Sha256TokenEncoder()
 
-    @Bean
-    fun matchDomain(): MatchDomain = MatchDomain()
+   /* @Bean
+    fun matchDomain(): MatchDomain = MatchDomain()*/
 
     @Bean
     fun inviteEncoder() = Sha256InviteEncoder()

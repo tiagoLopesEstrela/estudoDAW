@@ -6,7 +6,6 @@ import poker.user.User
 import poker.utils.Token
 import kotlinx.datetime.Instant
 import poker.PasswordValidationInfo
-import poker.utils.Balance
 
 interface UserRepository {
     fun createUser(name : String, passwordValidation : PasswordValidationInfo, balance: Int): Int

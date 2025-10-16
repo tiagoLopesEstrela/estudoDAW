@@ -12,7 +12,7 @@ class SecurityConfig {
     fun filterChain(http: HttpSecurity): SecurityFilterChain {
         http
             .csrf { it.disable() }
-            .authorizeHttpRequests { it.anyRequest().permitAll() } // 👉 desativa autenticação
+            .authorizeHttpRequests { it.anyRequest().permitAll() }
         return http.build()
     }
 }
