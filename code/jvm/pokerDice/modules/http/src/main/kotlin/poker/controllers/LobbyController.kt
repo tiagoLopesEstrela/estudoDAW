@@ -57,19 +57,20 @@ class LobbyController(
         val res = lobbyService.listAvailableLobbies()
         return when (res) {
             is Either.Right -> {
-                val output = LobbyListOutputModel(
-                    lobbies = res.value.map { lobby ->
-                        LobbyOutputModel(
-                            id = lobby.id.id,
-                            name = lobby.name.name,
-                            isPublic = lobby.description == "Public",
-                            hostId = lobby.host.id,
-                            players = lobby.players.map { it.id },
-                            hostUsername = lobby.host.name,
-                        )
-                    }
+                ResponseEntity.ok(
+                    LobbyListOutputModel(
+                        lobbies = res.value.map { lobby ->
+                            LobbyOutputModel(
+                                id = lobby.id.id,
+                                name = lobby.name.name,
+                                isPublic = lobby.description == "Public",
+                                hostId = lobby.host.id,
+                                players = lobby.players.map { it.id },
+                                hostUsername = lobby.host.name,
+                            )
+                        }
+                    )
                 )
-                ResponseEntity.ok(output)
             }
             is Either.Left -> when (res.value) {
                 LobbyError.NoLobbiesExist -> Problem.response(404, Problem.nolobbysFound)
@@ -129,9 +130,8 @@ class LobbyController(
         return when (res) {
             is Either.Right -> ResponseEntity.ok(
                 mapOf(
-                    "success" to true,  3.3
-                    "players" to res.value.players.map { it.id },
-                    "lobbyStatus" to res.value.status
+                    "success" to true
+
                 )
             )
             is Either.Left -> when (res.value) {
@@ -148,7 +148,7 @@ class LobbyController(
         @PathVariable lobbyId: Int,
         user: AuthenticatedUser,
     ): ResponseEntity<*> {
-        val res = lobbyService.closeLobby(lobbyId)
+        val res = lobbyService.deleteLobby(lobbyId)
         return when (res) {
             is Either.Right -> ResponseEntity.noContent().build<Unit>()
             is Either.Left -> when (res.value) {

@@ -1,6 +1,6 @@
 package poker.jbdi
 
-import JdbiTransaction
+import JbdiTransaction
 import jakarta.inject.Named
 import org.jdbi.v3.core.Jdbi
 import transaction.Transaction
@@ -13,7 +13,7 @@ class JdbiTransactionManager(
 ) : TransactionManager {
     override fun <R> run(block: (Transaction) -> R): R =
         jdbi.inTransaction<R, Exception> { handle ->
-            val transaction = JdbiTransaction(handle)
+            val transaction = JbdiTransaction(handle)
             block(transaction)
         }
 }

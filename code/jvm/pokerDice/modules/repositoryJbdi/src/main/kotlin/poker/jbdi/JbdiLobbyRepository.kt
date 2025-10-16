@@ -133,18 +133,18 @@ class JbdiLobbyRepository(private val handle: Handle) : LobbyRepository {
         updateLobbyStatus(lobbyId)
     }
 
-    override fun closeLobby(lobbyId: Int) {
-        handle.createUpdate("UPDATE dbo.LOBBY SET state = 'CLOSED' WHERE id = :lobbyId")
-            .bind("lobbyId", lobbyId)
-            .execute()
-    }
-
     override fun getLobbyByName(name: String): Lobby? {
         val id = handle.createQuery("SELECT id FROM dbo.LOBBY WHERE name = :name")
             .bind("name", name)
             .mapTo(Int::class.java)
             .singleOrNull()
         return id?.let { getLobbyById(it) }
+    }
+
+    override fun deleteLobby(lobbyId: Int){
+        handle.createUpdate("DELETE FROM dbo.LOBBY WHERE id = :lobbyId")
+            .bind("lobbyId", lobbyId)
+            .execute()
     }
 
     private fun updateLobbyStatus(lobbyId: Int) {

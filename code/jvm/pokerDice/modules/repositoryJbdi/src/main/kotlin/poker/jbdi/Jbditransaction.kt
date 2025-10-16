@@ -8,7 +8,7 @@ import poker.jbdi.JdbiMatchRepository
 import transaction.repository.LobbyRepository
 import transaction.Transaction
 
-class JdbiTransaction(
+class JbdiTransaction(
     private val handle: Handle,
 ) : Transaction {
     override val usersRepository: UserRepository = JbdiUserRepository(handle)
