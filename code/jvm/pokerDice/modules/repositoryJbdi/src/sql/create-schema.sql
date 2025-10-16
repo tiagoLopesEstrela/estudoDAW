@@ -7,11 +7,12 @@ create table dbo.User(
     balance int not null
 );
 
-create table dbo.Tokens(
-    token_validation VARCHAR(256) primary key,
-    user_id int references dbo.User(id),
-    created_at bigint not null,
-    last_used_at bigint not null
+CREATE TABLE dbo.tokens (
+    id SERIAL PRIMARY KEY,
+    token_validation VARCHAR(256) UNIQUE NOT NULL,
+    user_id int REFERENCES dbo.user(id),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    last_used_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
 
 CREATE TABLE dbo.LOBBY (

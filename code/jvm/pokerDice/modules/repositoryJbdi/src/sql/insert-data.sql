@@ -1,4 +1,5 @@
-
-
-
-insert into dbo.user (name, password_validation, balance) values ('admin', '$2a$10$B8Ndq95Tj6oertdZLxaQ3uEvqIpsTwNlOIiRxLaAVqqKYXRmvsU7a', 10);
+TRUNCATE TABLE dbo.app_invite;
+TRUNCATE TABLE dbo.tokens;
+TRUNCATE TABLE dbo.lobby_player;
+TRUNCATE TABLE dbo.Lobby CASCADE;
+TRUNCATE TABLE dbo.User CASCADE;

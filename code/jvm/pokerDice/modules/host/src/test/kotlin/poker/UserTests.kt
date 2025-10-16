@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 class UserTests {
     @LocalServerPort
     var port: Int = 0
-
+    private fun newTestUserName() = "user-${abs(Random.nextLong())}"
     @Test
     fun `can create an user`() {
         // given: an HTTP client
@@ -36,7 +36,7 @@ class UserTests {
             }
     }
 
-    /*
+/*
     @Test
     fun `can create an user, obtain a token, and access user home, and logout`() {
         // given: an HTTP client
@@ -109,11 +109,7 @@ class UserTests {
             .expectStatus().isUnauthorized
             .expectHeader().valueEquals("WWW-Authenticate", "bearer")
     }
-
+*/
 
 }
- */
-    companion object {
-        private fun newTestUserName() = "user-${abs(Random.nextLong())}"
-    }
-}
+

@@ -13,6 +13,9 @@ import poker.LobbyError
 import poker.LobbyServices
 import poker.Routes
 import poker.model.CreateLobbyInputModel
+import poker.model.CreateLobbyResponse
+import poker.model.LobbyListOutputModel
+import poker.model.LobbyOutputModel
 import poker.model.Problem
 import poker.utils.Either
 
@@ -33,14 +36,7 @@ class LobbyController(
         return when (res) {
             is Either.Right -> {
                 val lobby = res.value
-                val id = try { (lobby as Any).javaClass.getMethod("getId").invoke(lobby) as Int } catch (e: Exception) {
-                    val prop = lobby::class.members.firstOrNull { it.name == "id" }?.call(lobby)
-                    (prop as? Int) ?: 0
-                }
-                ResponseEntity
-                    .status(201)
-                    .header("Location", Routes.LOBBY.GET.replace("{lobbyId}", id.toString()))
-                    .build<Unit>()
+                ResponseEntity.status(201).body(CreateLobbyResponse(lobby.id.id, lobby.name.name, lobby.host.name))
             }
 
             is Either.Left -> when (res.value) {
@@ -60,12 +56,25 @@ class LobbyController(
     fun listLobbies(): ResponseEntity<*> {
         val res = lobbyService.listAvailableLobbies()
         return when (res) {
-            is Either.Right<*> -> ResponseEntity.ok(res.value)
-            is Either.Left<*> -> when (res.value) {
+            is Either.Right -> {
+                val output = LobbyListOutputModel(
+                    lobbies = res.value.map { lobby ->
+                        LobbyOutputModel(
+                            id = lobby.id.id,
+                            name = lobby.name.name,
+                            isPublic = lobby.description == "Public",
+                            hostId = lobby.host.id,
+                            players = lobby.players.map { it.id },
+                            hostUsername = lobby.host.name,
+                        )
+                    }
+                )
+                ResponseEntity.ok(output)
+            }
+            is Either.Left -> when (res.value) {
                 LobbyError.NoLobbiesExist -> Problem.response(404, Problem.nolobbysFound)
                 else -> Problem.response(400, Problem.invalidRequestContent)
             }
-            else -> ResponseEntity.ok(res) // service devolveu algo directo (tipo Any)
         }
     }
 
@@ -76,12 +85,19 @@ class LobbyController(
     ): ResponseEntity<*> {
         val res = lobbyService.getLobbyById(lobbyId)
         return when (res) {
-            is Either.Right -> ResponseEntity.ok(res.value)
+            is Either.Right -> {
+                val lobby = res.value
+                // Se o lobby estiver fechado, retornar 404
+                if (lobby.description == "CLOSED") {
+                    Problem.response(404, Problem.nolobbysFound)
+                } else {
+                    ResponseEntity.ok(lobby)
+                }
+            }
             is Either.Left -> when (res.value) {
                 LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
                 else -> Problem.response(400, Problem.invalidRequestContent)
             }
-            else -> Problem.response(500, Problem.invalidRequestContent)
         }
     }
 
@@ -109,15 +125,20 @@ class LobbyController(
         @PathVariable lobbyId: Int,
         user: AuthenticatedUser,
     ): ResponseEntity<*> {
-        val res = lobbyService.removePlayerFromLobby(lobbyId, user.user.id)
+        val res = lobbyService.leaveLobby(lobbyId, user.user.id)
         return when (res) {
-            is Either.Right -> ResponseEntity.ok(mapOf("success" to true))
+            is Either.Right -> ResponseEntity.ok(
+                mapOf(
+                    "success" to true,  3.3
+                    "players" to res.value.players.map { it.id },
+                    "lobbyStatus" to res.value.status
+                )
+            )
             is Either.Left -> when (res.value) {
                 LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
                 LobbyError.NotInLobby -> Problem.response(400, Problem.userNotInLobby)
                 else -> Problem.response(400, Problem.invalidRequestContent)
             }
-            else -> Problem.response(500, Problem.invalidRequestContent)
         }
     }
 
