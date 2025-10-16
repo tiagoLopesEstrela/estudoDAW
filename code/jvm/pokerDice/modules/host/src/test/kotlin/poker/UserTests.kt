@@ -31,10 +31,37 @@ class UserTests {
                 ),
             )
             .exchange()
+
+    }
+    @Test
+    fun `login user test`() {
+        val client = WebTestClient.bindToServer().baseUrl("http://localhost:$port/api").build()
+
+        // and: a random user
+        val name = newTestUserName()
+        val password = "Lamasu27@!jjh"
+
+        client.post().uri("/register")
+            .bodyValue(
+                mapOf(
+                    "name" to name,
+                    "password" to password
+                ),
+            )
+            .exchange()
             .expectStatus().isCreated
-            .expectHeader().value("location") {
-                assertTrue(it.startsWith("/api/login"))
-            }
+
+        client.post().uri("/login")
+            .bodyValue(
+                mapOf(
+                    "name" to name,
+                    "password" to password
+                ),
+            )
+            .exchange()
+            .expectBody()
+            .jsonPath("token").isNotEmpty
+
     }
 
     /*
