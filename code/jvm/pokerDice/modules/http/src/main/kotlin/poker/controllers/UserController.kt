@@ -16,7 +16,7 @@ class UsersController(
     private val userService: UsersServices,
 ) {
     companion object {
-        private val log = LoggerFactory.getLogger(UsersController::class.java)
+        private val logger = LoggerFactory.getLogger(UsersController::class.java)
     }
     @PostMapping(Routes.User.REGISTER)
     fun register(

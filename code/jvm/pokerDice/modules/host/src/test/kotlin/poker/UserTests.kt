@@ -145,3 +145,4 @@ class UserTests {
         log.info("Lobby access failed as expected (Lobby Closed).")
     }
 }
+

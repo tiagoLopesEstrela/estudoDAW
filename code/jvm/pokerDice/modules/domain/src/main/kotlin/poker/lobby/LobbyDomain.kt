@@ -20,9 +20,12 @@ class LobbyDomain() {
     fun removePlayer(lobby: Lobby, playerId: Int): Lobby {
         return lobby.copy(players = lobby.players.filterNot { it.id == playerId })
     }
-    fun closeLobby(lobby: Lobby, userId: Int): Lobby {
-        require(lobby.host.id == userId) { "Apenas o host pode fechar o lobby" }
-        return lobby.copy(status = LobbyStatus.CLOSED)
+    fun deleteLobby(lobby: Lobby, userId: Int): Lobby {
+        require(lobby.host.id == userId) { "Apenas o host pode apagar o lobby" }
+        return lobby.copy(
+            status = LobbyStatus.CLOSED,
+            players = emptyList()
+        )
     }
 
     fun isPlayerInLobby(lobby: Lobby, playerId: Int): Boolean {

@@ -8,6 +8,6 @@ interface LobbyRepository {
     fun listAvailableLobbies(): List<Lobby>
     fun addPlayerToLobby(lobbyId: Int, userId: Int)
     fun removePlayerFromLobby(lobbyId: Int, userId: Int)
-    fun closeLobby(lobbyId: Int)
+    fun deleteLobby(lobbyId: Int)
     fun getLobbyByName(name: String): Lobby?
 }

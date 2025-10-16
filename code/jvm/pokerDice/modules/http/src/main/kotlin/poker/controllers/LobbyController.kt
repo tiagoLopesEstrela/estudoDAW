@@ -1,5 +1,6 @@
 package poker.controllers
 
+
 import poker.user.AuthenticatedUser
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -22,6 +23,10 @@ import poker.utils.Either
 class LobbyController(
     private val lobbyService: LobbyServices,
 ) {
+    /*companion object {
+        private val log = LoggerFactory.getLogger(LobbyController::class.java)
+    }*/
+
     @PostMapping(Routes.LOBBY.CREATEORGETALL)
     fun createLobby(
         @RequestBody input: CreateLobbyInputModel,
@@ -33,6 +38,7 @@ class LobbyController(
                 val lobby = res.value
                 ResponseEntity.status(201).body(CreateLobbyResponse(lobby.id.id, lobby.name.name, lobby.host.name))
             }
+
             is Either.Left -> when (res.value) {
                 LobbyError.LobbyAlreadyExists ->
                     Problem.response(409, Problem.lobbyAlreadyExists)
@@ -45,22 +51,25 @@ class LobbyController(
                 }
             }
 
+    // LIST all available lobbies
     @GetMapping(Routes.LOBBY.CREATEORGETALL)
     fun listLobbies(): ResponseEntity<*> {
         val res = lobbyService.listAvailableLobbies()
         return when (res) {
             is Either.Right -> {
-                val output = LobbyListOutputModel(
-                    lobbies = res.value.map { lobby ->
-                        LobbyOutputModel(
-                            id = lobby.id.id,
-                            name = lobby.name.name,
-                            isPublic = lobby.description == "Public",
-                            hostId = lobby.host.id,
-                            players = lobby.players.map { it.id },
-                            hostUsername = lobby.host.name,
-                        )
-                    }
+                ResponseEntity.ok(
+                    LobbyListOutputModel(
+                        lobbies = res.value.map { lobby ->
+                            LobbyOutputModel(
+                                id = lobby.id.id,
+                                name = lobby.name.name,
+                                isPublic = lobby.description == "Public",
+                                hostId = lobby.host.id,
+                                players = lobby.players.map { it.id },
+                                hostUsername = lobby.host.name,
+                            )
+                        }
+                    )
                 )
                 ResponseEntity.ok(output)
             }
@@ -71,6 +80,7 @@ class LobbyController(
         }
     }
 
+    // GET a lobby by id
     @GetMapping(Routes.LOBBY.GET)
     fun getLobby(
         @PathVariable lobbyId: Int,
@@ -79,6 +89,7 @@ class LobbyController(
         return when (res) {
             is Either.Right -> {
                 val lobby = res.value
+                // Se o lobby estiver fechado, retornar 404
                 if (lobby.description == "CLOSED") {
                     Problem.response(404, Problem.nolobbysFound)
                 } else {
@@ -92,6 +103,7 @@ class LobbyController(
         }
     }
 
+    // JOIN lobby - placeholder (501) até teres método no service
     @PostMapping(Routes.LOBBY.JOIN)
     fun joinLobby(
         @PathVariable lobbyId: Int,
@@ -109,6 +121,7 @@ class LobbyController(
         }
     }
 
+    // LEAVE lobby
     @PostMapping(Routes.LOBBY.LEAVE)
     fun leaveLobby(
         @PathVariable lobbyId: Int,
@@ -118,9 +131,8 @@ class LobbyController(
         return when (res) {
             is Either.Right -> ResponseEntity.ok(
                 mapOf(
-                    "success" to true,
-                    "players" to res.value.players.map { it.id },
-                    "lobbyStatus" to res.value.status
+                    "success" to true
+
                 )
             )
             is Either.Left -> when (res.value) {
@@ -131,12 +143,13 @@ class LobbyController(
         }
     }
 
+    // DELETE / close lobby
     @DeleteMapping(Routes.LOBBY.DELETE)
     fun deleteLobby(
         @PathVariable lobbyId: Int,
         user: AuthenticatedUser,
     ): ResponseEntity<*> {
-        val res = lobbyService.closeLobby(lobbyId)
+        val res = lobbyService.deleteLobby(lobbyId)
         return when (res) {
             is Either.Right -> ResponseEntity.noContent().build<Unit>()
             is Either.Left -> when (res.value) {
