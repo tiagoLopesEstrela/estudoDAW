@@ -23,9 +23,6 @@ import poker.utils.Either
 class LobbyController(
     private val lobbyService: LobbyServices,
 ) {
-    /*companion object {
-        private val log = LoggerFactory.getLogger(LobbyController::class.java)
-    }*/
 
     @PostMapping(Routes.LOBBY.CREATEORGETALL)
     fun createLobby(
@@ -51,7 +48,6 @@ class LobbyController(
                 }
             }
 
-    // LIST all available lobbies
     @GetMapping(Routes.LOBBY.CREATEORGETALL)
     fun listLobbies(): ResponseEntity<*> {
         val res = lobbyService.listAvailableLobbies()
@@ -79,7 +75,6 @@ class LobbyController(
         }
     }
 
-    // GET a lobby by id
     @GetMapping(Routes.LOBBY.GET)
     fun getLobby(
         @PathVariable lobbyId: Int,
@@ -102,7 +97,6 @@ class LobbyController(
         }
     }
 
-    // JOIN lobby - placeholder (501) até teres método no service
     @PostMapping(Routes.LOBBY.JOIN)
     fun joinLobby(
         @PathVariable lobbyId: Int,
@@ -120,7 +114,6 @@ class LobbyController(
         }
     }
 
-    // LEAVE lobby
     @PostMapping(Routes.LOBBY.LEAVE)
     fun leaveLobby(
         @PathVariable lobbyId: Int,
@@ -142,7 +135,6 @@ class LobbyController(
         }
     }
 
-    // DELETE / close lobby
     @DeleteMapping(Routes.LOBBY.DELETE)
     fun deleteLobby(
         @PathVariable lobbyId: Int,
