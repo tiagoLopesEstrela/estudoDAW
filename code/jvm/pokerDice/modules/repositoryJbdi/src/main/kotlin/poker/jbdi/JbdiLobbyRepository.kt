@@ -169,7 +169,7 @@ class JbdiLobbyRepository(private val handle: Handle) : LobbyRepository {
             .execute()
     }
 
-    private data class LobbyRow(
+    data class LobbyRow(
         val id: Int,
         val name: String,
         val description: String?,

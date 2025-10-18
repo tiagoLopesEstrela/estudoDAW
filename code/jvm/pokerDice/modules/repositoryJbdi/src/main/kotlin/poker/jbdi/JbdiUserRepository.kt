@@ -75,29 +75,30 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
 
 
     override fun createToken(token: Token, maxTokens: Int): Int {
-
-        handle.createUpdate(
-            """
-            DELETE FROM tokens
-            WHERE user_id = :user_id
-              AND id NOT IN (
-                SELECT id FROM tokens WHERE user_id = :user_id
-                ORDER BY last_used_at DESC
-                LIMIT :maxTokens
-              )
-            """
+        val existingTokenIds = handle.createQuery(
+            "SELECT id FROM tokens WHERE user_id = :user_id ORDER BY last_used_at ASC"
         )
             .bind("user_id", token.userId)
-            .bind("maxTokens", maxTokens - 1)
-            .bind("created_at", token.createdAt.epochSeconds)
-            .bind("last_used_at", token.lastUsedAt.epochSeconds)
-            .execute()
+            .mapTo(Int::class.java)
+            .list()
 
+        // Remove apenas os tokens mais antigos se houver excesso
+        val tokensToRemove = existingTokenIds.size - maxTokens + 1
+        if (tokensToRemove > 0) {
+            val idsToRemove = existingTokenIds.take(tokensToRemove)
+            handle.createUpdate(
+                "DELETE FROM tokens WHERE id IN (<ids>)"
+            )
+                .bindList("ids", idsToRemove)
+                .execute()
+        }
+
+        // Insere o novo token
         return handle.createUpdate(
             """
-            INSERT INTO tokens(user_id, token_validation, created_at, last_used_at)
-            VALUES (:user_id, :token_validation, :created_at, :last_used_at)
-            """
+        INSERT INTO tokens(user_id, token_validation, created_at, last_used_at)
+        VALUES (:user_id, :token_validation, :created_at, :last_used_at)
+        """
         )
             .bind("user_id", token.userId)
             .bind("token_validation", token.tokenValidationInfo.validationInfo)
@@ -107,7 +108,6 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
             .mapTo(Int::class.java)
             .one()
     }
-
 
     override fun updateTokenLastUsed(token: Token, now: Instant): Int =
         handle.createUpdate(
