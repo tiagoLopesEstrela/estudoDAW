@@ -1,8 +1,8 @@
 plugins {
-    kotlin("jvm") version "2.1.20"
+    kotlin("jvm")
 }
 
-group = "org.example"
+group = "poker"
 version = "1.0-SNAPSHOT"
 
 repositories {
@@ -10,6 +10,7 @@ repositories {
 }
 
 dependencies {
+    api(project(":modules:domain"))
     testImplementation(kotlin("test"))
     implementation(project(":modules:repository"))
     implementation("jakarta.inject:jakarta.inject-api:2.0.1")
@@ -30,5 +31,5 @@ tasks.test {
     useJUnitPlatform()
 }
 kotlin {
-    jvmToolchain(23)
+    jvmToolchain(21)
 }

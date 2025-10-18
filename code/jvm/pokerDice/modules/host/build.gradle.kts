@@ -1,8 +1,8 @@
 plugins {
-    kotlin("jvm") version "2.1.20"
-    kotlin("plugin.spring") version "2.1.20"
-    id("org.springframework.boot") version "3.3.4"
-    id("io.spring.dependency-management") version "1.1.5"
+    kotlin("jvm")
+    kotlin("plugin.spring")
+    id("org.springframework.boot")
+    id("io.spring.dependency-management")
 }
 
 group = "pokerDice"
@@ -14,7 +14,6 @@ repositories {
 
 dependencies {
     // --- Módulos internos ---
-    implementation(project(":modules:domain"))
     implementation(project(":modules:repositoryJbdi"))
     implementation(project(":modules:services"))
     implementation(project(":modules:http"))
@@ -22,7 +21,6 @@ dependencies {
     // --- Spring Boot principais ---
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-validation")
-    implementation("org.springframework.boot:spring-boot-starter-security:3.3.4")
 
     // --- Jackson + Kotlin reflection ---
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
@@ -36,31 +34,21 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.4.1")
 
     // --- Password encoder ---
-    implementation("org.springframework.security:spring-security-core:6.3.0")
+    implementation("org.springframework.security:spring-security-core:6.5.4")
 
     // --- Dependências de teste ---
     testImplementation(kotlin("test"))
-    testImplementation("org.springframework.boot:spring-boot-starter-test") {
-        exclude(group = "org.junit.vintage")
-    }
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-starter-webflux")
 }
 
 tasks.test {
     useJUnitPlatform()
-    environment("SPRING_PROFILES_ACTIVE", "test")
 }
 
 kotlin {
-    jvmToolchain(23)
+    jvmToolchain(21)
 }
-    sourceSets {
-        test{
-            kotlin.srcDir("src/test/kotlin")
-            resources.srcDir("src/test/resources")
-        }
-    }
-
 
 /**
  * Docker related tasks

@@ -1,8 +1,9 @@
 plugins {
-    kotlin("jvm") version "2.1.20"
+    kotlin("jvm")
+    kotlin("plugin.spring")
 }
 
-group = "org.example"
+group = "poker"
 version = "1.0-SNAPSHOT"
 
 repositories {
@@ -10,7 +11,6 @@ repositories {
 }
 
 dependencies {
-    testImplementation(kotlin("test"))
     implementation(project(":modules:services"))
     implementation(project(":modules:domain"))
 
@@ -27,7 +27,10 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    if (System.getenv("DB_URL") == null) {
+        environment("DB_URL", "jdbc:postgresql://localhost:5432/daw?user=postgres&password=tubarao&currentSchema=dbo")
+    }
 }
 kotlin {
-    jvmToolchain(23)
+    jvmToolchain(21)
 }

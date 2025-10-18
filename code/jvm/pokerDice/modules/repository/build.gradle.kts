@@ -1,8 +1,8 @@
 plugins {
-    kotlin("jvm") version "2.1.20"
+    kotlin("jvm")
 }
 
-group = "org.example"
+group = "poker"
 version = "1.0-SNAPSHOT"
 
 repositories {
@@ -19,5 +19,5 @@ tasks.test {
     useJUnitPlatform()
 }
 kotlin {
-    jvmToolchain(23)
+    jvmToolchain(21)
 }

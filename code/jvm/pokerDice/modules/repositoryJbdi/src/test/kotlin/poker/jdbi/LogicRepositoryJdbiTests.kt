@@ -5,8 +5,6 @@ import poker.jbdi.JbdiLobbyRepository
 import poker.jbdi.JbdiUserRepository
 import poker.jbdi.JdbiMatchRepository
 import poker.match.MatchStatus
-import poker.newTestUserName
-import poker.newTokenValidationData
 import poker.round.Round
 import poker.round.RoundResult
 import poker.testWithHandleAndRollback
@@ -14,8 +12,14 @@ import poker.turn.TurnResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.math.abs
+import kotlin.random.Random
 
 class LogicRepositoryJdbiTests {
+
+    private fun newTestUserName() = "user-${abs(Random.nextLong())}"
+
+    private fun newTokenValidationData() = "token-${abs(Random.nextLong())}"
     @Test
     fun `can create match, add players, rounds, turns and update status`() =
         testWithHandleAndRollback { handle ->

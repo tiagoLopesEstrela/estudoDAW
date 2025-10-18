@@ -2,7 +2,7 @@ plugins {
     kotlin("jvm")
 }
 
-group = "org.example"
+group = "poker"
 version = "1.0-SNAPSHOT"
 
 repositories {
@@ -13,7 +13,6 @@ dependencies {
     // Module dependencies
 
     api(project(":modules:repository"))
-    implementation(project(":modules:domain"))
     // To get the DI annotation
     implementation("jakarta.inject:jakarta.inject-api:2.0.1")
 
@@ -39,5 +38,5 @@ tasks.test {
     useJUnitPlatform()
 }
 kotlin {
-    jvmToolchain(23)
+    jvmToolchain(21)
 }
