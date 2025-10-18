@@ -28,7 +28,7 @@ CREATE TABLE dbo.LOBBY (
 );
 
 CREATE TABLE dbo.LOBBY_PLAYER (
-    lobbyId INT REFERENCES dbo.LOBBY(id),
+    lobbyId INT REFERENCES dbo.LOBBY(id) ON DELETE CASCADE,
     userId INT REFERENCES dbo.USER(id),
     PRIMARY KEY(lobbyId, userId)
 );
@@ -39,7 +39,7 @@ CREATE TABLE dbo.MATCH (
     currentRound INT DEFAULT 0,
     ante INT NOT NULL,
     totalRounds INT NOT NULL,
-    status VARCHAR(20) NOT NULL CHECK(status IN ('ONGOING','FINISHED'))
+    status VARCHAR(20) NOT NULL CHECK(status IN ('ONGOING','FINISHED','NOT_STARTED'))
 );
 
 CREATE TABLE dbo.MATCH_PLAYER (

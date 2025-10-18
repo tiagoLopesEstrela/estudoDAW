@@ -66,7 +66,7 @@ class UsersServicesTests {
         val createUserResult = services.register(username, password)
         when (createUserResult) {
             is Either.Left<*> -> fail("User creation failed")
-            is Either.Right<*> -> {} // OK
+            is Either.Right<*> -> {}
         }
 
         val tokenResult = services.createToken(username, password)

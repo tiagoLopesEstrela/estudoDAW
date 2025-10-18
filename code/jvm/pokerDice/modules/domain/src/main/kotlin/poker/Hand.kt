@@ -31,7 +31,6 @@ class Hand(val faces: List<Face>) : Comparable<Hand> {
     override fun compareTo(other: Hand): Int =
         this.rank().strength.compareTo(other.rank().strength)
 
-
     private fun isFiveOfAKind(): Boolean {
         val value = faces.first()
         return faces.all { it == value }

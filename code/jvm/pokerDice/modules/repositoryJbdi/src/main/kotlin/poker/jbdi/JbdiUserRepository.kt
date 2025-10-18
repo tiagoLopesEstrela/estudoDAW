@@ -12,7 +12,7 @@ import org.jdbi.v3.core.Handle
 import poker.utils.Token
 
 class JbdiUserRepository(private val handle: Handle) : UserRepository {
-    override fun createUser(name: String, passwordValidation: PasswordValidationInfo, balance: Int ): Int =
+    override fun createUser(name: String, passwordValidation: PasswordValidationInfo, balance: Int): Int =
         handle.createUpdate(
             """
         INSERT INTO dbo.user (name, password_validation, balance)
@@ -82,7 +82,6 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
             .mapTo(Int::class.java)
             .list()
 
-        // Remove apenas os tokens mais antigos se houver excesso
         val tokensToRemove = existingTokenIds.size - maxTokens + 1
         if (tokensToRemove > 0) {
             val idsToRemove = existingTokenIds.take(tokensToRemove)
@@ -92,8 +91,6 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
                 .bindList("ids", idsToRemove)
                 .execute()
         }
-
-        // Insere o novo token
         return handle.createUpdate(
             """
         INSERT INTO tokens(user_id, token_validation, created_at, last_used_at)
@@ -121,8 +118,8 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
             .bind("validation", token.tokenValidationInfo.validationInfo)
             .execute()
 
-    override fun removeTokenByValidationInfo(tokenValidationInfo: TokenValidationInfo): Int {
-        return handle.createUpdate(
+    override fun removeTokenByValidationInfo(tokenValidationInfo: TokenValidationInfo): Int =
+        handle.createUpdate(
             """
                 delete from dbo.Tokens
                 where token_validation = :validation_information
@@ -130,7 +127,6 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
         )
             .bind("validation_information", tokenValidationInfo.validationInfo)
             .execute()
-    }
 
     override fun createInvite(inviterId: Int, validationInfo: String): Int =
         handle.createUpdate(
@@ -145,8 +141,6 @@ class JbdiUserRepository(private val handle: Handle) : UserRepository {
             .executeAndReturnGeneratedKeys("id")
             .mapTo(Int::class.java)
             .one()
-
-
 
     override fun getInviteByCode(validationInfo: String): InviteDomain? =
         handle.createQuery("SELECT id, user_id, code, used, created_at FROM invites WHERE code = :code")

@@ -83,7 +83,6 @@ class LobbyController(
         return when (res) {
             is Either.Right -> {
                 val lobby = res.value
-                // Se o lobby estiver fechado, retornar 404
                 if (lobby.description == "CLOSED") {
                     Problem.response(404, Problem.nolobbysFound)
                 } else {

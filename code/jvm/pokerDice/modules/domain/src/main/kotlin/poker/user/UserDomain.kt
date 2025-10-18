@@ -1,6 +1,5 @@
 package poker.user
 
-
 import poker.PasswordValidationInfo
 import poker.token.TokenEncoder
 import poker.token.TokenValidationInfo
@@ -12,7 +11,6 @@ import org.springframework.stereotype.Component
 import poker.utils.Token
 import java.security.SecureRandom
 import java.util.Base64
-
 
 @Component
 class UsersDomain(
