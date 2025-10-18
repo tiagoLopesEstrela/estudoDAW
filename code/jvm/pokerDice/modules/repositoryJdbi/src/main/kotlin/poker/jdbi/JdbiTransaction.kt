@@ -1,14 +1,14 @@
+package poker.jdbi
 
-import transaction.repository.MatchRepository
-import transaction.repository.UserRepository
 import org.jdbi.v3.core.Handle
 import poker.jbdi.JbdiLobbyRepository
-import poker.jbdi.JbdiUserRepository
 import poker.jbdi.JdbiMatchRepository
-import transaction.repository.LobbyRepository
 import transaction.Transaction
+import transaction.repository.LobbyRepository
+import transaction.repository.MatchRepository
+import transaction.repository.UserRepository
 
-class JbdiTransaction(
+class JdbiTransaction(
     private val handle: Handle,
 ) : Transaction {
     override val usersRepository: UserRepository = JbdiUserRepository(handle)

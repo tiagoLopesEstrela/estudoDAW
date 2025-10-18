@@ -14,7 +14,7 @@ repositories {
 
 dependencies {
     // --- Módulos internos ---
-    implementation(project(":modules:repositoryJbdi"))
+    implementation(project(":modules:repositoryJdbi"))
     implementation(project(":modules:services"))
     implementation(project(":modules:http"))
 
@@ -57,7 +57,12 @@ tasks.register<Copy>("extractUberJar") {
     dependsOn(tasks.bootJar)
 
     // pega dinamicamente o JAR gerado pelo bootJar
-    val bootJarFile = tasks.bootJar.get().archiveFile.get().asFile
+    val bootJarFile =
+        tasks.bootJar
+            .get()
+            .archiveFile
+            .get()
+            .asFile
 
     from(zipTree(bootJarFile))
     into("build/dependency")
@@ -94,7 +99,7 @@ tasks.register<Exec>("buildImagePostgresTest") {
         dockerImageTagPostgresTest,
         "-f",
         "tests/Dockerfile-postgres-test",
-        "modules/repositoryJbdi",
+        "../..",
     )
 }
 

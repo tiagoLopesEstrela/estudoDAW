@@ -1,4 +1,4 @@
-package poker.jbdi
+package poker.jdbi
 
 import kotlinx.datetime.Clock
 import poker.PasswordValidationInfo
