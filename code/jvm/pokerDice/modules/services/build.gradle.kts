@@ -20,6 +20,9 @@ dependencies {
     // To use SLF4J
     implementation("org.slf4j:slf4j-api:2.0.16")
 
+    testImplementation(project(":modules:repositoryJbdi"))
+    testImplementation("org.jdbi:jdbi3-core:3.37.1")
+    testImplementation("org.postgresql:postgresql:42.7.2")
     testImplementation(kotlin("test"))
 }
 
