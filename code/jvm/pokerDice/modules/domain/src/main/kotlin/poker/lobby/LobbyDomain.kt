@@ -27,7 +27,6 @@ class LobbyDomain() {
             players = emptyList()
         )
     }
-
     fun isPlayerInLobby(lobby: Lobby, playerId: Int): Boolean {
         return lobby.players.any { it.id == playerId }
     }

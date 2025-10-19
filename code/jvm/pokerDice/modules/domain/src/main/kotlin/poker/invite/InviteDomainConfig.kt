@@ -1,8 +1,6 @@
 package poker.invite
 
-import org.springframework.context.annotation.Configuration
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
 
 data class InviteDomainConfig(
     val expireInviteTime: Duration,

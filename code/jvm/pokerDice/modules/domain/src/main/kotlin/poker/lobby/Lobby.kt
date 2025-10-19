@@ -12,7 +12,6 @@ enum class LobbyStatus {
     CLOSED
 }
 
-
 data class Lobby(
     val id: Id,
     val name: Name,

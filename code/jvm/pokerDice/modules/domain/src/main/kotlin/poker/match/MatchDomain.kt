@@ -12,39 +12,44 @@ data class DiceAction(
     val heldIndices: List<Int>,
     val rolls: Int
 )
+
 @Component
 class MatchDomain {
-
-    fun isMatchStarted(match: Match): Boolean =
-        match.status == MatchStatus.ONGOING
 
     fun isMatchFinished(match: Match): Boolean =
         match.currentRound >= match.totalRounds || match.players.count { it.balance >= match.ante } <= 1
 
-
     fun startNewRound(match: Match): Round {
-        val activePlayers = match.players.filter { it.balance >= match.ante }
+        if (match.status == MatchStatus.NOT_STARTED) {
+            match.status = MatchStatus.ONGOING
+        }
+        val hostId = match.players.firstOrNull()?.id ?: 0
+        val activePlayers = match.players
+            .filter { it.balance >= match.ante }
+            .sortedWith(compareBy({ it.id != hostId }, { it.id }))
+            .toMutableList()
+
         val pot = activePlayers.size * match.ante
         activePlayers.forEach { it.balance -= match.ante }
 
-        match.status = MatchStatus.ONGOING
         val newRound = Round(
             matchId = match.id,
             roundNumber = match.currentRound + 1,
             pot = pot,
-            players = activePlayers,
+            players = activePlayers.toList(),
             turns = mutableListOf(),
             winnerId = null
         )
-
         match.rounds.add(newRound)
         match.currentRound += 1
 
         return newRound
     }
 
-    fun isPlayerTurn(round: Round, playerId: Int): Boolean {
-        val nextPlayer = round.players.getOrNull(round.turns.size)
+    fun isPlayerTurn(round: Round, playerId: Int, lobbyHostId: Int): Boolean {
+        val playedIds = round.turns.map { it.playerId }.toSet()
+        val sortedPlayers = round.players.sortedWith(compareBy({ it.id != lobbyHostId }, { it.id }))
+        val nextPlayer = sortedPlayers.firstOrNull { it.id !in playedIds }
         return nextPlayer?.id == playerId
     }
 
@@ -57,8 +62,8 @@ class MatchDomain {
             rounds = match.rounds
         )
 
-    fun playTurn(round: Round, playerId: Int, diceAction: DiceAction): TurnResult {
-        require(isPlayerTurn(round, playerId)) { "Não é a vez do jogador" }
+    fun playTurn(round: Round, playerId: Int, diceAction: DiceAction, lobbyHostId: Int): TurnResult {
+        require(isPlayerTurn(round, playerId, lobbyHostId)) { "Não é a vez do jogador" }
         require(diceAction.rolls in 0..2) { "Número de rolagens inválido (máximo 2)" }
 
         var dice = List(5) { rollDie() }
@@ -70,14 +75,12 @@ class MatchDomain {
 
         val hand = Hand(dice)
         val score = hand.rank().strength
-
         val turn = TurnResult(
             turnId = null,
             playerId = playerId,
             finalHand = dice.joinToString(" ") { it.symbol },
             score = score
         )
-
         round.turns.add(turn)
         return turn
     }
@@ -88,48 +91,37 @@ class MatchDomain {
             return RoundResult(roundId = round.roundNumber, winnerId = null, pot = round.pot)
         }
 
-        val maxScore = turns.maxOf { it.score }
+        var maxScore = turns.maxOf { it.score }
         var tiedPlayers = turns.filter { it.score == maxScore }.map { it.playerId }
 
         while (tiedPlayers.size > 1) {
-            println("Tie detected between players: $tiedPlayers — rerolling to break tie")
-
-            val rerollTurns = mutableListOf<TurnResult>()
-            for (playerId in tiedPlayers) {
+            val rerollTurns = tiedPlayers.map { playerId ->
                 val rerollDice = List(5) { rollDie() }
                 val hand = Hand(rerollDice)
                 val score = hand.rank().strength
-                rerollTurns.add(
-                    TurnResult(
-                        turnId = null,
-                        playerId = playerId,
-                        finalHand = rerollDice.joinToString(" ") { it.symbol },
-                        score = score
-                    )
+                TurnResult(
+                    turnId = null,
+                    playerId = playerId,
+                    finalHand = rerollDice.joinToString(" ") { it.symbol },
+                    score = score
                 )
             }
-
+            round.turns.addAll(rerollTurns)
             val newMax = rerollTurns.maxOf { it.score }
             tiedPlayers = rerollTurns.filter { it.score == newMax }.map { it.playerId }
-
-            round.turns.addAll(rerollTurns)
+            maxScore = newMax
         }
-        val winnerId = tiedPlayers.first()
 
-        val user = match.players.find { it.id == winnerId }
-        user?.balance = user.balance.plus(round.pot)
+        val winnerId = tiedPlayers.first()
+        val winnerUser = match.players.find { it.id == winnerId }
+        winnerUser?.balance = (winnerUser?.balance ?: 0) + round.pot
         round.winnerId = winnerId
         match.players = match.players.filter { it.balance >= match.ante }
 
-        if (match.players.size <= 1 || match.currentRound >= match.totalRounds) {
-            match.status = MatchStatus.FINISHED
-        }
+        val shouldFinish = match.currentRound >= match.totalRounds || match.players.size <= 1
+        match.status = if (shouldFinish) MatchStatus.FINISHED else MatchStatus.ONGOING
 
-        return RoundResult(
-            roundId = round.roundNumber,
-            winnerId = winnerId,
-            pot = round.pot
-        )
+        return RoundResult(roundId = round.roundNumber, winnerId = winnerId, pot = round.pot)
     }
 
     private fun rollDie(): Face {
