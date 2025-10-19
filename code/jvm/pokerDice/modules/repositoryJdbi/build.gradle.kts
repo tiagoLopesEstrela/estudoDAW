@@ -40,8 +40,8 @@ tasks.test {
     if (System.getenv("DB_URL") == null) {
         environment("DB_URL", "jdbc:postgresql://db-tests:5432/poker_db?user=poker_user&password=poker_pass")
     }
-    dependsOn(":repositoryJdbi:dbTestsWait")
-    finalizedBy(":repositoryJdbi:dbTestsDown")
+    dependsOn(":modules:repositoryJdbi:dbTestsWait")
+    finalizedBy(":modules:repositoryJdbi:dbTestsDown")
 }
 
 kotlin {
