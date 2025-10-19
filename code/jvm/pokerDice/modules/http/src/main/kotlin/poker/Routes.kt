@@ -27,10 +27,10 @@ object Routes{
 
     object MATCH {
         const val GET = "$BASE/matches/{matchId}"
-        const val CREATE = "$BASE/matches/create"
+        const val CREATE = "$BASE/matches/create/{lobbyId}"
         const val START = "$BASE/matches/{matchId}/start"
         const val PLAY = "$BASE/matches/{matchId}/play"
         const val RESULT = "$BASE/matches/{matchId}/result"
-        const val END = "$BASE/matches/{matchId}/end"
+        const val END = "$BASE/matches/{matchId}/rounds/{roundId}/end"
     }
 }

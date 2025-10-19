@@ -31,11 +31,7 @@ class MatchController(
     fun createMatch(@PathVariable lobbyId: Int): ResponseEntity<CreateMatchModel> {
         val match = matchService.createMatch(lobbyId)
             ?: return ResponseEntity.notFound().build()
-        return ResponseEntity.ok(
-            CreateMatchModel(
-                lobbyId = lobbyId
-            )
-            )
+        return ResponseEntity.ok(CreateMatchModel(lobbyId = lobbyId))
     }
 
 

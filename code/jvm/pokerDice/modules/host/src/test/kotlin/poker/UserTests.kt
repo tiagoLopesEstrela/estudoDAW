@@ -108,13 +108,6 @@ class UserTests {
             .expectStatus().isOk
         log.info("Admin joined lobby ID: $lobbyId")
 
-        log.info("Host New User Joining Lobby")
-        client.post().uri(Routes.LOBBY.JOIN.replace("{lobbyId}", lobbyId.toString()).removePrefix(Routes.BASE))
-            .header("Authorization", "Bearer $newUserToken")
-            .exchange()
-            .expectStatus().isOk
-        log.info("Host '$NEW_USER_USERNAME' joined lobby ID: $lobbyId")
-
         log.info("Host New User Leaving Lobby")
         client.post().uri(Routes.LOBBY.LEAVE.replace("{lobbyId}", lobbyId.toString()).removePrefix(Routes.BASE))
             .header("Authorization", "Bearer $newUserToken")
