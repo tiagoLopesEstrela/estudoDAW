@@ -13,30 +13,32 @@ import kotlin.test.assertNotNull
 class MatchLogicDomainTests {
     @Test
     fun pokerMatch() {
-        val players = mutableListOf(
-            User(
-                id = 1,
-                name = "Luka",
-                password = PasswordValidationInfo("luka123456dW"),
-                balance = 10
-            ),
-            User(
-                id = 2,
-                name = "Lamasu",
-                password = PasswordValidationInfo("lamasu12345wdwd"),
-                balance = 10
+        val players =
+            mutableListOf(
+                User(
+                    id = 1,
+                    name = "Luka",
+                    password = PasswordValidationInfo("luka123456dW"),
+                    balance = 10,
+                ),
+                User(
+                    id = 2,
+                    name = "Lamasu",
+                    password = PasswordValidationInfo("lamasu12345wdwd"),
+                    balance = 10,
+                ),
             )
-        )
 
-        val match = Match(
-            id = 1,
-            lobbyId = 1,
-            players = players,
-            currentRound = 0,
-            ante = 1,
-            totalRounds = 3,
-            status = MatchStatus.NOT_STARTED
-        )
+        val match =
+            Match(
+                id = 1,
+                lobbyId = 1,
+                players = players,
+                currentRound = 0,
+                ante = 1,
+                totalRounds = 3,
+                status = MatchStatus.NOT_STARTED,
+            )
 
         val domain = MatchDomain()
         val lobbyHostId = players.first().id
@@ -48,10 +50,11 @@ class MatchLogicDomainTests {
             println("Players: ${round.players.joinToString { "${it.name} (€${it.balance})" }}")
 
             for (player in round.players) {
-                val action = DiceAction(
-                    heldIndices = emptyList(),
-                    rolls = 2
-                )
+                val action =
+                    DiceAction(
+                        heldIndices = emptyList(),
+                        rolls = 2,
+                    )
                 val turn = domain.playTurn(round, player.id, action, lobbyHostId)
                 println("${player.name} rolled: ${turn.finalHand} (score: ${turn.score})")
             }

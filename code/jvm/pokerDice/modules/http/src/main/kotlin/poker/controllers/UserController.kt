@@ -1,23 +1,35 @@
 package poker.controllers
-import poker.UserError
 import org.slf4j.LoggerFactory
-import poker.user.AuthenticatedUser
 import org.springframework.http.ResponseEntity
-import org.springframework.web.bind.annotation.*
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestHeader
+import org.springframework.web.bind.annotation.RestController
 import poker.Routes
 import poker.TokenCreationError
 import poker.TokenExternalInfo
+import poker.UserError
 import poker.UsersServices
-import poker.model.*
+import poker.model.InviteOutputModel
+import poker.model.LogoutOutputModel
+import poker.model.Problem
+import poker.model.UserLoginInputModel
+import poker.model.UserLoginOutputModel
+import poker.model.UserProfileOutputModel
+import poker.model.UserRegisterInputModel
+import poker.user.AuthenticatedUser
 import poker.utils.Either
 
 @RestController
-class UsersController(
+class UserController(
     private val userService: UsersServices,
 ) {
     companion object {
-        private val logger = LoggerFactory.getLogger(UsersController::class.java)
+        private val logger = LoggerFactory.getLogger(UserController::class.java)
     }
+
     @PostMapping(Routes.User.REGISTER)
     fun register(
         @RequestBody input: UserRegisterInputModel,
@@ -63,15 +75,18 @@ class UsersController(
     }
 
     @GetMapping(Routes.User.PROFILE_BY_NAME)
-    fun getUserByName(@PathVariable name: String): ResponseEntity<UserProfileOutputModel> {
-        val user = userService.getUserByName(name)
-            ?: return ResponseEntity.notFound().build()
+    fun getUserByName(
+        @PathVariable name: String,
+    ): ResponseEntity<UserProfileOutputModel> {
+        val user =
+            userService.getUserByName(name)
+                ?: return ResponseEntity.notFound().build()
         return ResponseEntity.ok(
             UserProfileOutputModel(
                 id = user.id,
-                name = user.name
-                )
-            )
+                name = user.name,
+            ),
+        )
     }
 
     @PostMapping(Routes.User.INVITE)
@@ -81,28 +96,32 @@ class UsersController(
     }
 
     @PostMapping(Routes.User.TOKEN_REFRESH)
-    fun refreshToken(@RequestHeader("Authorization") authorizationHeader: String): ResponseEntity<TokenExternalInfo> {
+    fun refreshToken(
+        @RequestHeader("Authorization") authorizationHeader: String,
+    ): ResponseEntity<TokenExternalInfo> {
         val oldToken = authorizationHeader.removePrefix("Bearer ").trim()
-        val newTokenInfo = userService.refreshToken(oldToken)
-            ?: return ResponseEntity.status(401).build()
+        val newTokenInfo =
+            userService.refreshToken(oldToken)
+                ?: return ResponseEntity.status(401).build()
         return ResponseEntity.ok(newTokenInfo)
     }
 
     @PostMapping(Routes.User.LOGOUT)
     fun logout(
-        @RequestHeader("Authorization") authorizationHeader: String
+        @RequestHeader("Authorization") authorizationHeader: String,
     ): ResponseEntity<LogoutOutputModel> {
         val token = authorizationHeader.removePrefix("Bearer ").trim()
         userService.revokeToken(token)
         return ResponseEntity.ok(
-            LogoutOutputModel(token = token)
+            LogoutOutputModel(token = token),
         )
     }
 
     @GetMapping(Routes.User.PROFILE)
     fun getMyProfile(userAuthenticatedUser: AuthenticatedUser): ResponseEntity<UserProfileOutputModel> {
-        val user = userService.getUserByName(userAuthenticatedUser.user.name)
-            ?: return ResponseEntity.notFound().build()
+        val user =
+            userService.getUserByName(userAuthenticatedUser.user.name)
+                ?: return ResponseEntity.notFound().build()
         val userProfile = UserProfileOutputModel(id = user.id, name = user.name)
         return ResponseEntity.ok(userProfile)
     }

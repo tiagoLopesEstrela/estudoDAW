@@ -6,7 +6,7 @@ import poker.user.User
 enum class MatchStatus {
     NOT_STARTED,
     ONGOING,
-    FINISHED
+    FINISHED,
 }
 
 data class Match(

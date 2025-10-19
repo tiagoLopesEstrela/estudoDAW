@@ -6,5 +6,5 @@ enum class Face(val rank: Int, val symbol: String) {
     JACK(11, "J"),
     QUEEN(12, "Q"),
     KING(13, "K"),
-    ACE(14, "A");
+    ACE(14, "A"),
 }

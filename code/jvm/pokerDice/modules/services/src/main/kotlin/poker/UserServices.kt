@@ -3,16 +3,13 @@ package poker
 import jakarta.inject.Named
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
-
 import poker.user.User
-import poker.user.UsersDomain
-
-import transaction.TransactionManager
-
+import poker.user.UserDomain
 import poker.utils.Either
 import poker.utils.Token
-import poker.utils.success
 import poker.utils.failure
+import poker.utils.success
+import transaction.TransactionManager
 import java.util.UUID
 
 data class TokenExternalInfo(
@@ -22,9 +19,13 @@ data class TokenExternalInfo(
 
 sealed class UserError {
     data object UserAlreadyExists : UserError()
+
     data object InsecurePassword : UserError()
+
     data object InvitationDontExist : UserError()
+
     data object InvitationExpired : UserError()
+
     data object InvitationUsed : UserError()
 }
 
@@ -38,7 +39,7 @@ typealias TokenCreationResult = Either<TokenCreationError, TokenExternalInfo>
 @Named
 class UsersServices(
     private val transactionManager: TransactionManager,
-    private val usersDomain: UsersDomain,
+    private val usersDomain: UserDomain,
     private val clock: Clock,
 ) {
     fun register(
@@ -56,10 +57,12 @@ class UsersServices(
             if (usersRepository.getUserByName(name) != null) {
                 failure(UserError.UserAlreadyExists)
             } else {
-                val id = usersRepository.createUser(
-                    name, passwordValidationInfo,
-                    balance = 10
-                )
+                val id =
+                    usersRepository.createUser(
+                        name,
+                        passwordValidationInfo,
+                        balance = 10,
+                    )
                 success(id)
             }
         }
@@ -84,18 +87,19 @@ class UsersServices(
             }
             val tokenValue = usersDomain.generateTokenValue()
             val now = clock.now()
-            val newToken = Token(
-                usersDomain.createTokenValidationInformation(tokenValue),
-                user.id,
-                createdAt = now,
-                lastUsedAt = now,
-            )
+            val newToken =
+                Token(
+                    usersDomain.createTokenValidationInformation(tokenValue),
+                    user.id,
+                    createdAt = now,
+                    lastUsedAt = now,
+                )
             usersRepository.createToken(newToken, usersDomain.maxNumberOfTokensPerUser)
             Either.Right(
                 TokenExternalInfo(
                     tokenValue,
                     usersDomain.getTokenExpiration(newToken),
-                )
+                ),
             )
         }
     }
@@ -111,7 +115,9 @@ class UsersServices(
             if (userAndToken != null && usersDomain.isTokenTimeValid(clock, userAndToken.second)) {
                 usersRepository.updateTokenLastUsed(userAndToken.second, clock.now())
                 userAndToken.first
-            } else null
+            } else {
+                null
+            }
         }
     }
 
@@ -132,12 +138,17 @@ class UsersServices(
     }
 
     fun createInvite(userId: Int): String {
-        val inviteCode = UUID.randomUUID().toString().replace("-", "").substring(0, 8)
+        val inviteCode =
+            UUID
+                .randomUUID()
+                .toString()
+                .replace("-", "")
+                .substring(0, 8)
         transactionManager.run {
             val usersRepository = it.usersRepository
             usersRepository.createInvite(
                 inviterId = userId,
-                validationInfo = inviteCode
+                validationInfo = inviteCode,
             )
         }
         return inviteCode
@@ -147,12 +158,13 @@ class UsersServices(
         val user = getUserByToken(oldToken) ?: return null
         val tokenValue = usersDomain.generateTokenValue()
         val now = clock.now()
-        val newToken = Token(
-            usersDomain.createTokenValidationInformation(tokenValue),
-            user.id,
-            createdAt = now,
-            lastUsedAt = now
-        )
+        val newToken =
+            Token(
+                usersDomain.createTokenValidationInformation(tokenValue),
+                user.id,
+                createdAt = now,
+                lastUsedAt = now,
+            )
         transactionManager.run {
             it.usersRepository.createToken(newToken, usersDomain.maxNumberOfTokensPerUser)
         }

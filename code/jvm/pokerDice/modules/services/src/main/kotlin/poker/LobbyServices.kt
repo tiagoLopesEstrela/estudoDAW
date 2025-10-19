@@ -12,22 +12,36 @@ import kotlin.concurrent.withLock
 
 sealed class LobbyError {
     data object LobbyNotFound : LobbyError()
+
     data object LobbyFull : LobbyError()
+
     data object LobbyAlreadyExists : LobbyError()
+
     data object NoLobbiesExist : LobbyError()
+
     data object AlreadyInLobby : LobbyError()
+
     data object NotInLobby : LobbyError()
 }
 
 typealias LobbyResult<T> = Either<LobbyError, T>
+
 @Named
-class LobbyServices (
+class LobbyServices(
     private val transactionManager: TransactionManager,
     private val lobbyDomain: LobbyDomain,
 ) {
     private val lock = ReentrantLock()
 
-    fun createLobby(name: String, isPublic: Boolean, hostId: Int, rounds: Int, expectedPlayers: Int, ante: Int, timeout: Long): LobbyResult<Lobby> =
+    fun createLobby(
+        name: String,
+        isPublic: Boolean,
+        hostId: Int,
+        rounds: Int,
+        expectedPlayers: Int,
+        ante: Int,
+        timeout: Long,
+    ): LobbyResult<Lobby> =
         lock.withLock {
             transactionManager.run {
                 val lobbyRepository = it.lobbyRepository
@@ -40,12 +54,12 @@ class LobbyServices (
             }
         }
 
-
     fun getLobbyById(id: Int): LobbyResult<Lobby> =
         lock.withLock {
             transactionManager.run {
-                val lobby = it.lobbyRepository.getLobbyById(id)
-                    ?: return@run Either.Left(LobbyError.LobbyNotFound)
+                val lobby =
+                    it.lobbyRepository.getLobbyById(id)
+                        ?: return@run Either.Left(LobbyError.LobbyNotFound)
                 success(lobby)
             }
         }
@@ -58,12 +72,15 @@ class LobbyServices (
             }
         }
 
-
-    fun leaveLobby(lobbyId: Int, userId: Int): LobbyResult<Unit> =
+    fun leaveLobby(
+        lobbyId: Int,
+        userId: Int,
+    ): LobbyResult<Unit> =
         lock.withLock {
             transactionManager.run {
-                val lobby = it.lobbyRepository.getLobbyById(lobbyId)
-                    ?: return@run failure(LobbyError.LobbyNotFound)
+                val lobby =
+                    it.lobbyRepository.getLobbyById(lobbyId)
+                        ?: return@run failure(LobbyError.LobbyNotFound)
 
                 if (!lobbyDomain.isPlayerInLobby(lobby, userId)) {
                     return@run failure(LobbyError.NotInLobby)
@@ -83,23 +100,30 @@ class LobbyServices (
             }
         }
 
-    fun notifyPlayerLobbyClosed(playerId: Int, lobbyId: Int) {
+    fun notifyPlayerLobbyClosed(
+        playerId: Int,
+        lobbyId: Int,
+    ) {
         println("Notifying player $playerId: Lobby $lobbyId has been closed")
     }
 
-    fun deleteLobby(lobbyId:Int): LobbyResult<Unit> =
-        transactionManager.run{
+    fun deleteLobby(lobbyId: Int): LobbyResult<Unit> =
+        transactionManager.run {
             it.lobbyRepository.getLobbyById(lobbyId)
                 ?: failure(LobbyError.LobbyNotFound)
             it.lobbyRepository.deleteLobby(lobbyId)
             success(Unit)
         }
 
-    fun joinLobby(lobbyId: Int, userId: Int): LobbyResult<Unit> =
+    fun joinLobby(
+        lobbyId: Int,
+        userId: Int,
+    ): LobbyResult<Unit> =
         lock.withLock {
             transactionManager.run {
-                val lobby = it.lobbyRepository.getLobbyById(lobbyId)
-                    ?: return@run failure(LobbyError.LobbyNotFound)
+                val lobby =
+                    it.lobbyRepository.getLobbyById(lobbyId)
+                        ?: return@run failure(LobbyError.LobbyNotFound)
 
                 if (lobbyDomain.isPlayerInLobby(lobby, userId)) {
                     return@run failure(LobbyError.AlreadyInLobby)
@@ -113,5 +137,4 @@ class LobbyServices (
                 success(Unit)
             }
         }
-
 }

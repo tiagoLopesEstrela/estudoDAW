@@ -41,6 +41,6 @@ class Problem(
         val userNotInLobby = Problem(URI("${BASE_URL}user-not-in-lobby"))
         val userAlreadyInThisLobby = Problem(URI("${BASE_URL}user-already-in-this-lobby"))
         val noUpdateProvided = Problem(URI("${BASE_URL}no-update-provided"))
-        val lobbyIsFull= Problem(URI("${BASE_URL}lobby-is-full"))
+        val lobbyIsFull = Problem(URI("${BASE_URL}lobby-is-full"))
     }
 }

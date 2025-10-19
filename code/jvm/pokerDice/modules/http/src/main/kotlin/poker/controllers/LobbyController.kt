@@ -1,7 +1,5 @@
 package poker.controllers
 
-
-import poker.user.AuthenticatedUser
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -17,36 +15,46 @@ import poker.model.CreateLobbyResponse
 import poker.model.LobbyListOutputModel
 import poker.model.LobbyOutputModel
 import poker.model.Problem
+import poker.user.AuthenticatedUser
 import poker.utils.Either
 
 @RestController
 class LobbyController(
     private val lobbyService: LobbyServices,
 ) {
-
     @PostMapping(Routes.LOBBY.CREATEORGETALL)
     fun createLobby(
         @RequestBody input: CreateLobbyInputModel,
         user: AuthenticatedUser,
     ): ResponseEntity<*> {
-        val res = lobbyService.createLobby(input.name, input.isPublic, user.user.id, input.rounds, input.expectedPlayers, input.ante, input.timeout)
+        val res =
+            lobbyService.createLobby(
+                input.name,
+                input.isPublic,
+                user.user.id,
+                input.rounds,
+                input.expectedPlayers,
+                input.ante,
+                input.timeout,
+            )
         return when (res) {
             is Either.Right -> {
                 val lobby = res.value
                 ResponseEntity.status(201).body(CreateLobbyResponse(lobby.id.id, lobby.name.name, lobby.host.name))
             }
 
-            is Either.Left -> when (res.value) {
-                LobbyError.LobbyAlreadyExists ->
-                    Problem.response(409, Problem.lobbyAlreadyExists)
-                LobbyError.LobbyFull ->
-                    Problem.response(409, Problem.dontHavePermission)
-                else ->
-                    Problem.response(400, Problem.invalidRequestContent)
-            }
-            else -> Problem.response(500, Problem.invalidRequestContent)
+            is Either.Left ->
+                when (res.value) {
+                    LobbyError.LobbyAlreadyExists ->
+                        Problem.response(409, Problem.lobbyAlreadyExists)
+                    LobbyError.LobbyFull ->
+                        Problem.response(409, Problem.dontHavePermission)
+                    else ->
+                        Problem.response(400, Problem.invalidRequestContent)
                 }
-            }
+            else -> Problem.response(500, Problem.invalidRequestContent)
+        }
+    }
 
     @GetMapping(Routes.LOBBY.CREATEORGETALL)
     fun listLobbies(): ResponseEntity<*> {
@@ -55,23 +63,25 @@ class LobbyController(
             is Either.Right -> {
                 ResponseEntity.ok(
                     LobbyListOutputModel(
-                        lobbies = res.value.map { lobby ->
-                            LobbyOutputModel(
-                                id = lobby.id.id,
-                                name = lobby.name.name,
-                                isPublic = lobby.description == "Public",
-                                hostId = lobby.host.id,
-                                players = lobby.players.map { it.id },
-                                hostUsername = lobby.host.name,
-                            )
-                        }
-                    )
+                        lobbies =
+                            res.value.map { lobby ->
+                                LobbyOutputModel(
+                                    id = lobby.id.id,
+                                    name = lobby.name.name,
+                                    isPublic = lobby.description == "Public",
+                                    hostId = lobby.host.id,
+                                    players = lobby.players.map { it.id },
+                                    hostUsername = lobby.host.name,
+                                )
+                            },
+                    ),
                 )
             }
-            is Either.Left -> when (res.value) {
-                LobbyError.NoLobbiesExist -> Problem.response(404, Problem.nolobbysFound)
-                else -> Problem.response(400, Problem.invalidRequestContent)
-            }
+            is Either.Left ->
+                when (res.value) {
+                    LobbyError.NoLobbiesExist -> Problem.response(404, Problem.nolobbysFound)
+                    else -> Problem.response(400, Problem.invalidRequestContent)
+                }
         }
     }
 
@@ -89,10 +99,11 @@ class LobbyController(
                     ResponseEntity.ok(lobby)
                 }
             }
-            is Either.Left -> when (res.value) {
-                LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
-                else -> Problem.response(400, Problem.invalidRequestContent)
-            }
+            is Either.Left ->
+                when (res.value) {
+                    LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
+                    else -> Problem.response(400, Problem.invalidRequestContent)
+                }
         }
     }
 
@@ -104,12 +115,13 @@ class LobbyController(
         val res = lobbyService.joinLobby(lobbyId, user.user.id)
         return when (res) {
             is Either.Right -> ResponseEntity.ok(mapOf("success" to true))
-            is Either.Left -> when (res.value) {
-                LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
-                LobbyError.AlreadyInLobby -> Problem.response(409, Problem.userAlreadyInvited)
-                LobbyError.LobbyFull -> Problem.response(409, Problem.lobbyIsFull)
-                else -> Problem.response(400, Problem.invalidRequestContent)
-            }
+            is Either.Left ->
+                when (res.value) {
+                    LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
+                    LobbyError.AlreadyInLobby -> Problem.response(409, Problem.userAlreadyInvited)
+                    LobbyError.LobbyFull -> Problem.response(409, Problem.lobbyIsFull)
+                    else -> Problem.response(400, Problem.invalidRequestContent)
+                }
         }
     }
 
@@ -120,17 +132,18 @@ class LobbyController(
     ): ResponseEntity<*> {
         val res = lobbyService.leaveLobby(lobbyId, user.user.id)
         return when (res) {
-            is Either.Right -> ResponseEntity.ok(
-                mapOf(
-                    "success" to true
-
+            is Either.Right ->
+                ResponseEntity.ok(
+                    mapOf(
+                        "success" to true,
+                    ),
                 )
-            )
-            is Either.Left -> when (res.value) {
-                LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
-                LobbyError.NotInLobby -> Problem.response(400, Problem.userNotInLobby)
-                else -> Problem.response(400, Problem.invalidRequestContent)
-            }
+            is Either.Left ->
+                when (res.value) {
+                    LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
+                    LobbyError.NotInLobby -> Problem.response(400, Problem.userNotInLobby)
+                    else -> Problem.response(400, Problem.invalidRequestContent)
+                }
         }
     }
 
@@ -142,10 +155,11 @@ class LobbyController(
         val res = lobbyService.deleteLobby(lobbyId)
         return when (res) {
             is Either.Right -> ResponseEntity.noContent().build<Unit>()
-            is Either.Left -> when (res.value) {
-                LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
-                else -> Problem.response(400, Problem.invalidRequestContent)
-            }
+            is Either.Left ->
+                when (res.value) {
+                    LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
+                    else -> Problem.response(400, Problem.invalidRequestContent)
+                }
             else -> Problem.response(500, Problem.invalidRequestContent)
         }
     }

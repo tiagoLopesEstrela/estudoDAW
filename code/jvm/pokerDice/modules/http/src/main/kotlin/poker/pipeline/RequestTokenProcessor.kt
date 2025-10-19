@@ -1,8 +1,8 @@
 package poker.pipeline
 
+import org.springframework.stereotype.Component
 import poker.UsersServices
 import poker.user.AuthenticatedUser
-import org.springframework.stereotype.Component
 
 @Component
 class RequestTokenProcessor(

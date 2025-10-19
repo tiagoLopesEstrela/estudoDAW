@@ -2,11 +2,12 @@ package poker
 
 import java.net.URI
 
-object Routes{
+object Routes {
     const val BASE = "/api"
     const val HOME = BASE
 
     fun home(): URI = URI(HOME)
+
     object User {
         const val REGISTER = "$BASE/register"
         const val LOGIN = "$BASE/login"

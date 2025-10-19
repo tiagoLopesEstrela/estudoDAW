@@ -1,17 +1,23 @@
 package poker.utils
 
-import poker.token.TokenValidationInfo
 import kotlinx.datetime.Instant
+import poker.token.TokenValidationInfo
 
-data class Id(val id: Int) {
+data class Id(
+    val id: Int,
+) {
     init {
-        if (id<0) throw IllegalArgumentException("Id must be non-negative")
+        if (id < 0) throw IllegalArgumentException("Id must be non-negative")
     }
 }
 
-data class Name(val name: String)
+data class Name(
+    val name: String,
+)
 
-data class ExpectedPlayers(val count: Int) {
+data class ExpectedPlayers(
+    val count: Int,
+) {
     init {
         if (count < 2) throw IllegalArgumentException("Players count must be at least 2")
     }

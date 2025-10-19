@@ -7,34 +7,28 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import poker.LobbyError
 import poker.LobbyServices
 import poker.MatchServices
-import kotlin.random.Random
-import kotlin.math.absoluteValue
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
-import kotlin.test.fail
 import poker.TestClock
 import poker.UsersServices
-import poker.jbdi.JdbiTransactionManager
+import poker.jdbi.JdbiTransactionManager
 import poker.lobby.Lobby
-import poker.user.Sha256TokenEncoder
-import poker.user.UsersDomain
-import poker.user.UsersDomainConfig
 import poker.lobby.LobbyDomain
 import poker.match.DiceAction
-import poker.match.Match
 import poker.match.MatchDomain
-import poker.match.MatchState
 import poker.match.MatchStatus
-import poker.round.Round
-import poker.round.RoundResult
+import poker.user.Sha256TokenEncoder
+import poker.user.UserDomain
+import poker.user.UserDomainConfig
 import poker.utils.Either
+import kotlin.math.absoluteValue
+import kotlin.random.Random
+import kotlin.test.Test
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlin.test.fail
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 
-class LobbyAndMatchServicesTests {
-
+class MatchAndLobbyServicesTests {
     @Test
     fun `can create lobby, list, get by id and join until full`() {
         TestClock()
@@ -44,24 +38,28 @@ class LobbyAndMatchServicesTests {
         val hostName = newTestUserName()
         val hostId = createUserInDb(hostName, "HostPass1!")
 
-        val u1 = newTestUserName(); val u1Id = createUserInDb(u1, "Passw0rd!")
-        val u2 = newTestUserName(); val u2Id = createUserInDb(u2, "Passw0rd2!")
+        val u1 = newTestUserName()
+        val u1Id = createUserInDb(u1, "Passw0rd!")
+        val u2 = newTestUserName()
+        val u2Id = createUserInDb(u2, "Passw0rd2!")
 
         val lobbyName = "lobby-${Random.nextLong().absoluteValue}"
-        val createResult = services.createLobby(
-            name = lobbyName,
-            isPublic = true,
-            hostId = hostId,
-            rounds = 3,
-            expectedPlayers = 3,
-            ante = 1,
-            timeout = 0L
-        )
+        val createResult =
+            services.createLobby(
+                name = lobbyName,
+                isPublic = true,
+                hostId = hostId,
+                rounds = 3,
+                expectedPlayers = 3,
+                ante = 1,
+                timeout = 0L,
+            )
 
-        val lobby = when (createResult) {
-            is Either.Left<*> -> fail("Create lobby failed: ${(createResult as Either.Left<*>).value}")
-            is Either.Right<*> -> (createResult as Either.Right<*>).value as Lobby
-        }
+        val lobby =
+            when (createResult) {
+                is Either.Left<*> -> fail("Create lobby failed: ${(createResult as Either.Left<*>).value}")
+                is Either.Right<*> -> (createResult as Either.Right<*>).value as Lobby
+            }
         assertEquals(lobbyName, lobby.name.name)
 
         val listed = services.listAvailableLobbies()
@@ -92,7 +90,8 @@ class LobbyAndMatchServicesTests {
             is Either.Right<*> -> {}
         }
 
-        val extraUser = newTestUserName(); val extraId = createUserInDb(extraUser, "Another1!")
+        val extraUser = newTestUserName()
+        val extraId = createUserInDb(extraUser, "Another1!")
         val joinExtra = services.joinLobby(lobby.id.id, extraId)
         when (joinExtra) {
             is Either.Left<*> -> {
@@ -110,25 +109,30 @@ class LobbyAndMatchServicesTests {
         val lobbyDomain = LobbyDomain()
         val services = LobbyServices(transactionManager, lobbyDomain)
 
-        val hostName = newTestUserName(); val hostId = createUserInDb(hostName, "HostPass22!")
-        val p1 = newTestUserName(); val p1Id = createUserInDb(p1, "P11pass!")
-        val p2 = newTestUserName(); val p2Id = createUserInDb(p2, "P22pass!")
+        val hostName = newTestUserName()
+        val hostId = createUserInDb(hostName, "HostPass22!")
+        val p1 = newTestUserName()
+        val p1Id = createUserInDb(p1, "P11pass!")
+        val p2 = newTestUserName()
+        val p2Id = createUserInDb(p2, "P22pass!")
 
         val lobbyName = "lobby-${Random.nextLong().absoluteValue}"
-        val created = services.createLobby(
-            name = lobbyName,
-            isPublic = true,
-            hostId = hostId,
-            rounds = 2,
-            expectedPlayers = 3,
-            ante = 1,
-            timeout = 0L
-        )
+        val created =
+            services.createLobby(
+                name = lobbyName,
+                isPublic = true,
+                hostId = hostId,
+                rounds = 2,
+                expectedPlayers = 3,
+                ante = 1,
+                timeout = 0L,
+            )
 
-        val lobby = when (created) {
-            is Either.Right<*> -> created.value as Lobby
-            is Either.Left<*> -> fail("Failed to create lobby: ${(created as Either.Left<*>).value}")
-        }
+        val lobby =
+            when (created) {
+                is Either.Right<*> -> created.value as Lobby
+                is Either.Left<*> -> fail("Failed to create lobby: ${(created as Either.Left<*>).value}")
+            }
         services.joinLobby(lobby.id.id, p1Id)
         services.joinLobby(lobby.id.id, p2Id)
         val leave = services.leaveLobby(lobby.id.id, hostId)
@@ -163,15 +167,16 @@ class LobbyAndMatchServicesTests {
         val totalRounds = 3
 
         val lobbyName = "lobby-${Random.nextLong().absoluteValue}"
-        val createLobbyResult = lobbyServices.createLobby(
-            name = lobbyName,
-            isPublic = true,
-            hostId = hostId,
-            rounds = totalRounds,
-            expectedPlayers = 3,
-            ante = ante,
-            timeout = 0L
-        )
+        val createLobbyResult =
+            lobbyServices.createLobby(
+                name = lobbyName,
+                isPublic = true,
+                hostId = hostId,
+                rounds = totalRounds,
+                expectedPlayers = 3,
+                ante = ante,
+                timeout = 0L,
+            )
         val lobby = (createLobbyResult as Either.Right).value
 
         listOf(p1Id, p2Id).forEach { userId ->
@@ -224,26 +229,32 @@ class LobbyAndMatchServicesTests {
     }
 
     companion object {
-        private val jdbi = Jdbi.create(
-            PGSimpleDataSource().apply {
-                setURL("jdbc:postgresql://localhost:5432/daw?user=postgres&password=tubarao&currentSchema=dbo")
-            }
-        )
+        private val jdbi =
+            Jdbi.create(
+                PGSimpleDataSource().apply {
+                    setURL("jdbc:postgresql://localhost:5432/daw?user=postgres&password=tubarao&currentSchema=dbo")
+                },
+            )
 
         private fun newTestUserName() = "user-${Random.nextLong().absoluteValue}"
-        private fun createUserInDb(name: String, password: String): Int {
+
+        private fun createUserInDb(
+            name: String,
+            password: String,
+        ): Int {
             val tm = JdbiTransactionManager(jdbi)
-            val usersDomain = UsersDomain(
-                BCryptPasswordEncoder(),
-                Sha256TokenEncoder(),
-                UsersDomainConfig(
-                    tokenSizeInBytes = 256 / 8,
-                    tokenTtl = 30.days,
-                    tokenRollingTtl = 30.minutes,
-                    maxTokensPerUser = 3,
-                    minPasswordLength = 6
+            val usersDomain =
+                UserDomain(
+                    BCryptPasswordEncoder(),
+                    Sha256TokenEncoder(),
+                    UserDomainConfig(
+                        tokenSizeInBytes = 256 / 8,
+                        tokenTtl = 30.days,
+                        tokenRollingTtl = 30.minutes,
+                        maxTokensPerUser = 3,
+                        minPasswordLength = 6,
+                    ),
                 )
-            )
             val usersServices = UsersServices(tm, usersDomain, TestClock())
             val res = usersServices.register(name, password)
             return when (res) {
