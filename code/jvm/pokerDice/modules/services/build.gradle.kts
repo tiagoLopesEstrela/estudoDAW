@@ -11,8 +11,9 @@ repositories {
 
 dependencies {
     api(project(":modules:domain"))
-    testImplementation(kotlin("test"))
     implementation(project(":modules:repository"))
+
+    // To get the DI annotation
     implementation("jakarta.inject:jakarta.inject-api:2.0.1")
 
     // To use Kotlin specific date and time functions
@@ -21,15 +22,23 @@ dependencies {
     // To use SLF4J
     implementation("org.slf4j:slf4j-api:2.0.16")
 
-    testImplementation(project(":modules:repositoryJbdi"))
+    // To use the JDBI-based repository implementation on the tests
+    testImplementation(project(":modules:repositoryJdbi"))
     testImplementation("org.jdbi:jdbi3-core:3.37.1")
     testImplementation("org.postgresql:postgresql:42.7.2")
+
     testImplementation(kotlin("test"))
 }
 
 tasks.test {
     useJUnitPlatform()
+    if (System.getenv("DB_URL") == null) {
+        environment("DB_URL", "jdbc:postgresql://localhost:5432/db?user=poker_user&password=poker_pass")
+    }
+    dependsOn(":repositoryJdbi:dbTestsWait")
+    finalizedBy(":repositoryJdbi:dbTestsDown")
 }
+
 kotlin {
     jvmToolchain(21)
 }

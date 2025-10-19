@@ -28,7 +28,7 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
     if (System.getenv("DB_URL") == null) {
-        environment("DB_URL", "jdbc:postgresql://localhost:5432/daw?user=postgres&password=tubarao&currentSchema=dbo")
+        environment("DB_URL", "jdbc:postgresql://db-tests:5432/poker_db?user=poker_user&password=poker_pass")
     }
 }
 kotlin {

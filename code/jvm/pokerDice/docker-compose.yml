@@ -2,7 +2,7 @@ services:
   db-tests:
     container_name: db-tests
     build:
-      context: ./modules/repositoryJbdi
+      context: ./modules/repositoryJdbi
       dockerfile: ./tests/Dockerfile-db-test
     environment:
       - POSTGRES_USER=poker_user

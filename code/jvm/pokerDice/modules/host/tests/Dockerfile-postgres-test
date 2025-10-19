@@ -1,12 +1,12 @@
 FROM postgres
 
-USER postgres
 WORKDIR /app
 
-COPY ./modules/repositoryJbdi/src/sql/create-schema.sql /docker-entrypoint-initdb.d/1_create.sql
-COPY ./modules/repositoryJbdi/src/sql/insert-test-data.sql /docker-entrypoint-initdb.d/2_insert-test-data.sql
+COPY modules/repositoryJdbi/src/sql/create-schema.sql /docker-entrypoint-initdb.d/1_create.sql
 
-COPY --chown=postgres:postgres ./tests/scripts/wait-for-postgres.sh ./bin/wait-for-postgres.sh
+COPY modules/host/tests/scripts/wait-for-postgres.sh ./bin/wait-for-postgres.sh
 RUN chmod +x ./bin/wait-for-postgres.sh
+
+USER postgres
 
 EXPOSE 5432
