@@ -2,7 +2,7 @@ package poker.user
 
 import kotlin.time.Duration
 
-data class UsersDomainConfig(
+data class UserDomainConfig(
     val tokenSizeInBytes: Int,
     val tokenTtl: Duration,
     val tokenRollingTtl: Duration,

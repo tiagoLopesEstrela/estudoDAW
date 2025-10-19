@@ -10,5 +10,5 @@ data class Round(
     val pot: Int,
     val players: List<User>,
     val turns: MutableList<TurnResult> = mutableListOf(),
-    var winnerId: Int? = null
+    var winnerId: Int? = null,
 )

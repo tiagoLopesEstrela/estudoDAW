@@ -1,14 +1,14 @@
 package poker
 
+import kotlinx.datetime.Clock
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import poker.user.AuthenticatedUser
 import poker.user.Sha256TokenEncoder
 import poker.user.User
-import poker.user.UsersDomain
-import poker.user.UsersDomainConfig
+import poker.user.UserDomain
+import poker.user.UserDomainConfig
 import poker.utils.Token
 import kotlin.test.Test
-import kotlinx.datetime.Clock
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -17,18 +17,18 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-class UsersDomainFullTests {
-
+class UserLogicDomainTests {
     private val passwordEncoder = BCryptPasswordEncoder()
     private val tokenEncoder = Sha256TokenEncoder()
-    private val config = UsersDomainConfig(
-        tokenSizeInBytes = 16,
-        tokenTtl = Duration.parse("1h"),
-        tokenRollingTtl = Duration.parse("30m"),
-        maxTokensPerUser = 3,
-        minPasswordLength = 8
-    )
-    private val domain = UsersDomain(passwordEncoder, tokenEncoder, config)
+    private val config =
+        UserDomainConfig(
+            tokenSizeInBytes = 16,
+            tokenTtl = Duration.parse("1h"),
+            tokenRollingTtl = Duration.parse("30m"),
+            maxTokensPerUser = 3,
+            minPasswordLength = 8,
+        )
+    private val domain = UserDomain(passwordEncoder, tokenEncoder, config)
 
     @Test
     fun `password validation works`() {
@@ -63,20 +63,22 @@ class UsersDomainFullTests {
         val tokenValidationInfo = domain.createTokenValidationInformation(tokenValue)
         val user = User(1, "Alice", domain.createPasswordValidationInformation("Abc1!xyz"), 10)
 
-        val validToken = Token(
-            tokenValidationInfo = tokenValidationInfo,
-            userId = user.id,
-            createdAt = now - 10.minutes,
-            lastUsedAt = now - 5.minutes
-        )
+        val validToken =
+            Token(
+                tokenValidationInfo = tokenValidationInfo,
+                userId = user.id,
+                createdAt = now - 10.minutes,
+                lastUsedAt = now - 5.minutes,
+            )
         assertTrue(domain.isTokenTimeValid(Clock.System, validToken))
 
-        val expiredToken = Token(
-            tokenValidationInfo = tokenValidationInfo,
-            userId = user.id,
-            createdAt = now - config.tokenTtl - 1.seconds,
-            lastUsedAt = now - 1.seconds
-        )
+        val expiredToken =
+            Token(
+                tokenValidationInfo = tokenValidationInfo,
+                userId = user.id,
+                createdAt = now - config.tokenTtl - 1.seconds,
+                lastUsedAt = now - 1.seconds,
+            )
         assertFalse(domain.isTokenTimeValid(Clock.System, expiredToken))
     }
 
@@ -105,8 +107,8 @@ class UsersDomainFullTests {
                     tokenValidationInfo = tokenValidationInfo,
                     userId = user.id,
                     createdAt = Clock.System.now(),
-                    lastUsedAt = Clock.System.now()
-                )
+                    lastUsedAt = Clock.System.now(),
+                ),
             )
         }
         val extraTokenValue = domain.generateTokenValue()

@@ -8,28 +8,27 @@ enum class HandRank(val strength: Int) {
     THREE_OF_A_KIND(3),
     TWO_PAIR(2),
     ONE_PAIR(1),
-    BUST(0)
+    BUST(0),
 }
 
 class Hand(val faces: List<Face>) : Comparable<Hand> {
-
     init {
         require(faces.size == 5) { "A hand must have exactly 5 dice" }
     }
 
-    fun rank(): HandRank = when {
-        isFiveOfAKind() -> HandRank.FIVE_OF_A_KIND
-        isFourOfAKind() -> HandRank.FOUR_OF_A_KIND
-        isFullHouse()   -> HandRank.FULL_HOUSE
-        isStraight()    -> HandRank.STRAIGHT
-        isThreeOfAKind() -> HandRank.THREE_OF_A_KIND
-        isTwoPair()     -> HandRank.TWO_PAIR
-        isOnePair()     -> HandRank.ONE_PAIR
-        else            -> HandRank.BUST
-    }
+    fun rank(): HandRank =
+        when {
+            isFiveOfAKind() -> HandRank.FIVE_OF_A_KIND
+            isFourOfAKind() -> HandRank.FOUR_OF_A_KIND
+            isFullHouse() -> HandRank.FULL_HOUSE
+            isStraight() -> HandRank.STRAIGHT
+            isThreeOfAKind() -> HandRank.THREE_OF_A_KIND
+            isTwoPair() -> HandRank.TWO_PAIR
+            isOnePair() -> HandRank.ONE_PAIR
+            else -> HandRank.BUST
+        }
 
-    override fun compareTo(other: Hand): Int =
-        this.rank().strength.compareTo(other.rank().strength)
+    override fun compareTo(other: Hand): Int = this.rank().strength.compareTo(other.rank().strength)
 
     private fun isFiveOfAKind(): Boolean {
         val value = faces.first()

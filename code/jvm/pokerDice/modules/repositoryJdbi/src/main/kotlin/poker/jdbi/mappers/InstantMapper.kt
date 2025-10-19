@@ -1,4 +1,4 @@
-package poker.jbdi.mappers
+package poker.jdbi.mappers
 
 import kotlinx.datetime.Instant
 import org.jdbi.v3.core.mapper.ColumnMapper

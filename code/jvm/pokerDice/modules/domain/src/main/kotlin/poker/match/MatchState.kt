@@ -8,5 +8,5 @@ data class MatchState(
     val currentRound: Int,
     val status: MatchStatus,
     val players: List<User>,
-    val rounds: List<Round>
+    val rounds: List<Round>,
 )

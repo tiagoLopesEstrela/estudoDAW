@@ -1,8 +1,8 @@
 package transaction
 
 import transaction.repository.LobbyRepository
-import transaction.repository.UserRepository
 import transaction.repository.MatchRepository
+import transaction.repository.UserRepository
 
 interface Transaction {
     val usersRepository: UserRepository

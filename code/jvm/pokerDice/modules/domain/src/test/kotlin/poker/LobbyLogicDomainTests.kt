@@ -13,20 +13,19 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class LobbyDomainTests {
-
+class LobbyLogicDomainTests {
     private val domain = LobbyDomain()
 
     private val host = User(id = 1, name = "Host", password = PasswordValidationInfo("host123"), balance = 10)
-    private val user2 = User(id = 2, name = "Alice", password = PasswordValidationInfo("alice123") ,balance = 10)
+    private val user2 = User(id = 2, name = "Alice", password = PasswordValidationInfo("alice123"), balance = 10)
     private val user3 = User(id = 3, name = "Bob", password = PasswordValidationInfo("bob123"), balance = 10)
 
     private fun createLobby(
         players: List<User> = listOf(host),
         expectedPlayers: Int = 3,
-        timeout: Long = 5000L
-    ): Lobby {
-        return Lobby(
+        timeout: Long = 5000L,
+    ): Lobby =
+        Lobby(
             id = Id(1),
             name = Name("Test Lobby"),
             host = host,
@@ -35,9 +34,9 @@ class LobbyDomainTests {
             players = players,
             expectedPlayers = ExpectedPlayers(expectedPlayers),
             timeout = kotlin.time.Duration.parse("${timeout}ms"),
-            ante = 1
+            ante = 1,
         )
-    }
+
     @Test
     fun `should add player to open lobby`() {
         val lobby = createLobby()

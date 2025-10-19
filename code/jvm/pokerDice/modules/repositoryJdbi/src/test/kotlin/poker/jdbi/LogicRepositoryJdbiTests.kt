@@ -1,45 +1,43 @@
 package poker.jdbi
 
 import poker.PasswordValidationInfo
-import poker.jbdi.JbdiLobbyRepository
-import poker.jbdi.JbdiUserRepository
-import poker.jbdi.JdbiMatchRepository
 import poker.match.MatchStatus
 import poker.round.Round
 import poker.round.RoundResult
 import poker.testWithHandleAndRollback
 import poker.turn.TurnResult
+import kotlin.math.abs
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.math.abs
-import kotlin.random.Random
 
 class LogicRepositoryJdbiTests {
-
     private fun newTestUserName() = "user-${abs(Random.nextLong())}"
 
     private fun newTokenValidationData() = "token-${abs(Random.nextLong())}"
+
     @Test
     fun `can create match, add players, rounds, turns and update status`() =
         testWithHandleAndRollback { handle ->
 
-            val userRepo = JbdiUserRepository(handle)
+            val userRepo = JdbiUserRepository(handle)
             val matchRepo = JdbiMatchRepository(handle)
-            val lobbyRepo = JbdiLobbyRepository(handle)
+            val lobbyRepo = JdbiLobbyRepository(handle)
 
             val hostId = userRepo.createUser(newTestUserName(), PasswordValidationInfo(newTokenValidationData()), 100)
             val playerId = userRepo.createUser(newTestUserName(), PasswordValidationInfo(newTokenValidationData()), 100)
 
-            val lobby = lobbyRepo.createLobby(
-                name = "lobbyTeste",
-                isPublic = true,
-                hostId = hostId,
-                rounds = 2,
-                expectedPlayers = 2,
-                ante = 1,
-                timeout = 60000L
-            )
+            val lobby =
+                lobbyRepo.createLobby(
+                    name = "lobbyTeste",
+                    isPublic = true,
+                    hostId = hostId,
+                    rounds = 2,
+                    expectedPlayers = 2,
+                    ante = 1,
+                    timeout = 60000L,
+                )
 
             val match = matchRepo.createMatch(lobby.id.id, ante = 5, totalRounds = 2)
             matchRepo.addPlayerToMatch(match.id, hostId)

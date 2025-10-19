@@ -1,22 +1,21 @@
 package poker.user
 
-import poker.PasswordValidationInfo
-import poker.token.TokenEncoder
-import poker.token.TokenValidationInfo
-
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Component
+import poker.PasswordValidationInfo
+import poker.token.TokenEncoder
+import poker.token.TokenValidationInfo
 import poker.utils.Token
 import java.security.SecureRandom
 import java.util.Base64
 
 @Component
-class UsersDomain(
+class UserDomain(
     private val passwordEncoder: PasswordEncoder,
     private val tokenEncoder: TokenEncoder,
-    private val config: UsersDomainConfig,
+    private val config: UserDomainConfig,
 ) {
     val maxNumberOfTokensPerUser = config.maxTokensPerUser
 
@@ -67,8 +66,8 @@ class UsersDomain(
     ): Boolean {
         val now = clock.now()
         return token.createdAt <= now &&
-                (now - token.createdAt) <= config.tokenTtl &&
-                (now - token.lastUsedAt) <= config.tokenRollingTtl
+            (now - token.createdAt) <= config.tokenTtl &&
+            (now - token.lastUsedAt) <= config.tokenRollingTtl
     }
 
     fun isSafePassword(password: String): Boolean {

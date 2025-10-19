@@ -6,10 +6,10 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import poker.TestClock
 import poker.TokenExternalInfo
 import poker.UsersServices
-import poker.jbdi.JdbiTransactionManager
+import poker.jdbi.JdbiTransactionManager
 import poker.user.Sha256TokenEncoder
-import poker.user.UsersDomain
-import poker.user.UsersDomainConfig
+import poker.user.UserDomain
+import poker.user.UserDomainConfig
 import poker.utils.Either
 import kotlin.math.absoluteValue
 import kotlin.random.Random
@@ -24,8 +24,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-class UsersServicesTests {
-
+class UserServicesTest {
     @Test
     fun `can create user, token, and retrieve by token`() {
         val testClock = TestClock()
@@ -35,17 +34,19 @@ class UsersServicesTests {
         val password = "Luka123467!"
 
         val createUserResult = services.register(username, password)
-        val userId: Int = when (createUserResult) {
-            is Either.Left<*> -> fail("User creation failed: ${createUserResult.value}")
-            is Either.Right<Int> -> createUserResult.value
-        }
+        val userId: Int =
+            when (createUserResult) {
+                is Either.Left<*> -> fail("User creation failed: ${createUserResult.value}")
+                is Either.Right<Int> -> createUserResult.value
+            }
         assertTrue(userId > 0)
 
         val tokenResult = services.createToken(username, password)
-        val tokenExternal: TokenExternalInfo = when (tokenResult) {
-            is Either.Left<*> -> fail("Token creation failed: ${tokenResult.value}")
-            is Either.Right<TokenExternalInfo> -> tokenResult.value
-        }
+        val tokenExternal: TokenExternalInfo =
+            when (tokenResult) {
+                is Either.Left<*> -> fail("Token creation failed: ${tokenResult.value}")
+                is Either.Right<TokenExternalInfo> -> tokenResult.value
+            }
 
         val tokenValue = tokenExternal.tokenValue
         val user = services.getUserByToken(tokenValue)
@@ -70,10 +71,11 @@ class UsersServicesTests {
         }
 
         val tokenResult = services.createToken(username, password)
-        val tokenExternal: TokenExternalInfo = when (tokenResult) {
-            is Either.Left<*> -> fail("Token creation failed")
-            is Either.Right<TokenExternalInfo> -> tokenResult.value
-        }
+        val tokenExternal: TokenExternalInfo =
+            when (tokenResult) {
+                is Either.Left<*> -> fail("Token creation failed")
+                is Either.Right<TokenExternalInfo> -> tokenResult.value
+            }
 
         val tokenValue = tokenExternal.tokenValue
         val startTime = testClock.now()
@@ -99,25 +101,30 @@ class UsersServicesTests {
             is Either.Right<*> -> {}
         }
 
-        val tokens = (0 until maxTokens).map {
-            val tokenResult = services.createToken(username, password)
-            val token: TokenExternalInfo = when (tokenResult) {
-                is Either.Left<*> -> fail("Token creation failed")
-                is Either.Right<TokenExternalInfo> -> tokenResult.value
-            }
-            testClock.advance(1.minutes)
-            token
-        }.toTypedArray().reversedArray()
+        val tokens =
+            (0 until maxTokens)
+                .map {
+                    val tokenResult = services.createToken(username, password)
+                    val token: TokenExternalInfo =
+                        when (tokenResult) {
+                            is Either.Left<*> -> fail("Token creation failed")
+                            is Either.Right<TokenExternalInfo> -> tokenResult.value
+                        }
+                    testClock.advance(1.minutes)
+                    token
+                }.toTypedArray()
+                .reversedArray()
 
         tokens.forEachIndexed { index, t ->
             assertNotNull(services.getUserByToken(t.tokenValue), "Token $index should be valid")
         }
 
         val newTokenResult = services.createToken(username, password)
-        val newToken: TokenExternalInfo = when (newTokenResult) {
-            is Either.Left<*> -> fail("Token creation failed")
-            is Either.Right<TokenExternalInfo> -> newTokenResult.value
-        }
+        val newToken: TokenExternalInfo =
+            when (newTokenResult) {
+                is Either.Left<*> -> fail("Token creation failed")
+                is Either.Right<TokenExternalInfo> -> newTokenResult.value
+            }
 
         assertNotNull(services.getUserByToken(newToken.tokenValue))
         assertNull(services.getUserByToken(tokens[0].tokenValue))
@@ -140,10 +147,11 @@ class UsersServicesTests {
         }
 
         val tokenResult = services.createToken(username, password)
-        val tokenExternal: TokenExternalInfo = when (tokenResult) {
-            is Either.Left<*> -> fail("Token creation failed")
-            is Either.Right<TokenExternalInfo> -> tokenResult.value
-        }
+        val tokenExternal: TokenExternalInfo =
+            when (tokenResult) {
+                is Either.Left<*> -> fail("Token creation failed")
+                is Either.Right<TokenExternalInfo> -> tokenResult.value
+            }
 
         val tokenValue = tokenExternal.tokenValue
         assertNotNull(services.getUserByToken(tokenValue))
@@ -157,30 +165,32 @@ class UsersServicesTests {
             testClock: TestClock,
             tokenTtl: Duration = 30.days,
             tokenRollingTtl: Duration = 30.minutes,
-            maxTokensPerUser: Int = 3
-        ): UsersServices {
-            return UsersServices(
+            maxTokensPerUser: Int = 3,
+        ): UsersServices =
+            UsersServices(
                 transactionManager = JdbiTransactionManager(jdbi),
-                usersDomain = UsersDomain(
-                    BCryptPasswordEncoder(),
-                    Sha256TokenEncoder(),
-                    UsersDomainConfig(
-                        tokenSizeInBytes = 256 / 8,
-                        tokenTtl = tokenTtl,
-                        tokenRollingTtl = tokenRollingTtl,
-                        maxTokensPerUser = maxTokensPerUser,
-                        minPasswordLength = 8
-                    )
-                ),
-                clock = testClock
+                usersDomain =
+                    UserDomain(
+                        BCryptPasswordEncoder(),
+                        Sha256TokenEncoder(),
+                        UserDomainConfig(
+                            tokenSizeInBytes = 256 / 8,
+                            tokenTtl = tokenTtl,
+                            tokenRollingTtl = tokenRollingTtl,
+                            maxTokensPerUser = maxTokensPerUser,
+                            minPasswordLength = 8,
+                        ),
+                    ),
+                clock = testClock,
             )
-        }
+
         private fun newTestUserName() = "user-${Random.nextLong().absoluteValue}"
 
-        private val jdbi = Jdbi.create(
-            PGSimpleDataSource().apply {
-                setURL("jdbc:postgresql://localhost:5432/daw?user=postgres&password=tubarao&currentSchema=dbo")
-            }
-        )
+        private val jdbi =
+            Jdbi.create(
+                PGSimpleDataSource().apply {
+                    setURL("jdbc:postgresql://localhost:5432/daw?user=postgres&password=tubarao&currentSchema=dbo")
+                },
+            )
     }
 }

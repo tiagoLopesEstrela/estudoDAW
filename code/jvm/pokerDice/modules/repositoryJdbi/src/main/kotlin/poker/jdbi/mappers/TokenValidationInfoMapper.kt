@@ -1,8 +1,8 @@
-package poker.jbdi.mappers
+package poker.jdbi.mappers
 
-import poker.token.TokenValidationInfo
 import org.jdbi.v3.core.mapper.ColumnMapper
 import org.jdbi.v3.core.statement.StatementContext
+import poker.token.TokenValidationInfo
 import java.sql.ResultSet
 import java.sql.SQLException
 

@@ -9,7 +9,7 @@ import kotlin.time.Duration
 enum class LobbyStatus {
     OPEN,
     FULL,
-    CLOSED
+    CLOSED,
 }
 
 data class Lobby(
@@ -22,7 +22,7 @@ data class Lobby(
     val expectedPlayers: ExpectedPlayers,
     val timeout: Duration,
     val ante: Int = 1,
-    var status: LobbyStatus = LobbyStatus.OPEN
+    var status: LobbyStatus = LobbyStatus.OPEN,
 ) {
     init {
         require(expectedPlayers.count >= 2) { "Expected players must be at least 2" }

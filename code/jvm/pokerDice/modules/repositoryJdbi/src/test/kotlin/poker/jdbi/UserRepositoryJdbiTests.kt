@@ -4,10 +4,8 @@ import org.jdbi.v3.core.Handle
 import org.jdbi.v3.core.Jdbi
 import org.postgresql.ds.PGSimpleDataSource
 import poker.Environment
-import poker.TestClock
 import poker.PasswordValidationInfo
-import poker.jbdi.JbdiUserRepository
-import poker.jbdi.configureWithAppRequirements
+import poker.TestClock
 import poker.token.TokenValidationInfo
 import poker.user.User
 import poker.utils.Token
@@ -20,12 +18,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
-
-class JdbiUserRepositoryTests {
+class UserRepositoryJdbiTests {
     @Test
     fun `can create and retrieve user`() =
         runWithHandle { handle ->
-            val repo = JbdiUserRepository(handle)
+            val repo = JdbiUserRepository(handle)
             val userName = newTestUserName()
             val passwordValidationInfo = PasswordValidationInfo(newTokenValidationData())
             repo.createUser(userName, passwordValidationInfo, 10)
@@ -47,7 +44,7 @@ class JdbiUserRepositoryTests {
     @Test
     fun `can create and validate tokens`() =
         runWithHandle { handle ->
-            val repo = JbdiUserRepository(handle)
+            val repo = JdbiUserRepository(handle)
             val clock = TestClock()
 
             val userName = newTestUserName()
@@ -57,12 +54,13 @@ class JdbiUserRepositoryTests {
             val testTokenValidationInfo = TokenValidationInfo(newTokenValidationData())
 
             val tokenCreationInstant = clock.now()
-            val token = Token(
-                testTokenValidationInfo,
-                userId,
-                createdAt = tokenCreationInstant,
-                lastUsedAt = tokenCreationInstant
-            )
+            val token =
+                Token(
+                    testTokenValidationInfo,
+                    userId,
+                    createdAt = tokenCreationInstant,
+                    lastUsedAt = tokenCreationInstant,
+                )
             repo.createToken(token, 1)
 
             val userAndToken = repo.getTokenByTokenValidationInfo(testTokenValidationInfo)
@@ -74,17 +72,18 @@ class JdbiUserRepositoryTests {
         }
 
     companion object {
-
         private fun runWithHandle(block: (Handle) -> Unit) = jdbi.useTransaction<Exception>(block)
 
         private fun newTestUserName() = "user-${abs(Random.nextLong())}"
 
         private fun newTokenValidationData() = "token-${abs(Random.nextLong())}"
+
         private val jdbi =
-            Jdbi.create(
-                PGSimpleDataSource().apply {
-                    setURL(Environment.getDbUrl())
-                },
-            ).configureWithAppRequirements()
+            Jdbi
+                .create(
+                    PGSimpleDataSource().apply {
+                        setURL(Environment.getDbUrl())
+                    },
+                ).configureWithAppRequirements()
     }
 }

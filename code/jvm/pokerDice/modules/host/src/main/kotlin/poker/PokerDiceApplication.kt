@@ -13,24 +13,23 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
 import poker.invite.InviteDomainConfig
 import poker.invite.Sha256InviteEncoder
-import poker.user.Sha256TokenEncoder
-import poker.pipeline.AuthenticationInterceptor
+import poker.jdbi.configureWithAppRequirements
 import poker.pipeline.AuthenticatedUserArgumentResolver
-import poker.jbdi.configureWithAppRequirements
-import poker.lobby.LobbyDomain
-import poker.match.MatchDomain
-import poker.user.UsersDomainConfig
+import poker.pipeline.AuthenticationInterceptor
+import poker.user.Sha256TokenEncoder
+import poker.user.UserDomainConfig
 import kotlin.time.Duration.Companion.hours
 
 @SpringBootApplication
 class PokerDiceApplication {
     @Bean
     fun jdbi() =
-        Jdbi.create(
-            PGSimpleDataSource().apply {
-                setURL(Environment.getDbUrl())
-            },
-        ).configureWithAppRequirements()
+        Jdbi
+            .create(
+                PGSimpleDataSource().apply {
+                    setURL(Environment.getDbUrl())
+                },
+            ).configureWithAppRequirements()
 
     @Bean
     fun passwordEncoder() = BCryptPasswordEncoder()
@@ -52,7 +51,7 @@ class PokerDiceApplication {
 
     @Bean
     fun usersDomainConfig() =
-        UsersDomainConfig(
+        UserDomainConfig(
             tokenSizeInBytes = 256 / 8,
             tokenTtl = 24.hours,
             tokenRollingTtl = 1.hours,
@@ -61,17 +60,17 @@ class PokerDiceApplication {
         )
 
     @Bean
-    fun inviteDomainConfig() = InviteDomainConfig(
-        validState = "pending",
-        expireInviteTime = 24.hours,
-        expiredState = "expired",
-        usedState = "used",
-        declinedState = "declined"
-    )
+    fun inviteDomainConfig() =
+        InviteDomainConfig(
+            validState = "pending",
+            expireInviteTime = 24.hours,
+            expiredState = "expired",
+            usedState = "used",
+            declinedState = "declined",
+        )
 }
 
 @Configuration
-
 class PipelineConfigurer(
     val authenticationInterceptor: AuthenticationInterceptor,
     val authenticatedUserArgumentResolver: AuthenticatedUserArgumentResolver,
