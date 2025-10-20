@@ -1,0 +1,112 @@
+
+### 1. Direto para poker-jvm-1 (host, se o container tiver porta mapeada)
+POST http://localhost:8081/api/register
+Content-Type: application/json
+
+{
+  "name": "host_final",
+  "password": "Admin123!",
+  "inviteCode": "BOOTSTRAP-INVITE-CODE"
+}
+
+### 2. Login Host
+# Copia o "tokenValue" da resposta
+POST http://localhost:8081/api/login
+Content-Type: application/json
+
+{
+  "name": "host_final",
+  "password": "Admin123!"
+}
+
+### 3. Criar Convite
+# Cola o token do Host e copia o "code" da resposta
+POST http://localhost:8080/api/user/invite
+Authorization: Bearer QvTY2YYq2zeEWXdT5mkJTyTDcjmIzechhX8HV4GmhGU=
+
+### 4. Registar Guest
+# Cola o "code" do convite
+POST http://localhost:8080/api/register
+Content-Type: application/json
+
+{
+  "name": "luka123",
+  "password": "Newuser123!",
+  "invitationCode": "2396aa49"
+}
+
+### 5. Login Guest
+# Copia o "tokenValue" do Guest
+POST http://localhost:8080/api/login
+Content-Type: application/json
+
+{
+  "name": "luka123",
+  "password": "Newuser123!"
+}
+
+### 6. Criar Lobby
+# Cola o token do Host e copia o "lobbyId"
+POST http://localhost:8080/api/lobbies
+Authorization: Bearer QvTY2YYq2zeEWXdT5mkJTyTDcjmIzechhX8HV4GmhGU=
+Content-Type: application/json
+
+{
+  "name": "Jogo Demo",
+  "isPublic": true,
+  "rounds": 3,
+  "expectedPlayers": 3,
+  "ante": 2,
+  "timeout": 30000
+}
+
+### 7. Juntar ao Lobby
+# Cola o lobbyId e o token do Guest
+POST http://localhost:8080/api/lobbies/3/join
+Authorization: Bearer mBzOutYwHW_CTIHe3FnraQKKsPaDkBiMsYGQfA6ZNZY=
+
+### 7.5 Iniciar Partida
+# Cola o natchId e o token do Host
+POST http://localhost:8080/api/matches/3/start
+
+### 8. Ver Estado da Partida
+# Cola o lobbyId/matchId e um token de jogador
+GET http://localhost:8080/api/matches/3
+Authorization: Bearer QvTY2YYq2zeEWXdT5mkJTyTDcjmIzechhX8HV4GmhGU=
+
+### 9. Host Joga
+# Cola o matchId e o token do Host
+POST http://localhost:8080/api/matches/3/start
+//Authorization: Bearer QvTY2YYq2zeEWXdT5mkJTyTDcjmIzechhX8HV4GmhGU=
+Content-Type: application/json
+
+### 9. Host Joga
+# Cola o matchId e o token do Host
+POST http://localhost:8080/api/matches/3/play
+Authorization: Bearer QvTY2YYq2zeEWXdT5mkJTyTDcjmIzechhX8HV4GmhGU=
+Content-Type: application/json
+
+{
+  "matchId": 3,
+  "playerId": 2,
+  "action": {
+    "heldIndices": [],
+    "rolls": 1
+  }
+}
+
+### 10. Guest Joga
+# Cola o matchId e o token do Guest
+POST http://localhost:8080/api/matches/<COLA_O_MATCH_ID>/play
+Authorization: Bearer <COLA_O_TOKEN_DO_GUEST>
+Content-Type: application/json
+
+{ "roll": 1, "diceToKeep": [2, 3] }
+
+### 11. Ver Resultados
+GET http://localhost:8080/api/matches/<COLA_O_MATCH_ID>/result
+Authorization: Bearer <COLA_O_TOKEN_DO_HOST>
+
+### 12. Logout
+POST http://localhost:8080/api/logout
+Authorization: Bearer <COLA_O_TOKEN_DO_HOST>

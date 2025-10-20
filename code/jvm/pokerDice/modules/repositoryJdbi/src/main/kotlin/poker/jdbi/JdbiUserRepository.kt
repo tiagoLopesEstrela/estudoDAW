@@ -88,7 +88,7 @@ class JdbiUserRepository(
         val existingTokenIds =
             handle
                 .createQuery(
-                    "SELECT id FROM tokens WHERE user_id = :user_id ORDER BY last_used_at ASC",
+                    "SELECT id FROM dbo.tokens WHERE user_id = :user_id ORDER BY last_used_at ASC",
                 ).bind("user_id", token.userId)
                 .mapTo(Int::class.java)
                 .list()
@@ -98,14 +98,14 @@ class JdbiUserRepository(
             val idsToRemove = existingTokenIds.take(tokensToRemove)
             handle
                 .createUpdate(
-                    "DELETE FROM tokens WHERE id IN (<ids>)",
+                    "DELETE FROM dbo.tokens WHERE id IN (<ids>)",
                 ).bindList("ids", idsToRemove)
                 .execute()
         }
         return handle
             .createUpdate(
                 """
-        INSERT INTO tokens(user_id, token_validation, created_at, last_used_at)
+        INSERT INTO dbo.tokens(user_id, token_validation, created_at, last_used_at)
         VALUES (:user_id, :token_validation, :created_at, :last_used_at)
         """,
             ).bind("user_id", token.userId)
@@ -124,7 +124,7 @@ class JdbiUserRepository(
         handle
             .createUpdate(
                 """
-            UPDATE tokens
+            UPDATE dbo.tokens
             SET last_used_at = :last_used_at
             WHERE token_validation = :validation
             """,
