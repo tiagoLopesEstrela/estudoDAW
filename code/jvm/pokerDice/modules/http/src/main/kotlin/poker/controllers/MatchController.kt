@@ -52,15 +52,14 @@ class MatchController(
     @PostMapping(Routes.MATCH.START)
     fun startRound(
         @PathVariable matchId: Int,
-        user: AuthenticatedUser // <-- ADICIONA ISTO!
-    ): ResponseEntity<*> { // Mudei para <*> para poder devolver erros
+        user: AuthenticatedUser
+    ): ResponseEntity<*> {
 
-        val playerId = user.user.id // <-- Obtém o ID do utilizador que fez o pedido
+        val playerId = user.user.id
 
-        // Agora passamos o playerId para a camada de serviço
         return when (val result = matchService.startRound(matchId, playerId)) {
             is Either.Left -> {
-                // Devolve um erro claro se a lógica falhar
+
                 when (result.value) {
                     is MatchError.NotLobbyHost ->
                         ResponseEntity.status(403).body("Apenas o anfitrião do lobby pode iniciar a partida.") // 403 Forbidden
@@ -69,7 +68,7 @@ class MatchController(
                 }
             }
             is Either.Right -> {
-                // Se tudo correr bem, devolve o sucesso
+
                 ResponseEntity.ok(StartRoundModel(matchId))
             }
         }
@@ -127,7 +126,7 @@ class MatchController(
                 else -> Problem.response(400, Problem.invalidRequestContent)
             }
 
-            is Either.Right<*> -> ResponseEntity.ok(state.value)
+            is Either.Right<*> -> ResponseEntity.ok(MatchStateModel(matchId) )
         }
     }
 
