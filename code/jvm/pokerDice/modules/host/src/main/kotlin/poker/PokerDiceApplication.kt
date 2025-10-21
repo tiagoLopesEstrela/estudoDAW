@@ -1,4 +1,5 @@
 package poker
+
 import kotlinx.datetime.Clock
 import org.jdbi.v3.core.Jdbi
 import org.postgresql.ds.PGSimpleDataSource
@@ -12,7 +13,8 @@ import org.springframework.web.method.support.HandlerMethodArgumentResolver
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
 import poker.invite.InviteDomainConfig
-import poker.invite.Sha256InviteEncoder
+import poker.invite.InviteHasher
+import poker.invite.Sha256InviteHasher
 import poker.jdbi.configureWithAppRequirements
 import poker.pipeline.AuthenticatedUserArgumentResolver
 import poker.pipeline.AuthenticationInterceptor
@@ -34,20 +36,14 @@ class PokerDiceApplication {
     @Bean
     fun passwordEncoder() = BCryptPasswordEncoder()
 
-    /*@Bean
-    fun lobbyDomainConfig() = LobbyDomain()*/
-
     @Bean
     fun tokenEncoder() = Sha256TokenEncoder()
 
-   /* @Bean
-    fun matchDomain(): MatchDomain = MatchDomain()*/
+    @Bean
+    fun inviteHasher(): InviteHasher = Sha256InviteHasher()
 
     @Bean
-    fun inviteEncoder() = Sha256InviteEncoder()
-
-    @Bean
-    fun clock() = Clock.System
+    fun clock(): Clock = Clock.System
 
     @Bean
     fun usersDomainConfig() =
@@ -62,11 +58,7 @@ class PokerDiceApplication {
     @Bean
     fun inviteDomainConfig() =
         InviteDomainConfig(
-            validState = "pending",
-            expireInviteTime = 24.hours,
-            expiredState = "expired",
-            usedState = "used",
-            declinedState = "declined",
+            validityDuration = 24.hours,
         )
 }
 

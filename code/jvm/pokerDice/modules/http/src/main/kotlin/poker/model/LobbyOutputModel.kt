@@ -1,10 +1,13 @@
 package poker.model
 
-data class LobbyOutputModel(
+data class LobbyDetailOutputModel(
     val id: Int,
     val name: String,
-    val isPublic: Boolean,
-    val hostId: Int,
-    val hostUsername: String,
-    val players: List<Int> = emptyList(),
+    val description: String,
+    val host: PlayerOutputModel,
+    val rounds: Int,
+    val ante: Int,
+    val expectedPlayers: Int,
+    val state: String,
+    val players: List<PlayerOutputModel>
 )

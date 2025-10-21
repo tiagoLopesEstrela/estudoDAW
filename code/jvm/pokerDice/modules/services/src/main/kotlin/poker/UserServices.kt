@@ -3,14 +3,19 @@ package poker
 import jakarta.inject.Named
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
+import poker.invite.Invite
+import poker.invite.InviteDomainConfig
+import poker.invite.InviteHasher
 import poker.user.User
 import poker.user.UserDomain
 import poker.utils.Either
 import poker.utils.Token
 import poker.utils.failure
 import poker.utils.success
+import transaction.Transaction
 import transaction.TransactionManager
-import java.util.UUID
+import java.security.SecureRandom
+import java.util.Base64
 
 data class TokenExternalInfo(
     val tokenValue: String,
@@ -19,53 +24,100 @@ data class TokenExternalInfo(
 
 sealed class UserError {
     data object UserAlreadyExists : UserError()
-
     data object InsecurePassword : UserError()
-
     data object InvitationDontExist : UserError()
-
     data object InvitationExpired : UserError()
-
     data object InvitationUsed : UserError()
+    data object InvitationRequired : UserError()
 }
 
-typealias UserCreationResult = Either<UserError, Int>
+typealias UserCreationResult = Either<UserError, User>
 
 sealed class TokenCreationError {
     data object UserOrPasswordAreInvalid : TokenCreationError()
 }
-typealias TokenCreationResult = Either<TokenCreationError, TokenExternalInfo>
+
+typealias TokenCreationResult = Either<TokenCreationError, Pair<TokenExternalInfo, User>>
 
 @Named
 class UsersServices(
     private val transactionManager: TransactionManager,
     private val usersDomain: UserDomain,
     private val clock: Clock,
+    private val inviteHasher: InviteHasher,
+    private val inviteConfig: InviteDomainConfig,
 ) {
     fun register(
         name: String,
         password: String,
+        inviteCode: String?,
     ): UserCreationResult {
         if (!usersDomain.isSafePassword(password)) {
             return failure(UserError.InsecurePassword)
         }
 
-        val passwordValidationInfo = usersDomain.createPasswordValidationInformation(password)
+        when {
+            inviteCode == null -> {
+                return transactionManager.run {
+                    if (it.usersRepository.hasAnyUser()) {
+                        failure(UserError.InvitationRequired)
+                    } else {
+                        createUserInternal(it, name, password)
+                    }
+                }
+            }
+            inviteCode.isBlank() -> {
+                return failure(UserError.InvitationDontExist)
+            }
+            else -> {
+                val hashedCode = inviteHasher.hash(inviteCode)
+                return transactionManager.run {
+                    val usersRepository = it.usersRepository
+                    val invite = usersRepository.getInviteByHash(hashedCode)
+                        ?: return@run failure(UserError.InvitationDontExist)
 
-        return transactionManager.run {
-            val usersRepository = it.usersRepository
-            if (usersRepository.getUserByName(name) != null) {
-                failure(UserError.UserAlreadyExists)
-            } else {
-                val id =
-                    usersRepository.createUser(
-                        name,
-                        passwordValidationInfo,
-                        balance = 10,
-                    )
-                success(id)
+                    if (invite.isExpired(clock, inviteConfig.validityDuration)) {
+                        return@run failure(UserError.InvitationExpired)
+                    }
+                    if (invite.isUsed) {
+                        return@run failure(UserError.InvitationUsed)
+                    }
+
+                    usersRepository.markInviteAsUsed(invite.id, clock.now())
+                    createUserInternal(it, name, password)
+                }
             }
         }
+    }
+
+    fun createInvite(userId: Int): Pair<String, Invite> {
+        val plainTextCode = generatePlainTextInviteCode()
+        val hashedCode = inviteHasher.hash(plainTextCode)
+
+        val createdInvite = transactionManager.run { // Guarda o resultado
+            it.usersRepository.createInvite(
+                inviterId = userId,
+                codeHash = hashedCode,
+                createdAt = clock.now()
+            )
+        }
+        // ALTERAÇÃO 2: Retorna o código e o objeto Invite completo
+        return Pair(plainTextCode, createdInvite)
+    }
+
+    private fun generatePlainTextInviteCode(): String =
+        ByteArray(16).let {
+            SecureRandom.getInstanceStrong().nextBytes(it)
+            Base64.getUrlEncoder().withoutPadding().encodeToString(it)
+        }
+
+    private fun createUserInternal(tx: Transaction, name: String, password: String): UserCreationResult {
+        if (tx.usersRepository.getUserByName(name) != null) {
+            return failure(UserError.UserAlreadyExists)
+        }
+        val passwordValidationInfo = usersDomain.createPasswordValidationInformation(password)
+        val user = tx.usersRepository.createUser(name, passwordValidationInfo, balance = 10)
+        return success(user)
     }
 
     fun createToken(
@@ -95,12 +147,12 @@ class UsersServices(
                     lastUsedAt = now,
                 )
             usersRepository.createToken(newToken, usersDomain.maxNumberOfTokensPerUser)
-            Either.Right(
-                TokenExternalInfo(
-                    tokenValue,
-                    usersDomain.getTokenExpiration(newToken),
-                ),
+
+            val tokenInfo = TokenExternalInfo(
+                tokenValue,
+                usersDomain.getTokenExpiration(newToken),
             )
+            success(Pair(tokenInfo, user))
         }
     }
 
@@ -132,26 +184,8 @@ class UsersServices(
     fun getUserByName(name: String): User? {
         if (name.isBlank()) return null
         return transactionManager.run {
-            val usersRepository = it.usersRepository
-            usersRepository.getUserByName(name)
+            it.usersRepository.getUserByName(name)
         }
-    }
-
-    fun createInvite(userId: Int): String {
-        val inviteCode =
-            UUID
-                .randomUUID()
-                .toString()
-                .replace("-", "")
-                .substring(0, 8)
-        transactionManager.run {
-            val usersRepository = it.usersRepository
-            usersRepository.createInvite(
-                inviterId = userId,
-                validationInfo = inviteCode,
-            )
-        }
-        return inviteCode
     }
 
     fun refreshToken(oldToken: String): TokenExternalInfo? {

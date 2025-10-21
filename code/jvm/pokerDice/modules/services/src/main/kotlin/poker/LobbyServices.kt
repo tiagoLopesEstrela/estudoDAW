@@ -12,15 +12,10 @@ import kotlin.concurrent.withLock
 
 sealed class LobbyError {
     data object LobbyNotFound : LobbyError()
-
     data object LobbyFull : LobbyError()
-
     data object LobbyAlreadyExists : LobbyError()
-
     data object NoLobbiesExist : LobbyError()
-
     data object AlreadyInLobby : LobbyError()
-
     data object NotInLobby : LobbyError()
 }
 
@@ -104,7 +99,7 @@ class LobbyServices(
         playerId: Int,
         lobbyId: Int,
     ) {
-        println("Notifying player $playerId: Lobby $lobbyId has been closed")
+        println("A notificar o jogador $playerId: O Lobby $lobbyId foi fechado")
     }
 
     fun deleteLobby(lobbyId: Int): LobbyResult<Unit> =

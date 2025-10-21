@@ -1,5 +1,8 @@
 package poker.controllers
-import org.slf4j.LoggerFactory
+
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toJavaLocalDateTime
+import kotlinx.datetime.toLocalDateTime
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -10,47 +13,51 @@ import org.springframework.web.bind.annotation.RestController
 import poker.Routes
 import poker.TokenCreationError
 import poker.TokenExternalInfo
+import poker.UserCreationResult
 import poker.UserError
 import poker.UsersServices
+import poker.invite.InviteDomainConfig // <-- IMPORTAR, SE FALTAR
 import poker.model.InviteOutputModel
 import poker.model.LogoutOutputModel
 import poker.model.Problem
+import poker.model.UserLoginInfoOutputModel
 import poker.model.UserLoginInputModel
 import poker.model.UserLoginOutputModel
 import poker.model.UserProfileOutputModel
 import poker.model.UserRegisterInputModel
 import poker.user.AuthenticatedUser
 import poker.utils.Either
+import java.time.format.DateTimeFormatter
+
+data class UserRegisterOutputModel(val id: Int, val name: String)
 
 @RestController
 class UserController(
     private val userService: UsersServices,
+    private val inviteConfig: InviteDomainConfig,
 ) {
-    companion object {
-        private val logger = LoggerFactory.getLogger(UserController::class.java)
-    }
-
     @PostMapping(Routes.User.REGISTER)
     fun register(
         @RequestBody input: UserRegisterInputModel,
     ): ResponseEntity<*> {
-        val res = userService.register(input.name, input.password)
+        val res: UserCreationResult = userService.register(input.name, input.password, input.inviteCode)
         return when (res) {
-            is Either.Right<*> ->
+            is Either.Right -> {
+                val user = res.value
                 ResponseEntity
                     .status(201)
-                    .header(
-                        "Location",
-                        Routes.User.LOGIN,
-                    ).build<Unit>()
-            is Either.Left<*> -> {
-                val error = res.value as UserError
+                    .header("Location", "${Routes.User.PROFILE_BY_NAME}/${user.name}")
+                    .body(UserRegisterOutputModel(id = user.id, name = user.name))
+            }
+            is Either.Left -> {
+                val error = res.value
                 when (error) {
+                    UserError.UserAlreadyExists -> Problem.response(409, Problem.userAlreadyExists)
                     UserError.InsecurePassword -> Problem.response(400, Problem.insecurePassword)
-                    UserError.UserAlreadyExists -> Problem.response(400, Problem.userAlreadyExists)
                     UserError.InvitationDontExist -> Problem.response(400, Problem.invitationDontExist)
                     UserError.InvitationExpired -> Problem.response(400, Problem.invitationExpired)
                     UserError.InvitationUsed -> Problem.response(400, Problem.invitationUsed)
+                    UserError.InvitationRequired -> Problem.response(400, Problem.invitationRequired)
                 }
             }
         }
@@ -62,10 +69,18 @@ class UserController(
     ): ResponseEntity<*> {
         val res = userService.createToken(input.name, input.password)
         return when (res) {
-            is Either.Right ->
-                ResponseEntity
-                    .status(200)
-                    .body(UserLoginOutputModel(res.value.tokenValue))
+            is Either.Right -> {
+                val (tokenInfo, user) = res.value
+                val response = UserLoginOutputModel(
+                    token = tokenInfo.tokenValue,
+                    user = UserLoginInfoOutputModel(
+                        id = user.id,
+                        name = user.name,
+                        balance = user.balance
+                    )
+                )
+                ResponseEntity.status(200).body(response)
+            }
             is Either.Left ->
                 when (res.value) {
                     TokenCreationError.UserOrPasswordAreInvalid ->
@@ -90,10 +105,24 @@ class UserController(
     }
 
     @PostMapping(Routes.User.INVITE)
-    fun createInvite(userAuthenticatedUser: AuthenticatedUser): ResponseEntity<InviteOutputModel> {
-        val inviteCode = userService.createInvite(userAuthenticatedUser.user.id)
-        return ResponseEntity.status(201).body(InviteOutputModel(inviteCode))
+    fun createInvite(userAuthenticatedUser: AuthenticatedUser): ResponseEntity<*> {
+        val (plainTextCode, createdInvite) = userService.createInvite(userAuthenticatedUser.user.id)
+
+        val expiresAtInstant = createdInvite.createdAt + inviteConfig.validityDuration
+
+        val localExpiresAt = expiresAtInstant.toLocalDateTime(TimeZone.currentSystemDefault())
+        val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+
+        val formattedDate = localExpiresAt.toJavaLocalDateTime().format(formatter)
+
+        val responseBody = InviteOutputModel(
+            inviteCode = plainTextCode,
+            expiresAt = formattedDate
+        )
+
+        return ResponseEntity.status(201).body(responseBody)
     }
+
 
     @PostMapping(Routes.User.TOKEN_REFRESH)
     fun refreshToken(
@@ -119,9 +148,7 @@ class UserController(
 
     @GetMapping(Routes.User.PROFILE)
     fun getMyProfile(userAuthenticatedUser: AuthenticatedUser): ResponseEntity<UserProfileOutputModel> {
-        val user =
-            userService.getUserByName(userAuthenticatedUser.user.name)
-                ?: return ResponseEntity.notFound().build()
+        val user = userAuthenticatedUser.user
         val userProfile = UserProfileOutputModel(id = user.id, name = user.name)
         return ResponseEntity.ok(userProfile)
     }
