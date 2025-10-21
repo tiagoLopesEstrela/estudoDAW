@@ -34,5 +34,8 @@ class Problem(
         val nolobbysFound = Problem(URI("${BASE_URL}lobby-not-found"))
         val userNotInLobby = Problem(URI("${BASE_URL}user-not-in-lobby"))
         val lobbyIsFull = Problem(URI("${BASE_URL}lobby-is-full"))
+        val matchNotFound = Problem(URI("${BASE_URL}match-not-found"))
+        val roundNotFound = Problem(URI("${BASE_URL}round-not-found"))
+        val notYourTurn = Problem(URI("${BASE_URL}not-your-turn"))
     }
 }

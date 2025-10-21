@@ -13,6 +13,7 @@ import poker.match.DiceAction
 import poker.model.CreateMatchModel
 import poker.model.EndRoundModel
 import poker.model.MatchByIdModel
+import poker.model.Problem
 import poker.model.MatchStateModel
 import poker.model.PlayTurnResultModel
 import poker.model.PlayerActionModel
@@ -77,11 +78,11 @@ class MatchController(
     @PostMapping(Routes.MATCH.PLAY)
     fun playTurn(
         @PathVariable matchId: Int,
-        user: AuthenticatedUser, // <-- A tua pipeline de autenticação vai preencher isto automaticamente.
+        user: AuthenticatedUser,
         @RequestBody actionModel: PlayerActionModel,
     ): ResponseEntity<*> {
 
-        val playerId = user.user.id // <-- Perfeito! Obténs o ID de forma segura.
+        val playerId = user.user.id
         val action = DiceAction(heldIndices = actionModel.heldIndices)
 
         return when (val result = matchService.playTurn(matchId, playerId, action)) {
@@ -98,16 +99,19 @@ class MatchController(
         }
     }
 
-    @PostMapping(Routes.MATCH.END_TURN) // Lembra-te de adicionar esta rota ao teu ficheiro Routes
+    @PostMapping(Routes.MATCH.END_TURN)
     fun endTurn(
         @PathVariable matchId: Int,
-        user: AuthenticatedUser, // <-- A injeção funciona aqui também.
+        user: AuthenticatedUser,
     ): ResponseEntity<*> {
-        val playerId = user.user.id
-
-        return when (val result = matchService.endPlayerTurn(matchId, playerId)) {
-            is Either.Left -> ResponseEntity.badRequest().body(result.value.toString())
-            is Either.Right -> ResponseEntity.ok().body("Turno finalizado com sucesso.")
+        val res = matchService.endPlayerTurn(matchId, user.user.id)
+        return when (res) {
+            is Either.Right -> ResponseEntity.status(200).body("Turn ended successfully.")
+            is Either.Left -> when (res.value) {
+                MatchError.RoundNotFound -> Problem.response(404, Problem.roundNotFound)
+                MatchError.NotYourTurn -> Problem.response(403, Problem.notYourTurn)
+                else -> Problem.response(400, Problem.invalidRequestContent)
+            }
         }
     }
 
@@ -115,30 +119,35 @@ class MatchController(
     @PostMapping(Routes.MATCH.RESULT)
     fun getMatchState(
         @PathVariable matchId: Int,
-    ): ResponseEntity<MatchStateModel> {
-        val state =
-            matchService.getMatchState(matchId)
-                ?: return ResponseEntity.notFound().build()
-        return ResponseEntity.ok(
-            MatchStateModel(
-                matchId,
-            ),
-        )
+    ): ResponseEntity<*> {
+        val state = matchService.getMatchState(matchId)
+        return when (state) {
+            is Either.Left<*> -> when (state.value) {
+                MatchError.MatchNotFound -> Problem.response(404, Problem.matchNotFound)
+                else -> Problem.response(400, Problem.invalidRequestContent)
+            }
+
+            is Either.Right<*> -> ResponseEntity.ok(state.value)
+        }
     }
 
     @PostMapping(Routes.MATCH.END)
     fun endRound(
         @PathVariable matchId: Int,
         @PathVariable roundId: Int,
-    ): ResponseEntity<EndRoundModel> {
-        val result =
-            matchService.endRound(matchId, roundId)
-                ?: return ResponseEntity.notFound().build()
-        return ResponseEntity.ok(
-            EndRoundModel(
-                matchId,
-                roundId,
-            ),
-        )
+    ): ResponseEntity<*> {
+        val result = matchService.endRound(matchId, roundId)
+        return when (result) {
+            is Either.Left<*> -> when (result.value) {
+                MatchError.MatchNotFound -> Problem.response(404, Problem.matchNotFound)
+                MatchError.RoundNotFound -> Problem.response(404, Problem.roundNotFound)
+                else -> Problem.response(400, Problem.invalidRequestContent)
+            }
+            is Either.Right<*> -> ResponseEntity
+                .status(200)
+                .body(EndRoundModel(matchId = matchId, roundId = roundId))
+        }
+
+
     }
 }
