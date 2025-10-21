@@ -2,7 +2,7 @@ package transaction.repository
 
 import kotlinx.datetime.Instant
 import poker.PasswordValidationInfo
-import poker.invite.InviteDomain
+import poker.invite.Invite
 import poker.token.TokenValidationInfo
 import poker.user.User
 import poker.utils.Token
@@ -12,7 +12,7 @@ interface UserRepository {
         name: String,
         passwordValidation: PasswordValidationInfo,
         balance: Int,
-    ): Int
+    ): User
 
     fun getUserByName(name: String): User?
 
@@ -32,12 +32,11 @@ interface UserRepository {
 
     fun removeTokenByValidationInfo(tokenValidationInfo: TokenValidationInfo): Int
 
-    fun createInvite(
-        inviterId: Int,
-        validationInfo: String,
-    ): Int
+    fun createInvite(inviterId: Int, codeHash: String, createdAt: Instant): Invite
 
-    fun getInviteByCode(validationInfo: String): InviteDomain?
+    fun getInviteByHash(codeHash: String): Invite?
 
-    fun markInviteUsed(validationInfo: String): Int
+    fun markInviteAsUsed(inviteId: Int, usedAt: Instant)
+
+    fun hasAnyUser(): Boolean
 }

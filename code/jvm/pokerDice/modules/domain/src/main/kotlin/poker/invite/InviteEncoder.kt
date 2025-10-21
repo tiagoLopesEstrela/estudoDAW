@@ -1,5 +1,5 @@
 package poker.invite
 
-interface InviteEncoder {
-    fun createValidationInformation(invite: String): InviteValidationInfo
+interface InviteHasher {
+    fun hash(inviteCode: String): String
 }

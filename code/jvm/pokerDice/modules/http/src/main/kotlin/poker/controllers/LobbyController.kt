@@ -10,12 +10,15 @@ import org.springframework.web.bind.annotation.RestController
 import poker.LobbyError
 import poker.LobbyServices
 import poker.Routes
+import poker.lobby.Lobby
 import poker.model.CreateLobbyInputModel
-import poker.model.CreateLobbyResponse
+import poker.model.LobbyDetailOutputModel
 import poker.model.LobbyListOutputModel
-import poker.model.LobbyOutputModel
+import poker.model.LobbySummaryOutputModel
+import poker.model.PlayerOutputModel
 import poker.model.Problem
 import poker.user.AuthenticatedUser
+import poker.user.User
 import poker.utils.Either
 
 @RestController
@@ -40,19 +43,20 @@ class LobbyController(
         return when (res) {
             is Either.Right -> {
                 val lobby = res.value
-                ResponseEntity.status(201).body(CreateLobbyResponse(lobby.id.id, lobby.name.name, lobby.host.name))
+                ResponseEntity
+                    .status(201)
+                    // CORREÇÃO 2: Construir o URL do novo recurso
+                    .header("Location", "/api/lobbies/${lobby.id.id}")
+                    .body(lobby.toDetailOutputModel())
             }
 
             is Either.Left ->
                 when (res.value) {
                     LobbyError.LobbyAlreadyExists ->
                         Problem.response(409, Problem.lobbyAlreadyExists)
-                    LobbyError.LobbyFull ->
-                        Problem.response(409, Problem.dontHavePermission)
                     else ->
                         Problem.response(400, Problem.invalidRequestContent)
                 }
-            else -> Problem.response(500, Problem.invalidRequestContent)
         }
     }
 
@@ -63,18 +67,8 @@ class LobbyController(
             is Either.Right -> {
                 ResponseEntity.ok(
                     LobbyListOutputModel(
-                        lobbies =
-                            res.value.map { lobby ->
-                                LobbyOutputModel(
-                                    id = lobby.id.id,
-                                    name = lobby.name.name,
-                                    isPublic = lobby.description == "Public",
-                                    hostId = lobby.host.id,
-                                    players = lobby.players.map { it.id },
-                                    hostUsername = lobby.host.name,
-                                )
-                            },
-                    ),
+                        lobbies = res.value.map { it.toSummaryOutputModel() }
+                    )
                 )
             }
             is Either.Left ->
@@ -93,10 +87,11 @@ class LobbyController(
         return when (res) {
             is Either.Right -> {
                 val lobby = res.value
+                // CORREÇÃO 1: Usar 'description' para verificar o estado
                 if (lobby.description == "CLOSED") {
                     Problem.response(404, Problem.nolobbysFound)
                 } else {
-                    ResponseEntity.ok(lobby)
+                    ResponseEntity.ok(lobby.toDetailOutputModel())
                 }
             }
             is Either.Left ->
@@ -114,7 +109,7 @@ class LobbyController(
     ): ResponseEntity<*> {
         val res = lobbyService.joinLobby(lobbyId, user.user.id)
         return when (res) {
-            is Either.Right -> ResponseEntity.ok(mapOf("success" to true))
+            is Either.Right -> ResponseEntity.ok(mapOf("message" to "Entrou no lobby com sucesso."))
             is Either.Left ->
                 when (res.value) {
                     LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
@@ -132,12 +127,7 @@ class LobbyController(
     ): ResponseEntity<*> {
         val res = lobbyService.leaveLobby(lobbyId, user.user.id)
         return when (res) {
-            is Either.Right ->
-                ResponseEntity.ok(
-                    mapOf(
-                        "success" to true,
-                    ),
-                )
+            is Either.Right -> ResponseEntity.ok(mapOf("message" to "Saiu do lobby com sucesso."))
             is Either.Left ->
                 when (res.value) {
                     LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
@@ -160,7 +150,33 @@ class LobbyController(
                     LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
                     else -> Problem.response(400, Problem.invalidRequestContent)
                 }
-            else -> Problem.response(500, Problem.invalidRequestContent)
         }
     }
+
+    private fun Lobby.toDetailOutputModel() = LobbyDetailOutputModel(
+        id = this.id.id,
+        name = this.name.name,
+        description = this.description,
+        host = this.host.toPlayerOutputModel(),
+        rounds = this.rounds,
+        ante = this.ante,
+        expectedPlayers = this.expectedPlayers.count,
+        state = this.description, // CORREÇÃO 1: Usar 'description' como 'state'
+        players = this.players.map { it.toPlayerOutputModel() }
+    )
+
+    private fun Lobby.toSummaryOutputModel() = LobbySummaryOutputModel(
+        id = this.id.id,
+        name = this.name.name,
+        hostUsername = this.host.name,
+        currentPlayerCount = this.players.size,
+        expectedPlayers = this.expectedPlayers.count,
+        state = this.description // CORREÇÃO 1: Usar 'description' como 'state'
+    )
+
+    private fun User.toPlayerOutputModel() = PlayerOutputModel(
+        id = this.id,
+        name = this.name
+    )
 }
+

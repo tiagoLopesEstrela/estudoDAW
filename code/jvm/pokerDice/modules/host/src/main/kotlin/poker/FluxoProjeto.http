@@ -3,9 +3,9 @@ POST http://localhost:8080/api/register
 Content-Type: application/json
 
 {
-  "name": "hos!dwdwdwd",
-  "password": "Admin123!",
-  "inviteCode": "BOOTSTRAP-INVITE-CODE"
+  "name": "lukaaTeste123",
+  "password": "LukaaPassword123!",
+  "inviteCode": null
 }
 
 ### 2. Login do Host
@@ -14,24 +14,24 @@ POST http://localhost:8080/api/login
 Content-Type: application/json
 
 {
-  "name": "host_finall",
-  "password": "Admin123!"
+  "name": "lukaaTeste123",
+  "password": "LukaaPassword123!"
 }
 
 ### 3. Host cria um convite
 # Cola o token do Host e copia o "code" da resposta
 POST http://localhost:8080/api/user/invite
-Authorization: Bearer TOKEN_DO_HOST_AQUI
+Authorization: Bearer k3XhpdTJrEHL60FQrAzaVCf3Sc2Tq7AFaXB0-3OOx4U=
 
-### 4. Registar segundo utilizador (Guest)
+### 4. Registar segundo utilizador (Guest) - CORRIGIDO
 # Cola o "code" do convite
 POST http://localhost:8080/api/register
 Content-Type: application/json
 
 {
-  "name": "luka123",
-  "password": "Newuser123!",
-  "invitationCode": "CODIGO_DO_CONVITE_AQUI"
+  "name": "lukasasa123",
+  "password": "Newuserrrr123!",
+  "inviteCode": "QEREXyiumZ5XwGjnqn4xSQ"
 }
 
 ### 5. Login do Guest
@@ -40,18 +40,18 @@ POST http://localhost:8080/api/login
 Content-Type: application/json
 
 {
-  "name": "luka123",
-  "password": "Newuser123!"
+  "name": "lukasasa123",
+  "password": "Newuserrrr123!"
 }
 
 ### 6. Host cria um Lobby
 # Cola o token do Host. Anota o lobbyId da resposta (ex: 1)
 POST http://localhost:8080/api/lobbies
-Authorization: Bearer TOKEN_DO_HOST_AQUI
+Authorization: Bearer Gv0qPkUa6TcdTMI2RDPqJ8lj8-2lJkTtcrcyp4aD4eo=
 Content-Type: application/json
 
 {
-  "name": "Jogo Demo",
+  "name": "Jogo teste21",
   "isPublic": true,
   "rounds": 3,
   "expectedPlayers": 2,
@@ -62,7 +62,7 @@ Content-Type: application/json
 ### 7. Guest entra no Lobby
 # Cola o lobbyId e o token do Guest
 POST http://localhost:8080/api/lobbies/1/join
-Authorization: Bearer TOKEN_DO_GUEST_AQUI
+Authorization: Bearer JZJOySwmG5x6l2fE9VypXQGheLPrhtt-7mHr8PrDqbk=
 
 ### 8. Host inicia a Partida
 # Apenas o Host pode iniciar. O matchId será o mesmo que o lobbyId.
@@ -71,8 +71,8 @@ Authorization: Bearer TOKEN_DO_HOST_AQUI
 
 ### 8.1 (ERRO ESPERADO) - Guest tenta iniciar a Partida
 # Este pedido deve falhar com um erro 403 Forbidden ou similar.
-POST http://localhost:8080/api/matches/1/start
-Authorization: Bearer TOKEN_DO_GUEST_AQUI
+POST http://localhost:8080/api/matches/2/start
+Authorization: Bearer JZJOySwmG5x6l2fE9VypXQGheLPrhtt-7mHr8PrDqbk=
 
 ### 9. Verifica o estado do jogo
 # Qualquer jogador pode ver o estado atual da partida.

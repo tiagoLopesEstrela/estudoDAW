@@ -69,7 +69,7 @@ CREATE TABLE dbo.TURN (
 CREATE TABLE dbo.APP_INVITE(
    id SERIAL PRIMARY KEY,
    inviterId INT REFERENCES dbo.USER(id),
-   invite_code VARCHAR(255) UNIQUE NOT NULL,
-   state VARCHAR(20) NOT NULL CHECK(state IN ('pending', 'used', 'expired')),
-   createdAt BIGINT NOT NULL
+   invite_code_hash VARCHAR(255) UNIQUE NOT NULL,
+   usedAt TIMESTAMP WITH TIME ZONE NULL,
+   createdAt TIMESTAMP WITH TIME ZONE NOT NULL
 );

@@ -1,5 +1,5 @@
 package poker.model
 
 data class LobbyListOutputModel(
-    val lobbies: List<LobbyOutputModel>,
+    val lobbies: List<LobbySummaryOutputModel>
 )
