@@ -26,6 +26,7 @@ sealed class MatchError {
     data object NotYourTurn : MatchError()
 
     data object LobbyHostNotFound : MatchError()
+
 }
 
 typealias MatchResult<T> = Either<MatchError, T>
