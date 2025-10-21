@@ -6,11 +6,11 @@ import poker.Hand
 import poker.round.Round
 import poker.round.RoundResult
 import poker.turn.TurnResult
+import poker.turn.TurnState
 import kotlin.random.Random
 
 data class DiceAction(
     val heldIndices: List<Int>,
-    val rolls: Int,
 )
 
 @Component
@@ -70,31 +70,59 @@ class MatchDomain {
     fun playTurn(
         round: Round,
         playerId: Int,
-        diceAction: DiceAction,
-        lobbyHostId: Int,
-    ): TurnResult {
+        action: DiceAction,
+        lobbyHostId: Int
+    ): TurnState {
         require(isPlayerTurn(round, playerId, lobbyHostId)) { "Não é a vez do jogador" }
-        require(diceAction.rolls in 0..2) { "Número de rolagens inválido (máximo 2)" }
 
-        var dice = List(5) { rollDie() }
-        repeat(diceAction.rolls) {
-            dice =
-                dice.mapIndexed { idx, face ->
-                    if (diceAction.heldIndices.contains(idx)) face else rollDie()
-                }
+        // Se não há um turno em progresso para esta ronda, é a primeira rolagem.
+        val turnState = round.currentTurnState ?: TurnState(
+            playerId = playerId,
+            currentDice = List(5) { rollDie() }, // Rola 5 dados novos
+            rollsLeft = 2 // O jogador tem 2 re-rolagens após esta
+        ).also {
+            // Guarda o estado inicial na ronda para as próximas chamadas
+            round.currentTurnState = it
+            return it // Retorna imediatamente após a primeira rolagem
         }
 
-        val hand = Hand(dice)
-        val score = hand.rank().strength
-        val turn =
-            TurnResult(
-                turnId = null,
-                playerId = playerId,
-                finalHand = dice.joinToString(" ") { it.symbol },
-                score = score,
-            )
-        round.turns.add(turn)
-        return turn
+        // Se já existe um estado, é uma re-rolagem.
+        require(turnState.rollsLeft > 0) { "Não há mais rolagens disponíveis." }
+
+        // Atualiza os dados, rolando apenas os que não foram segurados
+        turnState.currentDice = turnState.currentDice.mapIndexed { idx, face ->
+            if (action.heldIndices.contains(idx)) face else rollDie()
+        }
+        // Decrementa as rolagens restantes
+        turnState.rollsLeft -= 1
+
+        return turnState
+    }
+
+    fun endPlayerTurn(round: Round, playerId: Int): TurnResult {
+        val turnState = round.currentTurnState
+
+        // Validações
+        require(turnState != null) { "Nenhum turno em progresso para finalizar." }
+        require(turnState.playerId == playerId) { "Não pode finalizar o turno de outro jogador." }
+
+        // Cria o resultado final a partir do estado atual
+        val finalHand = Hand(turnState.currentDice)
+        val score = finalHand.rank().strength
+        val turnResult = TurnResult(
+            turnId = null,
+            playerId = playerId,
+            finalHand = turnState.currentDice.joinToString(" ") { it.symbol },
+            score = score
+        )
+
+        // Adiciona o resultado FINAL à lista de turnos da ronda
+        round.turns.add(turnResult)
+
+        // Limpa o estado do turno atual, preparando para o próximo jogador
+        round.currentTurnState = null
+
+        return turnResult
     }
 
     fun endRound(

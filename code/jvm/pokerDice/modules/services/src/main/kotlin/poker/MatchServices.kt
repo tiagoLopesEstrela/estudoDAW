@@ -9,6 +9,7 @@ import poker.match.MatchState
 import poker.round.Round
 import poker.round.RoundResult
 import poker.turn.TurnResult
+import poker.turn.TurnState
 import poker.utils.Either
 import poker.utils.success
 import transaction.TransactionManager
@@ -18,7 +19,7 @@ sealed class MatchError {
 
     data object NotEnoughPlayers : MatchError()
 
-    data object AlreadyStarted : MatchError()
+    data object NotLobbyHost : MatchError()
 
     data object RoundNotFound : MatchError()
 
@@ -61,49 +62,82 @@ class MatchServices(
             success(matchWithPlayers)
         }
 
-    fun startRound(matchId: Int): MatchResult<Round> =
-        transactionManager.run {
-            val match =
-                it.matchRepository.getMatchById(matchId)
-                    ?: return@run Either.Left(MatchError.MatchNotFound)
+    fun startRound(matchId: Int, requesterId: Int): MatchResult<Round> =
+        transactionManager.run { tx ->
+            // 1. Obter a partida da base de dados
+            val match = tx.matchRepository.getMatchById(matchId)
+                ?: return@run Either.Left(MatchError.MatchNotFound)
 
+            // 2. Obter o lobby associado para encontrar o anfitrião
+            val lobby = tx.lobbyRepository.getLobbyById(match.lobbyId)
+                ?: return@run Either.Left(MatchError.MatchNotFound) // Erro: O lobby correspondente não foi encontrado
+
+            // 3. Verificação de segurança para evitar NullPointerException
+            // Primeiro, garante que o objeto 'host' dentro do lobby não é nulo.
+            val host = lobby.host ?: return@run Either.Left(MatchError.LobbyHostNotFound)
+
+            // 4. Verificação de permissão
+            // Só depois de sabermos que o anfitrião existe é que comparamos o seu ID.
+            if (host.id != requesterId) {
+                return@run Either.Left(MatchError.NotLobbyHost) // Erro: O requerente não é o anfitrião
+            }
+
+            // 5. Se todas as validações passarem, continua com a lógica do jogo
             val round = matchDomain.startNewRound(match)
-            val savedRoundId = it.matchRepository.createRound(round)
-            val savedRound = round.copy(id = savedRoundId)
-            it.matchRepository.updateMatch(match)
+            val savedRoundId = tx.matchRepository.createRound(round)
+            val savedRound = round.copy(id = savedRoundId) // Assume que a tua classe Round tem um 'id'
 
+            // É importante também atualizar o estado da partida, se a lógica de startNewRound o alterar
+            tx.matchRepository.updateMatch(match)
+
+            // Retorna a ronda criada com sucesso
             Either.Right(savedRound)
         }
 
     fun playTurn(
-        roundId: Int,
+        matchId: Int,
         playerId: Int,
-        diceAction: DiceAction,
-    ): MatchResult<TurnResult> =
+        action: DiceAction,
+    ): MatchResult<TurnState> =
         transactionManager.run { tx ->
-            val round =
-                tx.matchRepository.getRoundById(roundId)
-                    ?: return@run Either.Left(MatchError.RoundNotFound)
+            val match = tx.matchRepository.getMatchById(matchId)
+                ?: return@run Either.Left(MatchError.MatchNotFound)
 
-            val match =
-                tx.matchRepository.getMatchById(round.matchId)
-                    ?: return@run Either.Left(MatchError.MatchNotFound)
+            val round = match.rounds.lastOrNull()
+                ?: return@run Either.Left(MatchError.RoundNotFound)
 
-            val lobbyHost =
-                tx.lobbyRepository.getLobbyById(match.lobbyId)?.host
-                    ?: return@run Either.Left(MatchError.LobbyHostNotFound)
+            val lobbyHost = tx.lobbyRepository.getLobbyById(match.lobbyId)?.host
+                ?: return@run Either.Left(MatchError.LobbyHostNotFound)
 
-            val lobbyHostId = lobbyHost.id
-
-            if (!matchDomain.isPlayerTurn(round, playerId, lobbyHostId)) {
+            if (!matchDomain.isPlayerTurn(round, playerId, lobbyHost.id)) {
                 return@run Either.Left(MatchError.NotYourTurn)
             }
 
-            val turnResult = matchDomain.playTurn(round, playerId, diceAction, lobbyHostId)
-            val turnId = tx.matchRepository.createTurn(roundId, turnResult)
-            val savedTurn = turnResult.copy(turnId = turnId)
+            val turnState = matchDomain.playTurn(round, playerId, action, lobbyHost.id)
 
-            success(savedTurn)
+            // ALTERAÇÃO: Usar saveRound para persistir o estado atualizado da ronda
+            tx.matchRepository.saveRound(round, lobbyHost.id)
+
+            success(turnState)
+        }
+
+    fun endPlayerTurn(matchId: Int, playerId: Int): MatchResult<TurnResult> =
+        transactionManager.run { tx ->
+            val match = tx.matchRepository.getMatchById(matchId)
+                ?: return@run Either.Left(MatchError.MatchNotFound)
+
+            val round = match.rounds.lastOrNull()
+                ?: return@run Either.Left(MatchError.RoundNotFound)
+
+            val lobbyHost = tx.lobbyRepository.getLobbyById(match.lobbyId)?.host
+                ?: return@run Either.Left(MatchError.LobbyHostNotFound)
+
+            val turnResult = matchDomain.endPlayerTurn(round, playerId)
+
+            // ALTERAÇÃO: Usar saveRound para persistir a ronda (com o turnResult adicionado e currentTurnState a null)
+            tx.matchRepository.saveRound(round, lobbyHost.id)
+
+            success(turnResult)
         }
 
     fun endRound(

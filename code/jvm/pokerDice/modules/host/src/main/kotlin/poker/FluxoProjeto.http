@@ -1,0 +1,166 @@
+### 1. Registar o primeiro utilizador (Host)
+POST http://localhost:8080/api/register
+Content-Type: application/json
+
+{
+  "name": "hos!dwdwdwd",
+  "password": "Admin123!",
+  "inviteCode": "BOOTSTRAP-INVITE-CODE"
+}
+
+### 2. Login do Host
+# Copia o tokenValue para usar nos pedidos do Host
+POST http://localhost:8080/api/login
+Content-Type: application/json
+
+{
+  "name": "host_finall",
+  "password": "Admin123!"
+}
+
+### 3. Host cria um convite
+# Cola o token do Host e copia o "code" da resposta
+POST http://localhost:8080/api/user/invite
+Authorization: Bearer TOKEN_DO_HOST_AQUI
+
+### 4. Registar segundo utilizador (Guest)
+# Cola o "code" do convite
+POST http://localhost:8080/api/register
+Content-Type: application/json
+
+{
+  "name": "luka123",
+  "password": "Newuser123!",
+  "invitationCode": "CODIGO_DO_CONVITE_AQUI"
+}
+
+### 5. Login do Guest
+# Copia o tokenValue para usar nos pedidos do Guest
+POST http://localhost:8080/api/login
+Content-Type: application/json
+
+{
+  "name": "luka123",
+  "password": "Newuser123!"
+}
+
+### 6. Host cria um Lobby
+# Cola o token do Host. Anota o lobbyId da resposta (ex: 1)
+POST http://localhost:8080/api/lobbies
+Authorization: Bearer TOKEN_DO_HOST_AQUI
+Content-Type: application/json
+
+{
+  "name": "Jogo Demo",
+  "isPublic": true,
+  "rounds": 3,
+  "expectedPlayers": 2,
+  "ante": 2,
+  "timeout": 60000
+}
+
+### 7. Guest entra no Lobby
+# Cola o lobbyId e o token do Guest
+POST http://localhost:8080/api/lobbies/1/join
+Authorization: Bearer TOKEN_DO_GUEST_AQUI
+
+### 8. Host inicia a Partida
+# Apenas o Host pode iniciar. O matchId será o mesmo que o lobbyId.
+POST http://localhost:8080/api/matches/1/start
+Authorization: Bearer TOKEN_DO_HOST_AQUI
+
+### 8.1 (ERRO ESPERADO) - Guest tenta iniciar a Partida
+# Este pedido deve falhar com um erro 403 Forbidden ou similar.
+POST http://localhost:8080/api/matches/1/start
+Authorization: Bearer TOKEN_DO_GUEST_AQUI
+
+### 9. Verifica o estado do jogo
+# Qualquer jogador pode ver o estado atual da partida.
+GET http://localhost:8080/api/matches/1
+Authorization: Bearer TOKEN_DO_HOST_AQUI
+
+#########################################################
+# INÍCIO DO TURNO INTERATIVO DO HOST
+#########################################################
+
+### 10.1 Host - Primeira Rolagem
+# Para a primeira rolagem, envia-se uma lista vazia de dados a segurar.
+# A resposta deve ser um TurnStateModel com os 5 dados e rollsLeft: 2
+POST http://localhost:8080/api/matches/1/play
+Authorization: Bearer TOKEN_DO_HOST_AQUI
+Content-Type: application/json
+
+{
+  "heldIndices": []
+}
+
+### 10.2 Host - Segunda Rolagem (Re-roll)
+# O Host viu os dados e decide segurar os que estão nos índices 0 e 3.
+# A resposta deve ser um TurnStateModel com os novos dados e rollsLeft: 1
+POST http://localhost:8080/api/matches/1/play
+Authorization: Bearer TOKEN_DO_HOST_AQUI
+Content-Type: application/json
+
+{
+  "heldIndices": [0, 3]
+}
+
+### 10.3 Host - Termina o Turno (Stay)
+# O Host está satisfeito com a sua mão e finaliza o seu turno.
+# O jogo avança para o próximo jogador.
+POST http://localhost:8080/api/matches/1/stay
+Authorization: Bearer TOKEN_DO_HOST_AQUI
+
+
+#########################################################
+# INÍCIO DO TURNO INTERATIVO DO GUEST
+#########################################################
+
+### 11.1 Guest - Primeira Rolagem
+# Agora é a vez do Guest. O processo repete-se.
+POST http://localhost:8080/api/matches/1/play
+Authorization: Bearer TOKEN_DO_GUEST_AQUI
+Content-Type: application/json
+
+{
+  "heldIndices": []
+}
+
+### 11.2 (ERRO ESPERADO) - Host tenta jogar na vez do Guest
+# Este pedido deve falhar com um erro 409 Conflict (Não é a tua vez).
+POST http://localhost:8080/api/matches/1/play
+Authorization: Bearer TOKEN_DO_HOST_AQUI
+Content-Type: application/json
+
+{
+  "heldIndices": []
+}
+
+### 11.3 Guest - Segunda Rolagem (Re-roll)
+# O Guest segura os dados nos índices 1, 2 e 4.
+POST http://localhost:8080/api/matches/1/play
+Authorization: Bearer TOKEN_DO_GUEST_AQUI
+Content-Type: application/json
+
+{
+  "heldIndices": [1, 2, 4]
+}
+
+### 11.4 Guest - Termina o Turno (Stay)
+# O Guest finaliza o seu turno. A ronda agora está completa.
+POST http://localhost:8080/api/matches/1/stay
+Authorization: Bearer TOKEN_DO_GUEST_AQUI
+
+
+#########################################################
+# FIM DO JOGO
+#########################################################
+
+### 12. Verifica o resultado final do jogo
+# Este endpoint só deve funcionar após todas as rondas terminarem.
+GET http://localhost:8080/api/matches/1/result
+Authorization: Bearer TOKEN_DO_GUEST_AQUI
+
+### 13. Logout do Host
+POST http://localhost:8080/api/logout
+Authorization: Bearer TOKEN_DO_HOST_AQUI

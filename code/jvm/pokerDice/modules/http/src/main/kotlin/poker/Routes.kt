@@ -31,6 +31,7 @@ object Routes {
         const val CREATE = "$BASE/matches/create/{lobbyId}"
         const val START = "$BASE/matches/{matchId}/start"
         const val PLAY = "$BASE/matches/{matchId}/play"
+        const val END_TURN = "$BASE/matches/{matchId}/end_turn"
         const val RESULT = "$BASE/matches/{matchId}/result"
         const val END = "$BASE/matches/{matchId}/rounds/{roundId}/end"
     }
