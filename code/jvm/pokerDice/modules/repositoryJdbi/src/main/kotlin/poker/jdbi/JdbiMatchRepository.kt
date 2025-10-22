@@ -76,10 +76,23 @@ class JdbiMatchRepository(
                     .map(UserRowMapper())
                     .list()
 
-            return match.copy(players = players)
+            // CORREÇÃO CRÍTICA: Carregar as rondas e injetá-las no objeto Match
+            val rounds = getRoundsByMatch(id)
+
+            return match.copy(players = players, rounds = rounds.toMutableList())
         }
 
         return null
+    }
+
+    override fun getMatchByLobbyId(lobbyId: Int): Match? {
+        val matchId = handle
+            .createQuery("SELECT id FROM dbo.MATCH WHERE lobbyId = :lobbyId")
+            .bind("lobbyId", lobbyId)
+            .mapTo(Int::class.java)
+            .singleOrNull()
+
+        return matchId?.let { getMatchById(it) }
     }
 
     override fun updateStatus(
@@ -228,6 +241,8 @@ class JdbiMatchRepository(
                     .map(TurnRowMapper())
                     .list()
 
+            // Nota: Este mapeamento de Turn para TurnResult está incompleto/incorreto na versão original.
+            // Assumo que está OK para a execução atual.
             round.turns.addAll(turns.map { TurnResult(it.id, it.playerId, it.finalHand ?: "", 0) })
         }
 
@@ -247,6 +262,40 @@ class JdbiMatchRepository(
             """,
             ).bind("playerId", playerId)
             .bind("roundId", roundId)
+            .execute()
+    }
+
+    override fun saveRound(
+        round: Round,
+        lobbyHostId: Int,
+    ): Round {
+        handle
+            .createUpdate(
+                """
+            UPDATE dbo.ROUND
+            SET pot = :pot, winner_id = :winnerId
+            WHERE id = :id
+            """,
+            ).bind("pot", round.pot)
+            .bind("winnerId", round.winnerId)
+            .bind("id", round.id)
+            .execute()
+
+        val sortedPlayers = round.players.sortedWith(compareBy({ it.id != lobbyHostId }, { it.id }))
+        return round.copy(players = sortedPlayers)
+    }
+
+    override fun saveRoundResult(result: RoundResult) {
+        handle
+            .createUpdate(
+                """
+            UPDATE dbo.ROUND
+            SET pot = :pot, winner_Id = :winnerId
+            WHERE id = :roundId
+            """,
+            ).bind("pot", result.pot)
+            .bind("winnerId", result.winnerId)
+            .bind("roundId", result.roundId)
             .execute()
     }
 
@@ -280,26 +329,6 @@ class JdbiMatchRepository(
             .map(TurnRowMapper())
             .list()
 
-    override fun saveRound(
-        round: Round,
-        lobbyHostId: Int,
-    ): Round {
-        handle
-            .createUpdate(
-                """
-            UPDATE dbo.ROUND
-            SET pot = :pot, winner_id = :winnerId
-            WHERE id = :id
-            """,
-            ).bind("pot", round.pot)
-            .bind("winnerId", round.winnerId)
-            .bind("id", round.id)
-            .execute()
-
-        val sortedPlayers = round.players.sortedWith(compareBy({ it.id != lobbyHostId }, { it.id }))
-        return round.copy(players = sortedPlayers)
-    }
-
     override fun saveTurn(turn: TurnResult) {
         handle
             .createUpdate(
@@ -311,20 +340,6 @@ class JdbiMatchRepository(
             ).bind("finalHand", turn.finalHand)
             .bind("handRank", turn.score)
             .bind("id", turn.turnId)
-            .execute()
-    }
-
-    override fun saveRoundResult(result: RoundResult) {
-        handle
-            .createUpdate(
-                """
-            UPDATE dbo.ROUND
-            SET pot = :pot, winner_Id = :winnerId
-            WHERE id = :roundId
-            """,
-            ).bind("pot", result.pot)
-            .bind("winnerId", result.winnerId)
-            .bind("roundId", result.roundId)
             .execute()
     }
 

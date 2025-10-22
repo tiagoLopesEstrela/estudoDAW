@@ -8,6 +8,7 @@ import poker.round.RoundResult
 import poker.turn.TurnResult
 import poker.turn.TurnState
 import kotlin.random.Random
+import poker.user.User
 
 data class DiceAction(
     val heldIndices: List<Int>,
@@ -22,22 +23,31 @@ class MatchDomain {
         if (match.status == MatchStatus.NOT_STARTED) {
             match.status = MatchStatus.ONGOING
         }
-        val hostId = match.players.firstOrNull()?.id ?: 0
-        val activePlayers =
-            match.players
-                .filter { it.balance >= match.ante }
-                .sortedWith(compareBy({ it.id != hostId }, { it.id }))
-                .toMutableList()
 
-        val pot = activePlayers.size * match.ante
-        activePlayers.forEach { it.balance -= match.ante }
+        val hostId = match.players.firstOrNull()?.id ?: 0
+
+        val eligiblePlayers = match.players.filter { it.balance >= match.ante }
+
+        val initialStartPlayerId = if (match.currentRound == 0) {
+            eligiblePlayers.minOfOrNull { it.id } ?: hostId
+        } else {
+            val previousStartPlayerId = match.rounds.lastOrNull()?.players?.firstOrNull()?.id ?: eligiblePlayers.minOfOrNull { it.id } ?: hostId
+            val previousStartIndex = eligiblePlayers.indexOfFirst { it.id == previousStartPlayerId }
+            val nextStartIndex = (previousStartIndex + 1) % eligiblePlayers.size
+            eligiblePlayers[nextStartIndex].id
+        }
+
+        val sortedPlayersForRound = eligiblePlayers.sortedWith(compareBy { it.id != initialStartPlayerId })
+
+        val pot = sortedPlayersForRound.size * match.ante
+        sortedPlayersForRound.forEach { it.balance -= match.ante }
 
         val newRound =
             Round(
                 matchId = match.id,
                 roundNumber = match.currentRound + 1,
                 pot = pot,
-                players = activePlayers.toList(),
+                players = sortedPlayersForRound.toList(),
                 turns = mutableListOf(),
                 winnerId = null,
             )
@@ -52,10 +62,19 @@ class MatchDomain {
         playerId: Int,
         lobbyHostId: Int,
     ): Boolean {
-        val playedIds = round.turns.map { it.playerId }.toSet()
-        val sortedPlayers = round.players.sortedWith(compareBy({ it.id != lobbyHostId }, { it.id }))
-        val nextPlayer = sortedPlayers.firstOrNull { it.id !in playedIds }
-        return nextPlayer?.id == playerId
+        val playedCount = round.turns.size
+
+        if (playedCount >= round.players.size) {
+            return false
+        }
+
+        if (round.currentTurnState != null) {
+            return round.currentTurnState!!.playerId == playerId
+        }
+
+        val nextPlayerId = round.players.getOrNull(playedCount)?.id
+        println("DEBUG TURN: Next ID expected: $nextPlayerId, Received ID: $playerId")
+        return nextPlayerId == playerId
     }
 
     fun getMatchState(match: Match): MatchState =
@@ -75,25 +94,18 @@ class MatchDomain {
     ): TurnState {
         require(isPlayerTurn(round, playerId, lobbyHostId)) { "Não é a vez do jogador" }
 
-        // Se não há um turno em progresso para esta ronda, é a primeira rolagem.
         val turnState = round.currentTurnState ?: TurnState(
             playerId = playerId,
-            currentDice = List(5) { rollDie() }, // Rola 5 dados novos
-            rollsLeft = 2 // O jogador tem 2 re-rolagens após esta
+            currentDice = List(5) { rollDie() },
+            rollsLeft = 2
         ).also {
-            // Guarda o estado inicial na ronda para as próximas chamadas
             round.currentTurnState = it
-            return it // Retorna imediatamente após a primeira rolagem
+            return it
         }
-
-        // Se já existe um estado, é uma re-rolagem.
         require(turnState.rollsLeft > 0) { "Não há mais rolagens disponíveis." }
-
-        // Atualiza os dados, rolando apenas os que não foram segurados
         turnState.currentDice = turnState.currentDice.mapIndexed { idx, face ->
             if (action.heldIndices.contains(idx)) face else rollDie()
         }
-        // Decrementa as rolagens restantes
         turnState.rollsLeft -= 1
 
         return turnState
@@ -101,12 +113,8 @@ class MatchDomain {
 
     fun endPlayerTurn(round: Round, playerId: Int): TurnResult {
         val turnState = round.currentTurnState
-
-        // Validações
         require(turnState != null) { "Nenhum turno em progresso para finalizar." }
         require(turnState.playerId == playerId) { "Não pode finalizar o turno de outro jogador." }
-
-        // Cria o resultado final a partir do estado atual
         val finalHand = Hand(turnState.currentDice)
         val score = finalHand.rank().strength
         val turnResult = TurnResult(
@@ -116,10 +124,7 @@ class MatchDomain {
             score = score
         )
 
-        // Adiciona o resultado FINAL à lista de turnos da ronda
         round.turns.add(turnResult)
-
-        // Limpa o estado do turno atual, preparando para o próximo jogador
         round.currentTurnState = null
 
         return turnResult

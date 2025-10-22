@@ -21,7 +21,9 @@ class Problem(
             .body<Any>(problem)
 
         val userAlreadyInvited = Problem(URI("${BASE_URL}user-already-invited"))
-        val dontHavePermission = Problem(URI("${BASE_URL}permission-denied"))
+        val notLobbyHost = Problem(URI("${BASE_URL}not-lobby-host"))
+        val notEnoughPlayers = Problem(URI("${BASE_URL}not-enough-players"))
+        val matchAlreadyStarted = Problem(URI("${BASE_URL}match-already-started"))
         val userAlreadyExists = Problem(URI("${BASE_URL}user-already-exists"))
         val invitationDontExist = Problem(URI("${BASE_URL}invite-dont-exist"))
         val invitationRequired = Problem(URI("${BASE_URL}invitation-required"))

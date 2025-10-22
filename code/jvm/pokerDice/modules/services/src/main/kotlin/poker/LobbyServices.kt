@@ -17,6 +17,12 @@ sealed class LobbyError {
     data object NoLobbiesExist : LobbyError()
     data object AlreadyInLobby : LobbyError()
     data object NotInLobby : LobbyError()
+    data object LobbyHostNotFound : LobbyError()
+    data object NotLobbyHost : LobbyError()
+    data object MatchNotFound : LobbyError()
+    // NOVO: Adiciona erros específicos de Match (se necessário) ou confia no Either
+    data object NotEnoughPlayers : LobbyError()
+    data object MatchAlreadyStarted : LobbyError()
 }
 
 typealias LobbyResult<T> = Either<LobbyError, T>

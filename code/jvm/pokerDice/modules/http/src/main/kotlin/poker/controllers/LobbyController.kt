@@ -9,12 +9,15 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
 import poker.LobbyError
 import poker.LobbyServices
+import poker.MatchError
+import poker.MatchServices
 import poker.Routes
 import poker.lobby.Lobby
 import poker.model.CreateLobbyInputModel
 import poker.model.LobbyDetailOutputModel
 import poker.model.LobbyListOutputModel
 import poker.model.LobbySummaryOutputModel
+import poker.model.MatchByIdModel
 import poker.model.PlayerOutputModel
 import poker.model.Problem
 import poker.user.AuthenticatedUser
@@ -24,6 +27,7 @@ import poker.utils.Either
 @RestController
 class LobbyController(
     private val lobbyService: LobbyServices,
+    private val matchService: MatchServices
 ) {
     @PostMapping(Routes.LOBBY.CREATEORGETALL)
     fun createLobby(
@@ -45,7 +49,6 @@ class LobbyController(
                 val lobby = res.value
                 ResponseEntity
                     .status(201)
-                    // CORREÇÃO 2: Construir o URL do novo recurso
                     .header("Location", "/api/lobbies/${lobby.id.id}")
                     .body(lobby.toDetailOutputModel())
             }
@@ -87,7 +90,6 @@ class LobbyController(
         return when (res) {
             is Either.Right -> {
                 val lobby = res.value
-                // CORREÇÃO 1: Usar 'description' para verificar o estado
                 if (lobby.description == "CLOSED") {
                     Problem.response(404, Problem.nolobbysFound)
                 } else {
@@ -153,30 +155,63 @@ class LobbyController(
         }
     }
 
-    private fun Lobby.toDetailOutputModel() = LobbyDetailOutputModel(
-        id = this.id.id,
-        name = this.name.name,
-        description = this.description,
-        host = this.host.toPlayerOutputModel(),
-        rounds = this.rounds,
-        ante = this.ante,
-        expectedPlayers = this.expectedPlayers.count,
-        state = this.description, // CORREÇÃO 1: Usar 'description' como 'state'
-        players = this.players.map { it.toPlayerOutputModel() }
-    )
+    @PostMapping(Routes.LOBBY.START_MATCH)
+    fun startMatch(
+        @PathVariable lobbyId: Int,
+        user: AuthenticatedUser
+    ): ResponseEntity<*> {
 
-    private fun Lobby.toSummaryOutputModel() = LobbySummaryOutputModel(
-        id = this.id.id,
-        name = this.name.name,
-        hostUsername = this.host.name,
-        currentPlayerCount = this.players.size,
-        expectedPlayers = this.expectedPlayers.count,
-        state = this.description // CORREÇÃO 1: Usar 'description' como 'state'
-    )
+        val hostId = user.user.id
 
-    private fun User.toPlayerOutputModel() = PlayerOutputModel(
-        id = this.id,
-        name = this.name
-    )
+        return when (val createResult = matchService.createMatch(lobbyId, hostId)) {
+            is Either.Left -> {
+                when (createResult.value) {
+                    is MatchError.NotLobbyHost ->
+                        Problem.response(403, Problem.notLobbyHost)
+                    is MatchError.NotEnoughPlayers ->
+                        Problem.response(409, Problem.notEnoughPlayers)
+                    is MatchError.MatchAlreadyStarted ->
+                        Problem.response(409, Problem.matchAlreadyStarted)
+                    is MatchError.MatchNotFound ->
+                        ResponseEntity.notFound().build()
+                    is MatchError.LobbyHostNotFound ->
+                        ResponseEntity.notFound().build()
+                    else ->
+                        Problem.response(400, Problem.invalidRequestContent)
+                }
+            }
+            is Either.Right -> {
+                val match = createResult.value
+                ResponseEntity
+                    .status(201)
+                    .body(MatchByIdModel(match.id))
+            }
+        }
+    }
 }
 
+private fun Lobby.toDetailOutputModel() = LobbyDetailOutputModel(
+    id = this.id.id,
+    name = this.name.name,
+    description = this.description,
+    host = this.host.toPlayerOutputModel(),
+    rounds = this.rounds,
+    ante = this.ante,
+    expectedPlayers = this.expectedPlayers.count,
+    state = this.description,
+    players = this.players.map { it.toPlayerOutputModel() }
+)
+
+private fun Lobby.toSummaryOutputModel() = LobbySummaryOutputModel(
+    id = this.id.id,
+    name = this.name.name,
+    hostUsername = this.host.name,
+    currentPlayerCount = this.players.size,
+    expectedPlayers = this.expectedPlayers.count,
+    state = this.description
+)
+
+private fun User.toPlayerOutputModel() = PlayerOutputModel(
+    id = this.id,
+    name = this.name
+)
