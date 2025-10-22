@@ -21,7 +21,7 @@ sealed class MatchError {
     data object RoundNotFound : MatchError()
     data object NotYourTurn : MatchError()
     data object LobbyHostNotFound : MatchError()
-    data object MatchAlreadyStarted : MatchError() // Para lobbies que já iniciaram
+    data object MatchAlreadyStarted : MatchError()
 }
 
 typealias MatchResult<T> = Either<MatchError, T>
@@ -32,32 +32,27 @@ class MatchServices(
     private val matchDomain: MatchDomain,
     private val lobbyDomain: LobbyDomain,
 ) {
-    // FUNÇÃO CHAMADA PELO LOBBY CONTROLLER PARA INICIAR O JOGO
     fun createMatch(lobbyId: Int, requesterId: Int): MatchResult<Match> =
         transactionManager.run { tx ->
             val lobby =
                 tx.lobbyRepository.getLobbyById(lobbyId)
-                    ?: return@run Either.Left(MatchError.MatchNotFound) // Lobby não existe
+                    ?: return@run Either.Left(MatchError.MatchNotFound)
 
-            // 1. Verificação de Host
             val host = lobby.host ?: return@run Either.Left(MatchError.LobbyHostNotFound)
             if (host.id != requesterId) {
                 return@run Either.Left(MatchError.NotLobbyHost)
             }
 
-            // 2. Verifica se o Match já existe
-            val existingMatch = tx.matchRepository.getMatchById(lobbyId)
+            val existingMatch = tx.matchRepository.getMatchByLobbyId(lobbyId)
             if (existingMatch != null) {
                 return@run Either.Left(MatchError.MatchAlreadyStarted)
             }
 
-            // 3. Verificação de Jogadores
             val currentTime = System.currentTimeMillis()
             if (!lobbyDomain.canStartMatch(lobby, currentTime)) {
                 return@run Either.Left(MatchError.NotEnoughPlayers)
             }
 
-            // 4. Criação do Match
             val match =
                 tx.matchRepository.createMatch(
                     lobbyId = lobbyId,
@@ -71,20 +66,15 @@ class MatchServices(
 
             val matchWithPlayers = tx.matchRepository.getMatchById(match.id)!!
 
-            // 5. Inicia a PRIMEIRA Ronda Imediatamente
             val firstRound = startRoundInternal(tx, matchWithPlayers)
 
-            // CORREÇÃO: Usar 'is Either.Left' em vez de '.isLeft'
             if (firstRound is Either.Left) {
-                // Isto só deve acontecer se houver um erro grave na BD ou lógica
-                // Neste caso, se a primeira ronda falhar, é razoável supor que os dados estão errados.
                 return@run Either.Left(MatchError.NotEnoughPlayers)
             }
 
             success(matchWithPlayers)
         }
 
-    // LÓGICA INTERNA PARA INICIAR UMA RONDA
     private fun startRoundInternal(tx: transaction.Transaction, match: Match): MatchResult<Round> {
         val round = matchDomain.startNewRound(match)
         val savedRoundId = tx.matchRepository.createRound(round)
@@ -92,11 +82,6 @@ class MatchServices(
         tx.matchRepository.updateMatch(match)
         return Either.Right(savedRound)
     }
-
-    // ... (restante das funções de MatchServices, como playTurn, endTurn, etc., permanecem inalteradas,
-    // usando MatchResult<T> ou MatchError)
-
-    // Removidas as implementações de createMatch e startRound antigas que não eram usadas
 
     fun playTurn(
         matchId: Int,
@@ -137,9 +122,13 @@ class MatchServices(
 
             val turnResult = matchDomain.endPlayerTurn(round, playerId)
 
+            // CORREÇÃO: Usa 'round.id!!' para forçar a não anulação, resolvendo o erro de compilação
+            val turnId = tx.matchRepository.createTurn(round.id!!, turnResult)
+            val finalTurnResult = turnResult.copy(turnId = turnId)
+
             tx.matchRepository.saveRound(round, lobbyHost.id)
 
-            success(turnResult)
+            success(finalTurnResult)
         }
 
     fun endRound(

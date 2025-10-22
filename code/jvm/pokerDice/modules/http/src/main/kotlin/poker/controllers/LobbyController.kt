@@ -49,7 +49,6 @@ class LobbyController(
                 val lobby = res.value
                 ResponseEntity
                     .status(201)
-                    // CORREÇÃO 2: Construir o URL do novo recurso
                     .header("Location", "/api/lobbies/${lobby.id.id}")
                     .body(lobby.toDetailOutputModel())
             }
@@ -91,7 +90,6 @@ class LobbyController(
         return when (res) {
             is Either.Right -> {
                 val lobby = res.value
-                // CORREÇÃO 1: Usar 'description' para verificar o estado
                 if (lobby.description == "CLOSED") {
                     Problem.response(404, Problem.nolobbysFound)
                 } else {
@@ -165,38 +163,32 @@ class LobbyController(
 
         val hostId = user.user.id
 
-        // CORREÇÃO 1: Mudar para a função correta no MatchService
         return when (val createResult = matchService.createMatch(lobbyId, hostId)) {
             is Either.Left -> {
-                // CORREÇÃO 2: Resolver a sintaxe do MatchError e do Problem
                 when (createResult.value) {
                     is MatchError.NotLobbyHost ->
-                        Problem.response(403, Problem.notLobbyHost) // 403 Forbidden
+                        Problem.response(403, Problem.notLobbyHost)
                     is MatchError.NotEnoughPlayers ->
-                        Problem.response(409, Problem.notEnoughPlayers) // 409 Conflict
+                        Problem.response(409, Problem.notEnoughPlayers)
                     is MatchError.MatchAlreadyStarted ->
                         Problem.response(409, Problem.matchAlreadyStarted)
                     is MatchError.MatchNotFound ->
-                        ResponseEntity.notFound().build() // Match/Lobby não encontrado (404)
+                        ResponseEntity.notFound().build()
                     is MatchError.LobbyHostNotFound ->
-                        ResponseEntity.notFound().build() // Host não encontrado (404)
+                        ResponseEntity.notFound().build()
                     else ->
                         Problem.response(400, Problem.invalidRequestContent)
                 }
             }
             is Either.Right -> {
                 val match = createResult.value
-                // Se a criação for bem-sucedida, retorna 201 Created (o Match ID)
                 ResponseEntity
                     .status(201)
-                    .body(MatchByIdModel(match.id)) // Devolve o novo Match ID
+                    .body(MatchByIdModel(match.id))
             }
         }
     }
 }
-// ---------------------------------------------------------------------------------------
-// Funções de Extensão (Mappers) - Devem ser definidas FORA da classe Controller
-// ---------------------------------------------------------------------------------------
 
 private fun Lobby.toDetailOutputModel() = LobbyDetailOutputModel(
     id = this.id.id,

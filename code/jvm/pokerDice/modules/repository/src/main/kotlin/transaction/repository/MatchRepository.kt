@@ -15,6 +15,8 @@ interface MatchRepository {
 
     fun getMatchById(id: Int): Match?
 
+    fun getMatchByLobbyId(lobbyId: Int): Match?
+
     fun updateStatus(
         matchId: Int,
         status: String,
