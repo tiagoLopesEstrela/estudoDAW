@@ -16,7 +16,7 @@ import poker.TokenExternalInfo
 import poker.UserCreationResult
 import poker.UserError
 import poker.UsersServices
-import poker.invite.InviteDomainConfig // <-- IMPORTAR, SE FALTAR
+import poker.invite.InviteDomainConfig
 import poker.model.InviteOutputModel
 import poker.model.LogoutOutputModel
 import poker.model.Problem

@@ -98,13 +98,12 @@ class MatchServices(
             val lobbyHost = tx.lobbyRepository.getLobbyById(match.lobbyId)?.host
                 ?: return@run Either.Left(MatchError.LobbyHostNotFound)
 
-            if (!matchDomain.isPlayerTurn(round, playerId, lobbyHost.id)) {
+            if (!matchDomain.isPlayerTurn(round, playerId)) {
                 return@run Either.Left(MatchError.NotYourTurn)
             }
 
-            val turnState = matchDomain.playTurn(round, playerId, action, lobbyHost.id)
+            val turnState = matchDomain.playTurn(round, playerId, action)
 
-            tx.matchRepository.saveRound(round, lobbyHost.id)
 
             success(turnState)
         }
@@ -126,7 +125,7 @@ class MatchServices(
             val turnId = tx.matchRepository.createTurn(round.id!!, turnResult)
             val finalTurnResult = turnResult.copy(turnId = turnId)
 
-            tx.matchRepository.saveRound(round, lobbyHost.id)
+            tx.matchRepository.saveRound(round)
 
             success(finalTurnResult)
         }

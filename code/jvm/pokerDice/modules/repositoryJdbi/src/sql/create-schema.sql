@@ -53,7 +53,8 @@ CREATE TABLE dbo.ROUND (
    match_id INTEGER REFERENCES dbo.MATCH(id) ON DELETE CASCADE,
    round_number INT NOT NULL,
    pot INT NOT NULL DEFAULT 0,
-   winner_Id INT REFERENCES dbo.USER(id)
+   winner_Id INT REFERENCES dbo.USER(id),
+   curr_player_id INT REFERENCES dbo.USER(id)
 );
 
 CREATE TABLE dbo.TURN (

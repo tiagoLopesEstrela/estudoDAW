@@ -159,13 +159,14 @@ class JdbiMatchRepository(
         handle
             .createUpdate(
                 """
-            INSERT INTO dbo.ROUND (match_id, round_number, pot, winner_Id)
-            VALUES (:matchId, :roundNumber, :pot, :winnerId)
+            INSERT INTO dbo.ROUND (match_id, round_number, pot, winner_Id, curr_player_id)
+            VALUES (:matchId, :roundNumber, :pot, :winnerId, :currPlayerId)
             """,
             ).bind("matchId", round.matchId)
             .bind("roundNumber", round.roundNumber)
             .bind("pot", round.pot)
             .bind("winnerId", round.winnerId)
+            .bind("currPlayerId", round.currPlayerId)
             .executeAndReturnGeneratedKeys("id")
             .mapTo(Int::class.java)
             .one()
@@ -174,7 +175,7 @@ class JdbiMatchRepository(
         val round =
             handle
                 .createQuery(
-                    "SELECT id, match_id, round_number, pot, winner_id FROM dbo.ROUND WHERE id = :roundId",
+                    "SELECT id, match_id, round_number, pot, winner_id, curr_player_id FROM dbo.ROUND WHERE id = :roundId",
                 ).bind("roundId", roundId)
                 .map(RoundRowMapper())
                 .singleOrNull() ?: return null
@@ -216,37 +217,62 @@ class JdbiMatchRepository(
     }
 
     override fun getRoundsByMatch(matchId: Int): List<Round> {
-        val rounds =
+        // 1. Carrega as rondas base da base de dados
+        val baseRounds =
             handle
                 .createQuery(
                     """
-            SELECT id, match_id, round_number, pot, winner_id
-            FROM dbo.ROUND
-            WHERE match_id = :matchId
-            """,
+        SELECT id, match_id, round_number, pot, winner_id, curr_player_id
+        FROM dbo.ROUND
+        WHERE match_id = :matchId
+        ORDER BY id
+        """,
                 ).bind("matchId", matchId)
                 .map(RoundRowMapper())
                 .list()
 
-        rounds.forEach { round ->
+        // 2. Carrega os jogadores da partida UMA VEZ para ser mais eficiente
+        val playersForMatch =
+            handle
+                .createQuery(
+                    """
+        SELECT u.id, u.name, u.password_validation, u.balance
+        FROM dbo.USER u
+        INNER JOIN dbo.MATCH_PLAYER mp ON mp.user_id = u.id
+        WHERE mp.match_id = :matchId
+        ORDER BY u.id
+        """,
+                ).bind("matchId", matchId)
+                .map(UserRowMapper())
+                .list()
+
+        // 3. Usa .map para construir a lista final de rondas, agora com jogadores e turnos
+        return baseRounds.map { round ->
             val turns =
                 handle
                     .createQuery(
                         """
-                SELECT id, round_id, user_id, final_hand
-                FROM dbo.TURN
-                WHERE round_id = :roundId
-                """,
+            SELECT id, round_id, user_id, final_hand, hand_rank
+            FROM dbo.TURN
+            WHERE round_id = :roundId
+            ORDER BY id
+            """,
                     ).bind("roundId", round.id)
-                    .map(TurnRowMapper())
-                    .list()
+                    .map { rs, _ ->
+                        TurnResult(
+                            turnId = rs.getInt("id"),
+                            playerId = rs.getInt("user_id"),
+                            finalHand = rs.getString("final_hand") ?: "",
+                            score = rs.getInt("hand_rank"),
+                        )
+                    }.list()
 
-            // Nota: Este mapeamento de Turn para TurnResult está incompleto/incorreto na versão original.
-            // Assumo que está OK para a execução atual.
-            round.turns.addAll(turns.map { TurnResult(it.id, it.playerId, it.finalHand ?: "", 0) })
+            // Devolve uma CÓPIA da ronda com as listas de jogadores e turnos preenchidas
+            round.copy(
+                players = playersForMatch,
+                turns = turns.toMutableList()
+            )
         }
-
-        return rounds
     }
 
     override fun setRoundWinner(
@@ -265,24 +291,23 @@ class JdbiMatchRepository(
             .execute()
     }
 
-    override fun saveRound(
-        round: Round,
-        lobbyHostId: Int,
-    ): Round {
+    override fun saveRound(round: Round) {
         handle
             .createUpdate(
                 """
-            UPDATE dbo.ROUND
-            SET pot = :pot, winner_id = :winnerId
-            WHERE id = :id
-            """,
-            ).bind("pot", round.pot)
+        UPDATE dbo.ROUND
+        SET 
+            pot = :pot, 
+            winner_id = :winnerId,
+            curr_player_id = :currPlayerId 
+        WHERE id = :id
+        """
+            )
+            .bind("pot", round.pot)
             .bind("winnerId", round.winnerId)
+            .bind("currPlayerId", round.currPlayerId)
             .bind("id", round.id)
             .execute()
-
-        val sortedPlayers = round.players.sortedWith(compareBy({ it.id != lobbyHostId }, { it.id }))
-        return round.copy(players = sortedPlayers)
     }
 
     override fun saveRoundResult(result: RoundResult) {
@@ -290,7 +315,9 @@ class JdbiMatchRepository(
             .createUpdate(
                 """
             UPDATE dbo.ROUND
-            SET pot = :pot, winner_Id = :winnerId
+            SET 
+                pot = :pot, 
+                winner_Id = :winnerId,
             WHERE id = :roundId
             """,
             ).bind("pot", result.pot)
@@ -369,6 +396,7 @@ class JdbiMatchRepository(
                 players = emptyList(),
                 turns = mutableListOf(),
                 winnerId = rs.getObject("winner_id") as? Int,
+                currPlayerId = rs.getObject("curr_player_id") as? Int,
             )
     }
 

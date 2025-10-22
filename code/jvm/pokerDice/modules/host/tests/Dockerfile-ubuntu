@@ -1,3 +1,2 @@
 FROM ubuntu
-RUN apt -y update
-RUN apt -y install dnsutils
+RUN apt-get update && apt-get install -y bind9-dnsutils

@@ -47,8 +47,7 @@ interface MatchRepository {
 
     fun saveRound(
         round: Round,
-        lobbyHostId: Int,
-    ): Round
+    )
 
     fun saveRoundResult(result: RoundResult)
 

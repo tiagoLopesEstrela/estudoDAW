@@ -10,7 +10,6 @@ import poker.MatchError
 import poker.MatchServices
 import poker.Routes
 import poker.match.DiceAction
-import poker.match.MatchState
 import poker.model.EndRoundModel
 import poker.model.MatchByIdModel
 import poker.model.Problem
@@ -18,6 +17,8 @@ import poker.model.PlayTurnResultModel
 import poker.model.PlayerActionModel
 import poker.model.MatchStateOutputModel
 import poker.model.PlayerMatchOutputModel
+import poker.model.RoundOutputModel
+import poker.model.TurnResultOutputModel
 import poker.user.AuthenticatedUser
 import poker.user.User
 import poker.utils.Either
@@ -103,7 +104,21 @@ class MatchController(
                     currentRound = matchStateDomain.currentRound,
                     status = matchStateDomain.status.toString(),
                     players = matchStateDomain.players.map { it.toPlayerMatchOutputModel() },
-                    rounds = matchStateDomain.rounds
+                    rounds = matchStateDomain.rounds.map { round ->
+                        RoundOutputModel(
+                            roundNumber = round.roundNumber,
+                            pot = round.pot,
+                            winnerId = round.winnerId,
+                            currentPlayerId = round.currPlayerId,
+                            turns = round.turns.map { turn ->
+                                TurnResultOutputModel(
+                                    playerId = turn.playerId,
+                                    finalHand = turn.finalHand,
+                                    score = turn.score
+                                )
+                            }
+                        )
+                    }//matchStateDomain.rounds
                 )
 
                 ResponseEntity.ok(matchStateOutput)
