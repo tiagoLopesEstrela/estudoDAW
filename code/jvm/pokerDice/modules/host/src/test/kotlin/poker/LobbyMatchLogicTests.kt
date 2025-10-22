@@ -143,7 +143,9 @@ class LobbyAndMatchTests {
             PlayTurnModel(
                 matchId = matchId,
                 playerId = 2,
-                action = DiceAction(heldIndices = emptyList(), rolls = 1),
+                action = DiceAction(
+                    heldIndices = TODO()
+                ),
             )
 
         client.post()
@@ -172,7 +174,7 @@ class LobbyAndMatchTests {
 
         log.info("=== Checking Match State ===")
         val matchState =
-            client.post().uri(Routes.MATCH.RESULT.replace("{matchId}", matchId.toString()).removePrefix(Routes.BASE))
+            client.post().uri(Routes.MATCH.GET.replace("{matchId}", matchId.toString()).removePrefix(Routes.BASE))
                 .header("Authorization", "Bearer $adminToken")
                 .exchange()
                 .expectStatus().isOk

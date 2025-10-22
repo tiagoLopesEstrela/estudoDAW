@@ -3,13 +3,12 @@ POST http://localhost:8080/api/register
 Content-Type: application/json
 
 {
-  "name": "lukaaTeste123",
-  "password": "LukaaPassword123!",
+  "name": "PrimeiroUser!123",
+  "password": "PrimeiroUser!123",
   "inviteCode": null
 }
 
 ### 2. Login do Host
-# Copia o tokenValue para usar nos pedidos do Host
 POST http://localhost:8080/api/login
 Content-Type: application/json
 
@@ -18,40 +17,37 @@ Content-Type: application/json
   "password": "LukaaPassword123!"
 }
 
-### 3. Host cria um convite
-# Cola o token do Host e copia o "code" da resposta
+### Host cria um convite
 POST http://localhost:8080/api/user/invite
-Authorization: Bearer k3XhpdTJrEHL60FQrAzaVCf3Sc2Tq7AFaXB0-3OOx4U=
+Authorization: Bearer qv7fGMq2Sxs4uB3QMWW0Ti6nA7x5C7MMzFWT3hp7oeU=
 
-### 4. Registar segundo utilizador (Guest) - CORRIGIDO
-# Cola o "code" do convite
+### Registar segundo utilizador (Guest)
 POST http://localhost:8080/api/register
 Content-Type: application/json
 
 {
-  "name": "lukasasa123",
-  "password": "Newuserrrr123!",
-  "inviteCode": "QEREXyiumZ5XwGjnqn4xSQ"
+  "name": "lukaaTeste12345",
+  "password": "LukaaaPassword12345!",
+  "inviteCode": "UoeNT-zP92DXy6ebn1JlMA"
 }
 
-### 5. Login do Guest
-# Copia o tokenValue para usar nos pedidos do Guest
+### Login do Guest
 POST http://localhost:8080/api/login
 Content-Type: application/json
 
 {
-  "name": "lukasasa123",
-  "password": "Newuserrrr123!"
+  "name": "lukaaTeste12345",
+  "password": "LukaaaPassword12345!"
 }
 
 ### 6. Host cria um Lobby
 # Cola o token do Host. Anota o lobbyId da resposta (ex: 1)
 POST http://localhost:8080/api/lobbies
-Authorization: Bearer Gv0qPkUa6TcdTMI2RDPqJ8lj8-2lJkTtcrcyp4aD4eo=
+Authorization: Bearer Wh3e5ZzGuYYILowwa6XPPlxbmrKh3AvGwCatS5KfRoE=
 Content-Type: application/json
 
 {
-  "name": "Jogo teste21",
+  "name": "Jogo teste212",
   "isPublic": true,
   "rounds": 3,
   "expectedPlayers": 2,
@@ -61,13 +57,13 @@ Content-Type: application/json
 
 ### 7. Guest entra no Lobby
 # Cola o lobbyId e o token do Guest
-POST http://localhost:8080/api/lobbies/1/join
-Authorization: Bearer JZJOySwmG5x6l2fE9VypXQGheLPrhtt-7mHr8PrDqbk=
+POST http://localhost:8080/api/lobbies/3/join
+Authorization: Bearer qv7fGMq2Sxs4uB3QMWW0Ti6nA7x5C7MMzFWT3hp7oeU=
 
 ### 8. Host inicia a Partida
 # Apenas o Host pode iniciar. O matchId será o mesmo que o lobbyId.
-POST http://localhost:8080/api/matches/1/start
-Authorization: Bearer TOKEN_DO_HOST_AQUI
+POST http://localhost:8080/api/lobbies/3/start
+Authorization: Bearer Wh3e5ZzGuYYILowwa6XPPlxbmrKh3AvGwCatS5KfRoE=
 
 ### 8.1 (ERRO ESPERADO) - Guest tenta iniciar a Partida
 # Este pedido deve falhar com um erro 403 Forbidden ou similar.
@@ -76,12 +72,8 @@ Authorization: Bearer JZJOySwmG5x6l2fE9VypXQGheLPrhtt-7mHr8PrDqbk=
 
 ### 9. Verifica o estado do jogo
 # Qualquer jogador pode ver o estado atual da partida.
-GET http://localhost:8080/api/matches/1
-Authorization: Bearer TOKEN_DO_HOST_AQUI
-
-#########################################################
-# INÍCIO DO TURNO INTERATIVO DO HOST
-#########################################################
+GET http://localhost:8080/api/matches/1/result
+Authorization: Bearer Wh3e5ZzGuYYILowwa6XPPlxbmrKh3AvGwCatS5KfRoE=
 
 ### 10.1 Host - Primeira Rolagem
 # Para a primeira rolagem, envia-se uma lista vazia de dados a segurar.
