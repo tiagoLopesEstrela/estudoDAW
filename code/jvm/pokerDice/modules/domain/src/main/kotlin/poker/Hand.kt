@@ -13,7 +13,7 @@ enum class HandRank(val strength: Int) {
 
 class Hand(val faces: List<Face>) : Comparable<Hand> {
     init {
-        require(faces.size == 5) { "A hand must have exactly 5 dice" }
+        require(faces.size == 5) { "Uma mão é composta por 5 faces" }
     }
 
     fun rank(): HandRank =
@@ -28,8 +28,43 @@ class Hand(val faces: List<Face>) : Comparable<Hand> {
             else -> HandRank.BUST
         }
 
-    override fun compareTo(other: Hand): Int = this.rank().strength.compareTo(other.rank().strength)
+    private fun getRankedValues(): List<Int> {
+        val counts = faces.groupingBy { it.rank }.eachCount()
+        return counts.entries
+            .sortedWith(
+                compareByDescending<Map.Entry<Int, Int>> { it.value }
+                    .thenByDescending { it.key },
+            )
+            .flatMap { (rank, count) -> List(count) { rank } }
+    }
 
+    override fun compareTo(other: Hand): Int {
+        // 1. Compara a categoria (e.g., ONE_PAIR vs TWO_PAIR)
+        val rankCompare = this.rank().strength.compareTo(other.rank().strength)
+        if (rankCompare != 0) {
+            return rankCompare
+        }
+
+        // 2. Se a categoria é a mesma (e.g., ONE_PAIR vs ONE_PAIR), usa o desempate
+        val thisValues = this.getRankedValues()
+        val otherValues = other.getRankedValues()
+
+        // Compara as listas de valores uma a uma
+        // this: "A A K Q 10" -> [14, 14, 13, 12, 10]
+        // other: "Q Q J 10 9" -> [12, 12, 11, 10, 9]
+        // A primeira comparação (14 vs 12) resolve e retorna > 0.
+        for (i in thisValues.indices) {
+            val valueCompare = thisValues[i].compareTo(otherValues[i])
+            if (valueCompare != 0) {
+                return valueCompare
+            }
+        }
+
+        // Se todas as 5 foram iguais, é um empate técnico
+        return 0
+    }
+
+    // --- Funções privadas (sem alterações) ---
     private fun isFiveOfAKind(): Boolean {
         val value = faces.first()
         return faces.all { it == value }

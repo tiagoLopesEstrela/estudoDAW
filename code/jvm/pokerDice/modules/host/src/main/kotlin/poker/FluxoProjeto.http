@@ -19,7 +19,7 @@ Content-Type: application/json
 
 ### Host cria um convite
 POST http://localhost:8080/api/user/invite
-Authorization: Bearer 7S6rl1SN_YFZj5hUs-T5mZOgnTH7BlQdCtAzJlpL9zg=
+Authorization: Bearer CMc1oQMfq_80an3SpwkVzZ04QtkfTy0hoGULpieiGHA=
 
 ### Registar segundo utilizador (Guest)
 POST http://localhost:8080/api/register
@@ -28,7 +28,7 @@ Content-Type: application/json
 {
   "name": "lukaaTeste12345",
   "password": "LukaaaPassword12345!",
-  "inviteCode": "cXe0KTtrS88x8ZQdGHeYOA"
+  "inviteCode": "LuQTL4flU5ru0VgLBfDcag"
 }
 
 ### Login do Guest
@@ -43,7 +43,7 @@ Content-Type: application/json
 ### 6. Host cria um Lobby
 # Cola o token do Host. Anota o lobbyId da resposta (ex: 1)
 POST http://localhost:8080/api/lobbies
-Authorization: Bearer 7S6rl1SN_YFZj5hUs-T5mZOgnTH7BlQdCtAzJlpL9zg=
+Authorization: Bearer CMc1oQMfq_80an3SpwkVzZ04QtkfTy0hoGULpieiGHA=
 Content-Type: application/json
 
 {
@@ -58,13 +58,13 @@ Content-Type: application/json
 ### 7. Guest entra no Lobby
 # Cola o lobbyId e o token do Guest
 POST http://localhost:8080/api/lobbies/1/join
-Authorization: Bearer dd6GI1AnvJCnCD3wmJ9AY0Jspdxxd_zQBeW_8QvSmwU=
+Authorization: Bearer YTXGb1Xc_czSWKyHHSZsv2iNXU0MjgZRyLjCb8KyEo8=
 
 
 ### 8. Host inicia a Partida
 # Apenas o Host pode iniciar. O matchId será o mesmo que o lobbyId.
 POST http://localhost:8080/api/lobbies/1/start
-Authorization: Bearer 7S6rl1SN_YFZj5hUs-T5mZOgnTH7BlQdCtAzJlpL9zg=
+Authorization: Bearer CMc1oQMfq_80an3SpwkVzZ04QtkfTy0hoGULpieiGHA=
 
 ### 8.1 (ERRO ESPERADO) - Guest tenta iniciar a Partida
 # Este pedido deve falhar com um erro 403 Forbidden ou similar.
@@ -74,15 +74,11 @@ Authorization: Bearer 7Wgz-1GINGpnuEKhaSklZRmb1ys-Y6mcs_YIQqlfjcU=
 ### 9. Verifica o estado do jogo
 # Qualquer jogador pode ver o estado atual da partida.
 GET http://localhost:8080/api/matches/1/result
-Authorization: Bearer dd6GI1AnvJCnCD3wmJ9AY0Jspdxxd_zQBeW_8QvSmwU=
+Authorization: Bearer 0TAykMyGhWoB45ESrqQB2P7WNe37_qWvoabb3duOZHQ=
 
 ### 10.1 Host - Primeira Rolagem
-# Para a primeira rolagem, envia-se uma lista vazia de dados a segurar.
-# A resposta deve ser um TurnStateModel com os 5 dados e rollsLeft: 2
-//-wifxD-Xdhs3JMgLwUIh6-ewFwxRp4OxNHrk8QsVqo8= criador do lobby id 2
-//7Wgz-1GINGpnuEKhaSklZRmb1ys-Y6mcs_YIQqlfjcU= segundo jogador id 1
 POST http://localhost:8080/api/matches/1/play
-Authorization: Bearer 7S6rl1SN_YFZj5hUs-T5mZOgnTH7BlQdCtAzJlpL9zg=
+Authorization: Bearer CMc1oQMfq_80an3SpwkVzZ04QtkfTy0hoGULpieiGHA=
 Content-Type: application/json
 
 {
@@ -90,21 +86,17 @@ Content-Type: application/json
 }
 
 ### 10.2 Host - Segunda Rolagem (Re-roll)
-# O Host viu os dados e decide segurar os que estão nos índices 0 e 3.
-# A resposta deve ser um TurnStateModel com os novos dados e rollsLeft: 1
 POST http://localhost:8080/api/matches/1/play
-Authorization: Bearer 7S6rl1SN_YFZj5hUs-T5mZOgnTH7BlQdCtAzJlpL9zg=
+Authorization: Bearer CMc1oQMfq_80an3SpwkVzZ04QtkfTy0hoGULpieiGHA=
 Content-Type: application/json
 
 {
-  "heldIndices": [0, 3]
+  "heldIndices": [2, 3]
 }
 
-### 10.3 Host - Termina o Turno (Stay)
-# O Host está satisfeito com a sua mão e finaliza o seu turno.
-# O jogo avança para o próximo jogador.
+### 10.3 Host - Termina o Turno
 POST http://localhost:8080/api/matches/1/end_turn
-Authorization: Bearer 7S6rl1SN_YFZj5hUs-T5mZOgnTH7BlQdCtAzJlpL9zg=
+Authorization: Bearer 0TAykMyGhWoB45ESrqQB2P7WNe37_qWvoabb3duOZHQ=
 
 
 #########################################################
@@ -114,7 +106,7 @@ Authorization: Bearer 7S6rl1SN_YFZj5hUs-T5mZOgnTH7BlQdCtAzJlpL9zg=
 ### 11.1 Guest - Primeira Rolagem
 # Agora é a vez do Guest. O processo repete-se.
 POST http://localhost:8080/api/matches/1/play
-Authorization: Bearer dd6GI1AnvJCnCD3wmJ9AY0Jspdxxd_zQBeW_8QvSmwU=
+Authorization: Bearer OuZfYUhjqohhM4WsXC7zbYJc8WYAu8-cUVVB5Gu8O3k=
 Content-Type: application/json
 
 {
@@ -134,24 +126,23 @@ Content-Type: application/json
 ### 11.3 Guest - Segunda Rolagem (Re-roll)
 # O Guest segura os dados nos índices 1, 2 e 4.
 POST http://localhost:8080/api/matches/1/play
-Authorization: Bearer dd6GI1AnvJCnCD3wmJ9AY0Jspdxxd_zQBeW_8QvSmwU=
+Authorization: Bearer OuZfYUhjqohhM4WsXC7zbYJc8WYAu8-cUVVB5Gu8O3k=
 Content-Type: application/json
 
 {
-  "heldIndices": [1, 2, 4]
+  "heldIndices": [3, 4]
 }
 
-### 11.4 Guest - Termina o Turno (Stay)
-# O Guest finaliza o seu turno. A ronda agora está completa.
+### 11.4 Guest - Termina o Turno
 POST http://localhost:8080/api/matches/1/end_turn
-Authorization: Bearer dd6GI1AnvJCnCD3wmJ9AY0Jspdxxd_zQBeW_8QvSmwU=
+Authorization: Bearer OuZfYUhjqohhM4WsXC7zbYJc8WYAu8-cUVVB5Gu8O3k=
 
 # FIM DO JOGO
 
 ### 12. Verifica o resultado final do jogo
 # Este endpoint só deve funcionar após todas as rondas terminarem.
 GET http://localhost:8080/api/matches/1/result
-Authorization: Bearer dd6GI1AnvJCnCD3wmJ9AY0Jspdxxd_zQBeW_8QvSmwU=
+Authorization: Bearer aL-iawVvalSrkJvDhfJX2xm2ui3nCow7PDXQ7KID_5o=
 
 ### 13. Logout do Host
 POST http://localhost:8080/api/logout

@@ -53,10 +53,9 @@ class MatchLogicDomainTests {
                 val action =
                     DiceAction(
                         heldIndices = emptyList(),
-                        rolls = 2,
                     )
-                val turn = domain.playTurn(round, player.id, action, lobbyHostId)
-                println("${player.name} rolled: ${turn.finalHand} (score: ${turn.score})")
+                val turn = domain.playTurn(round, player.id, action)
+                println("${player.name} rolled: ${turn.currentDice} ")
             }
 
             val result = domain.endRound(match, round)

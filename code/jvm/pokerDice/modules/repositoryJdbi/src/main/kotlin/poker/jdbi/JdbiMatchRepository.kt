@@ -86,11 +86,12 @@ class JdbiMatchRepository(
     }
 
     override fun getMatchByLobbyId(lobbyId: Int): Match? {
-        val matchId = handle
-            .createQuery("SELECT id FROM dbo.MATCH WHERE lobbyId = :lobbyId")
-            .bind("lobbyId", lobbyId)
-            .mapTo(Int::class.java)
-            .singleOrNull()
+        val matchId =
+            handle
+                .createQuery("SELECT id FROM dbo.MATCH WHERE lobbyId = :lobbyId")
+                .bind("lobbyId", lobbyId)
+                .mapTo(Int::class.java)
+                .singleOrNull()
 
         return matchId?.let { getMatchById(it) }
     }
@@ -270,7 +271,7 @@ class JdbiMatchRepository(
             // Devolve uma CÓPIA da ronda com as listas de jogadores e turnos preenchidas
             round.copy(
                 players = playersForMatch,
-                turns = turns.toMutableList()
+                turns = turns.toMutableList(),
             )
         }
     }
@@ -301,7 +302,7 @@ class JdbiMatchRepository(
             winner_id = :winnerId,
             curr_player_id = :currPlayerId 
         WHERE id = :id
-        """
+        """,
             )
             .bind("pot", round.pot)
             .bind("winnerId", round.winnerId)

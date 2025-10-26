@@ -27,7 +27,7 @@ import poker.utils.Either
 @RestController
 class LobbyController(
     private val lobbyService: LobbyServices,
-    private val matchService: MatchServices
+    private val matchService: MatchServices,
 ) {
     @PostMapping(Routes.LOBBY.CREATEORGETALL)
     fun createLobby(
@@ -70,8 +70,8 @@ class LobbyController(
             is Either.Right -> {
                 ResponseEntity.ok(
                     LobbyListOutputModel(
-                        lobbies = res.value.map { it.toSummaryOutputModel() }
-                    )
+                        lobbies = res.value.map { it.toSummaryOutputModel() },
+                    ),
                 )
             }
             is Either.Left ->
@@ -158,9 +158,8 @@ class LobbyController(
     @PostMapping(Routes.LOBBY.START_MATCH)
     fun startMatch(
         @PathVariable lobbyId: Int,
-        user: AuthenticatedUser
+        user: AuthenticatedUser,
     ): ResponseEntity<*> {
-
         val hostId = user.user.id
 
         return when (val createResult = matchService.createMatch(lobbyId, hostId)) {
@@ -190,28 +189,31 @@ class LobbyController(
     }
 }
 
-private fun Lobby.toDetailOutputModel() = LobbyDetailOutputModel(
-    id = this.id.id,
-    name = this.name.name,
-    description = this.description,
-    host = this.host.toPlayerOutputModel(),
-    rounds = this.rounds,
-    ante = this.ante,
-    expectedPlayers = this.expectedPlayers.count,
-    state = this.description,
-    players = this.players.map { it.toPlayerOutputModel() }
-)
+private fun Lobby.toDetailOutputModel() =
+    LobbyDetailOutputModel(
+        id = this.id.id,
+        name = this.name.name,
+        description = this.description,
+        host = this.host.toPlayerOutputModel(),
+        rounds = this.rounds,
+        ante = this.ante,
+        expectedPlayers = this.expectedPlayers.count,
+        state = this.description,
+        players = this.players.map { it.toPlayerOutputModel() },
+    )
 
-private fun Lobby.toSummaryOutputModel() = LobbySummaryOutputModel(
-    id = this.id.id,
-    name = this.name.name,
-    hostUsername = this.host.name,
-    currentPlayerCount = this.players.size,
-    expectedPlayers = this.expectedPlayers.count,
-    state = this.description
-)
+private fun Lobby.toSummaryOutputModel() =
+    LobbySummaryOutputModel(
+        id = this.id.id,
+        name = this.name.name,
+        hostUsername = this.host.name,
+        currentPlayerCount = this.players.size,
+        expectedPlayers = this.expectedPlayers.count,
+        state = this.description,
+    )
 
-private fun User.toPlayerOutputModel() = PlayerOutputModel(
-    id = this.id,
-    name = this.name
-)
+private fun User.toPlayerOutputModel() =
+    PlayerOutputModel(
+        id = this.id,
+        name = this.name,
+    )

@@ -11,12 +11,13 @@ import poker.MatchServices
 import poker.Routes
 import poker.match.DiceAction
 import poker.model.EndRoundModel
+import poker.model.EndTurnOutputModel
 import poker.model.MatchByIdModel
-import poker.model.Problem
+import poker.model.MatchStateOutputModel
 import poker.model.PlayTurnResultModel
 import poker.model.PlayerActionModel
-import poker.model.MatchStateOutputModel
 import poker.model.PlayerMatchOutputModel
+import poker.model.Problem
 import poker.model.RoundOutputModel
 import poker.model.TurnResultOutputModel
 import poker.user.AuthenticatedUser
@@ -49,7 +50,6 @@ class MatchController(
         user: AuthenticatedUser,
         @RequestBody actionModel: PlayerActionModel,
     ): ResponseEntity<*> {
-
         val playerId = user.user.id
         val action = DiceAction(heldIndices = actionModel.heldIndices)
 
@@ -57,11 +57,12 @@ class MatchController(
             is Either.Left -> ResponseEntity.badRequest().body(result.value.toString())
             is Either.Right -> {
                 val turnState = result.value
-                val responseModel = PlayTurnResultModel(
-                    playerId = turnState.playerId,
-                    dice = turnState.currentDice.map { it.symbol },
-                    rollsLeft = turnState.rollsLeft
-                )
+                val responseModel =
+                    PlayTurnResultModel(
+                        playerId = turnState.playerId,
+                        dice = turnState.currentDice.map { it.symbol },
+                        rollsLeft = turnState.rollsLeft,
+                    )
                 ResponseEntity.ok(responseModel)
             }
         }
@@ -74,15 +75,15 @@ class MatchController(
     ): ResponseEntity<*> {
         val res = matchService.endPlayerTurn(matchId, user.user.id)
         return when (res) {
-            is Either.Right -> ResponseEntity.status(200).body("Turn ended successfully.")
-            is Either.Left -> when (res.value) {
-                MatchError.RoundNotFound -> Problem.response(404, Problem.roundNotFound)
-                MatchError.NotYourTurn -> Problem.response(403, Problem.notYourTurn)
-                else -> Problem.response(400, Problem.invalidRequestContent)
-            }
+            is Either.Right -> ResponseEntity.ok(EndTurnOutputModel(matchId = matchId, finalHand = res.value.finalHand))
+            is Either.Left ->
+                when (res.value) {
+                    MatchError.RoundNotFound -> Problem.response(404, Problem.roundNotFound)
+                    MatchError.NotYourTurn -> Problem.response(403, Problem.notYourTurn)
+                    else -> Problem.response(400, Problem.invalidRequestContent)
+                }
         }
     }
-
 
     @GetMapping(Routes.MATCH.RESULT)
     fun getMatchState(
@@ -91,35 +92,39 @@ class MatchController(
         val stateResult = matchService.getMatchState(matchId)
 
         return when (stateResult) {
-            is Either.Left -> when (stateResult.value) {
-                MatchError.MatchNotFound -> Problem.response(404, Problem.matchNotFound)
-                else -> Problem.response(400, Problem.invalidRequestContent)
-            }
+            is Either.Left ->
+                when (stateResult.value) {
+                    MatchError.MatchNotFound -> Problem.response(404, Problem.matchNotFound)
+                    else -> Problem.response(400, Problem.invalidRequestContent)
+                }
 
             is Either.Right -> {
                 val matchStateDomain = stateResult.value
 
-                val matchStateOutput = MatchStateOutputModel(
-                    matchId = matchStateDomain.matchId,
-                    currentRound = matchStateDomain.currentRound,
-                    status = matchStateDomain.status.toString(),
-                    players = matchStateDomain.players.map { it.toPlayerMatchOutputModel() },
-                    rounds = matchStateDomain.rounds.map { round ->
-                        RoundOutputModel(
-                            roundNumber = round.roundNumber,
-                            pot = round.pot,
-                            winnerId = round.winnerId,
-                            currentPlayerId = round.currPlayerId,
-                            turns = round.turns.map { turn ->
-                                TurnResultOutputModel(
-                                    playerId = turn.playerId,
-                                    finalHand = turn.finalHand,
-                                    score = turn.score
+                val matchStateOutput =
+                    MatchStateOutputModel(
+                        matchId = matchStateDomain.matchId,
+                        currentRound = matchStateDomain.currentRound,
+                        status = matchStateDomain.status.toString(),
+                        players = matchStateDomain.players.map { it.toPlayerMatchOutputModel() },
+                        rounds =
+                            matchStateDomain.rounds.map { round ->
+                                RoundOutputModel(
+                                    roundNumber = round.roundNumber,
+                                    pot = round.pot,
+                                    winnerId = round.winnerId,
+                                    currentPlayerId = round.currPlayerId,
+                                    turns =
+                                        round.turns.map { turn ->
+                                            TurnResultOutputModel(
+                                                playerId = turn.playerId,
+                                                finalHand = turn.finalHand,
+                                                score = turn.score,
+                                            )
+                                        },
                                 )
-                            }
-                        )
-                    }//matchStateDomain.rounds
-                )
+                            }, // matchStateDomain.rounds
+                    )
 
                 ResponseEntity.ok(matchStateOutput)
             }
@@ -133,20 +138,23 @@ class MatchController(
     ): ResponseEntity<*> {
         val result = matchService.endRound(matchId, roundId)
         return when (result) {
-            is Either.Left -> when (result.value) {
-                MatchError.MatchNotFound -> Problem.response(404, Problem.matchNotFound)
-                MatchError.RoundNotFound -> Problem.response(404, Problem.roundNotFound)
-                else -> Problem.response(400, Problem.invalidRequestContent)
-            }
-            is Either.Right -> ResponseEntity
-                .status(200)
-                .body(EndRoundModel(matchId = matchId, roundId = roundId))
+            is Either.Left ->
+                when (result.value) {
+                    MatchError.MatchNotFound -> Problem.response(404, Problem.matchNotFound)
+                    MatchError.RoundNotFound -> Problem.response(404, Problem.roundNotFound)
+                    else -> Problem.response(400, Problem.invalidRequestContent)
+                }
+            is Either.Right ->
+                ResponseEntity
+                    .status(200)
+                    .body(EndRoundModel(matchId = matchId, roundId = roundId))
         }
     }
 }
 
-private fun User.toPlayerMatchOutputModel() = PlayerMatchOutputModel(
-    id = this.id,
-    name = this.name,
-    balance = this.balance
-)
+private fun User.toPlayerMatchOutputModel() =
+    PlayerMatchOutputModel(
+        id = this.id,
+        name = this.name,
+        balance = this.balance,
+    )

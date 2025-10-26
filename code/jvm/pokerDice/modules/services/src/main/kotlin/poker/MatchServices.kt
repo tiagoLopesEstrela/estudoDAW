@@ -6,6 +6,7 @@ import poker.match.DiceAction
 import poker.match.Match
 import poker.match.MatchDomain
 import poker.match.MatchState
+import poker.match.MatchStatus
 import poker.round.Round
 import poker.round.RoundResult
 import poker.turn.TurnResult
@@ -16,11 +17,17 @@ import transaction.TransactionManager
 
 sealed class MatchError {
     data object MatchNotFound : MatchError()
+
     data object NotEnoughPlayers : MatchError()
+
     data object NotLobbyHost : MatchError()
+
     data object RoundNotFound : MatchError()
+
     data object NotYourTurn : MatchError()
+
     data object LobbyHostNotFound : MatchError()
+
     data object MatchAlreadyStarted : MatchError()
 }
 
@@ -32,7 +39,10 @@ class MatchServices(
     private val matchDomain: MatchDomain,
     private val lobbyDomain: LobbyDomain,
 ) {
-    fun createMatch(lobbyId: Int, requesterId: Int): MatchResult<Match> =
+    fun createMatch(
+        lobbyId: Int,
+        requesterId: Int,
+    ): MatchResult<Match> =
         transactionManager.run { tx ->
             val lobby =
                 tx.lobbyRepository.getLobbyById(lobbyId)
@@ -75,10 +85,15 @@ class MatchServices(
             success(matchWithPlayers)
         }
 
-    private fun startRoundInternal(tx: transaction.Transaction, match: Match): MatchResult<Round> {
+    private fun startRoundInternal(
+        tx: transaction.Transaction,
+        match: Match,
+    ): MatchResult<Round> {
         val round = matchDomain.startNewRound(match)
         val savedRoundId = tx.matchRepository.createRound(round)
         val savedRound = round.copy(id = savedRoundId)
+        match.rounds.removeLastOrNull()
+        match.rounds.add(savedRound)
         tx.matchRepository.updateMatch(match)
         return Either.Right(savedRound)
     }
@@ -89,14 +104,17 @@ class MatchServices(
         action: DiceAction,
     ): MatchResult<TurnState> =
         transactionManager.run { tx ->
-            val match = tx.matchRepository.getMatchById(matchId)
-                ?: return@run Either.Left(MatchError.MatchNotFound)
+            val match =
+                tx.matchRepository.getMatchById(matchId)
+                    ?: return@run Either.Left(MatchError.MatchNotFound)
 
-            val round = match.rounds.lastOrNull()
-                ?: return@run Either.Left(MatchError.RoundNotFound)
+            val round =
+                match.rounds.lastOrNull()
+                    ?: return@run Either.Left(MatchError.RoundNotFound)
 
-            val lobbyHost = tx.lobbyRepository.getLobbyById(match.lobbyId)?.host
-                ?: return@run Either.Left(MatchError.LobbyHostNotFound)
+            val lobbyHost =
+                tx.lobbyRepository.getLobbyById(match.lobbyId)?.host
+                    ?: return@run Either.Left(MatchError.LobbyHostNotFound)
 
             if (!matchDomain.isPlayerTurn(round, playerId)) {
                 return@run Either.Left(MatchError.NotYourTurn)
@@ -104,20 +122,25 @@ class MatchServices(
 
             val turnState = matchDomain.playTurn(round, playerId, action)
 
-
             success(turnState)
         }
 
-    fun endPlayerTurn(matchId: Int, playerId: Int): MatchResult<TurnResult> =
+    fun endPlayerTurn(
+        matchId: Int,
+        playerId: Int,
+    ): MatchResult<TurnResult> =
         transactionManager.run { tx ->
-            val match = tx.matchRepository.getMatchById(matchId)
-                ?: return@run Either.Left(MatchError.MatchNotFound)
+            val match =
+                tx.matchRepository.getMatchById(matchId)
+                    ?: return@run Either.Left(MatchError.MatchNotFound)
 
-            val round = match.rounds.lastOrNull()
-                ?: return@run Either.Left(MatchError.RoundNotFound)
+            val round =
+                match.rounds.lastOrNull()
+                    ?: return@run Either.Left(MatchError.RoundNotFound)
 
-            val lobbyHost = tx.lobbyRepository.getLobbyById(match.lobbyId)?.host
-                ?: return@run Either.Left(MatchError.LobbyHostNotFound)
+            val lobbyHost =
+                tx.lobbyRepository.getLobbyById(match.lobbyId)?.host
+                    ?: return@run Either.Left(MatchError.LobbyHostNotFound)
 
             val turnResult = matchDomain.endPlayerTurn(round, playerId)
 
@@ -126,7 +149,24 @@ class MatchServices(
             val finalTurnResult = turnResult.copy(turnId = turnId)
 
             tx.matchRepository.saveRound(round)
+            if (round.currPlayerId == null) {
+                // 5. Domínio: Processa o fim da ronda (encontra vencedor, atualiza balances)
+                val roundResult = matchDomain.endRound(match, round)
 
+                // 6. Repositório: Salva o resultado da ronda (vencedor, pote)
+                tx.matchRepository.saveRoundResult(roundResult)
+
+                // 7. Repositório: Salva as alterações da partida (balances dos jogadores, status da partida)
+                tx.matchRepository.updateMatch(match)
+
+                // 8. Verifica se a PARTIDA inteira terminou
+                if (match.status == MatchStatus.ONGOING) {
+                    // Se não terminou, inicia a PRÓXIMA ronda automaticamente
+                    startRoundInternal(tx, match)
+                }
+            }
+
+            // Retorna o resultado do turno que o jogador acabou de fazer
             success(finalTurnResult)
         }
 

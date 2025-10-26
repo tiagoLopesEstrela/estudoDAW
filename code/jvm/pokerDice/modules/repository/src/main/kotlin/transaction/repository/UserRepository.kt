@@ -32,11 +32,18 @@ interface UserRepository {
 
     fun removeTokenByValidationInfo(tokenValidationInfo: TokenValidationInfo): Int
 
-    fun createInvite(inviterId: Int, codeHash: String, createdAt: Instant): Invite
+    fun createInvite(
+        inviterId: Int,
+        codeHash: String,
+        createdAt: Instant,
+    ): Invite
 
     fun getInviteByHash(codeHash: String): Invite?
 
-    fun markInviteAsUsed(inviteId: Int, usedAt: Instant)
+    fun markInviteAsUsed(
+        inviteId: Int,
+        usedAt: Instant,
+    )
 
     fun hasAnyUser(): Boolean
 }

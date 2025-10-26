@@ -6,5 +6,5 @@ data class LobbySummaryOutputModel(
     val hostUsername: String,
     val currentPlayerCount: Int,
     val expectedPlayers: Int,
-    val state: String
+    val state: String,
 )

@@ -24,10 +24,15 @@ data class TokenExternalInfo(
 
 sealed class UserError {
     data object UserAlreadyExists : UserError()
+
     data object InsecurePassword : UserError()
+
     data object InvitationDontExist : UserError()
+
     data object InvitationExpired : UserError()
+
     data object InvitationUsed : UserError()
+
     data object InvitationRequired : UserError()
 }
 
@@ -73,8 +78,9 @@ class UsersServices(
                 val hashedCode = inviteHasher.hash(inviteCode)
                 return transactionManager.run {
                     val usersRepository = it.usersRepository
-                    val invite = usersRepository.getInviteByHash(hashedCode)
-                        ?: return@run failure(UserError.InvitationDontExist)
+                    val invite =
+                        usersRepository.getInviteByHash(hashedCode)
+                            ?: return@run failure(UserError.InvitationDontExist)
 
                     if (invite.isExpired(clock, inviteConfig.validityDuration)) {
                         return@run failure(UserError.InvitationExpired)
@@ -94,13 +100,14 @@ class UsersServices(
         val plainTextCode = generatePlainTextInviteCode()
         val hashedCode = inviteHasher.hash(plainTextCode)
 
-        val createdInvite = transactionManager.run { // Guarda o resultado
-            it.usersRepository.createInvite(
-                inviterId = userId,
-                codeHash = hashedCode,
-                createdAt = clock.now()
-            )
-        }
+        val createdInvite =
+            transactionManager.run { // Guarda o resultado
+                it.usersRepository.createInvite(
+                    inviterId = userId,
+                    codeHash = hashedCode,
+                    createdAt = clock.now(),
+                )
+            }
         // ALTERAÇÃO 2: Retorna o código e o objeto Invite completo
         return Pair(plainTextCode, createdInvite)
     }
@@ -111,7 +118,11 @@ class UsersServices(
             Base64.getUrlEncoder().withoutPadding().encodeToString(it)
         }
 
-    private fun createUserInternal(tx: Transaction, name: String, password: String): UserCreationResult {
+    private fun createUserInternal(
+        tx: Transaction,
+        name: String,
+        password: String,
+    ): UserCreationResult {
         if (tx.usersRepository.getUserByName(name) != null) {
             return failure(UserError.UserAlreadyExists)
         }
@@ -148,10 +159,11 @@ class UsersServices(
                 )
             usersRepository.createToken(newToken, usersDomain.maxNumberOfTokensPerUser)
 
-            val tokenInfo = TokenExternalInfo(
-                tokenValue,
-                usersDomain.getTokenExpiration(newToken),
-            )
+            val tokenInfo =
+                TokenExternalInfo(
+                    tokenValue,
+                    usersDomain.getTokenExpiration(newToken),
+                )
             success(Pair(tokenInfo, user))
         }
     }

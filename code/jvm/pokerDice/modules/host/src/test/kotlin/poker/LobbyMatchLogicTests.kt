@@ -143,9 +143,10 @@ class LobbyAndMatchTests {
             PlayTurnModel(
                 matchId = matchId,
                 playerId = 2,
-                action = DiceAction(
-                    heldIndices = TODO()
-                ),
+                action =
+                    DiceAction(
+                        heldIndices = TODO(),
+                    ),
             )
 
         client.post()

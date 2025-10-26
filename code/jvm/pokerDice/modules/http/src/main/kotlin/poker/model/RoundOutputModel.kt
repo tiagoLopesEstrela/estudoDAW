@@ -6,5 +6,5 @@ data class RoundOutputModel(
     val pot: Int,
     val winnerId: Int?,
     val currentPlayerId: Int?,
-    val turns: List<TurnResultOutputModel>
+    val turns: List<TurnResultOutputModel>,
 )

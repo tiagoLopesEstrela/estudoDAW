@@ -45,7 +45,11 @@ class JdbiUserRepository(
             .mapTo(Boolean::class.java)
             .one()
 
-    override fun createInvite(inviterId: Int, codeHash: String, createdAt: Instant): Invite =
+    override fun createInvite(
+        inviterId: Int,
+        codeHash: String,
+        createdAt: Instant,
+    ): Invite =
         handle
             .createUpdate(
                 """
@@ -67,7 +71,10 @@ class JdbiUserRepository(
             .map(::mapToInvite)
             .singleOrNull()
 
-    override fun markInviteAsUsed(inviteId: Int, usedAt: Instant) {
+    override fun markInviteAsUsed(
+        inviteId: Int,
+        usedAt: Instant,
+    ) {
         handle
             .createUpdate("UPDATE dbo.APP_INVITE SET usedAt = :usedAt WHERE id = :id")
             .bind("usedAt", usedAt.toJavaInstant())
@@ -100,22 +107,27 @@ class JdbiUserRepository(
                 """,
             ).bind("validation", tokenValidationInfo.validationInfo)
             .map { rs, _, _ ->
-                val user = User(
-                    rs.getInt("user_id"),
-                    rs.getString("name"),
-                    PasswordValidationInfo(rs.getString("password_validation")),
-                    balance = rs.getInt("balance"),
-                )
-                val token = Token(
-                    TokenValidationInfo(rs.getString("token_validation")),
-                    user.id,
-                    rs.getTimestamp("created_at").toInstant().toKotlinInstant(),
-                    rs.getTimestamp("last_used_at").toInstant().toKotlinInstant(),
-                )
+                val user =
+                    User(
+                        rs.getInt("user_id"),
+                        rs.getString("name"),
+                        PasswordValidationInfo(rs.getString("password_validation")),
+                        balance = rs.getInt("balance"),
+                    )
+                val token =
+                    Token(
+                        TokenValidationInfo(rs.getString("token_validation")),
+                        user.id,
+                        rs.getTimestamp("created_at").toInstant().toKotlinInstant(),
+                        rs.getTimestamp("last_used_at").toInstant().toKotlinInstant(),
+                    )
                 user to token
             }.singleOrNull()
 
-    override fun createToken(token: Token, maxTokens: Int): Int {
+    override fun createToken(
+        token: Token,
+        maxTokens: Int,
+    ): Int {
         val existingTokenIds =
             handle
                 .createQuery("SELECT id FROM dbo.tokens WHERE user_id = :user_id ORDER BY last_used_at ASC")
@@ -147,7 +159,10 @@ class JdbiUserRepository(
             .one()
     }
 
-    override fun updateTokenLastUsed(token: Token, now: Instant): Int =
+    override fun updateTokenLastUsed(
+        token: Token,
+        now: Instant,
+    ): Int =
         handle
             .createUpdate("UPDATE dbo.tokens SET last_used_at = :last_used_at WHERE token_validation = :validation")
             .bind("last_used_at", now.toJavaInstant())
@@ -167,13 +182,15 @@ class JdbiUserRepository(
             .mapTo(Int::class.java)
             .one() > 0
 
-
-    private fun mapToInvite(rs: java.sql.ResultSet, ctx: org.jdbi.v3.core.statement.StatementContext): Invite =
+    private fun mapToInvite(
+        rs: java.sql.ResultSet,
+        ctx: org.jdbi.v3.core.statement.StatementContext,
+    ): Invite =
         Invite(
             id = rs.getInt("id"),
             inviterId = rs.getInt("inviterId"),
             codeHash = rs.getString("invite_code_hash"),
             createdAt = rs.getTimestamp("createdAt").toInstant().toKotlinInstant(),
-            usedAt = rs.getTimestamp("usedAt")?.toInstant()?.toKotlinInstant()
+            usedAt = rs.getTimestamp("usedAt")?.toInstant()?.toKotlinInstant(),
         )
 }

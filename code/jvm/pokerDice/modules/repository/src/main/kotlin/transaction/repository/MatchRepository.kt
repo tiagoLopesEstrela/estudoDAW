@@ -45,9 +45,7 @@ interface MatchRepository {
         playerId: Int,
     )
 
-    fun saveRound(
-        round: Round,
-    )
+    fun saveRound(round: Round)
 
     fun saveRoundResult(result: RoundResult)
 

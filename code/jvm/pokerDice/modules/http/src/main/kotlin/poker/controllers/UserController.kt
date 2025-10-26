@@ -71,14 +71,16 @@ class UserController(
         return when (res) {
             is Either.Right -> {
                 val (tokenInfo, user) = res.value
-                val response = UserLoginOutputModel(
-                    token = tokenInfo.tokenValue,
-                    user = UserLoginInfoOutputModel(
-                        id = user.id,
-                        name = user.name,
-                        balance = user.balance
+                val response =
+                    UserLoginOutputModel(
+                        token = tokenInfo.tokenValue,
+                        user =
+                            UserLoginInfoOutputModel(
+                                id = user.id,
+                                name = user.name,
+                                balance = user.balance,
+                            ),
                     )
-                )
                 ResponseEntity.status(200).body(response)
             }
             is Either.Left ->
@@ -115,14 +117,14 @@ class UserController(
 
         val formattedDate = localExpiresAt.toJavaLocalDateTime().format(formatter)
 
-        val responseBody = InviteOutputModel(
-            inviteCode = plainTextCode,
-            expiresAt = formattedDate
-        )
+        val responseBody =
+            InviteOutputModel(
+                inviteCode = plainTextCode,
+                expiresAt = formattedDate,
+            )
 
         return ResponseEntity.status(201).body(responseBody)
     }
-
 
     @PostMapping(Routes.User.TOKEN_REFRESH)
     fun refreshToken(

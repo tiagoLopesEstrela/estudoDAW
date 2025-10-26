@@ -9,5 +9,5 @@ data class LobbyDetailOutputModel(
     val ante: Int,
     val expectedPlayers: Int,
     val state: String,
-    val players: List<PlayerOutputModel>
+    val players: List<PlayerOutputModel>,
 )
