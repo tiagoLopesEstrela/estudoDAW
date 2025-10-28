@@ -8,33 +8,19 @@ services:
       - POSTGRES_DB=poker_db
     ports:
       - 5433:5432
-    volumes:
-      # Monta o teu script local no diretório de inicialização do container
-      # (O caminho é relativo ao teu docker-compose.yml)
-      - ../repositoryJdbi/src/sql/create-schema.sql:/docker-entrypoint-initdb.d/1_create.sql
-    healthcheck:
-      # Comando que verifica se o Postgres está pronto
-      test: [ "CMD-SHELL", "pg_isready -U poker_user -d poker_db" ]
-      interval: 5s  # Tenta a cada 5 segundos
-      timeout: 5s   # Espera 5 segundos pela resposta
-      retries: 5    # Tenta 5 vezes antes de falhar
+
 
 
   poker-jvm-1:
-    build:
-        context: ../..
-        dockerfile: modules/host/tests/Dockerfile-jvm
-    image: poker-dice-jvm
     container_name: poker-jvm-1
     hostname: poker-jvm-1
+    image: poker-dice-jvm
     environment:
       SERVER_PORT: 8081
       DB_URL: "jdbc:postgresql://db-tests:5432/poker_db?user=poker_user&password=poker_pass"
     ports:
       - 8081:8081
-    depends_on:
-       db-tests:
-         condition: service_healthy
+
 
 
   poker-jvm-2:
@@ -46,9 +32,6 @@ services:
       DB_URL: "jdbc:postgresql://db-tests:5432/poker_db?user=poker_user&password=poker_pass"
     ports:
       - 8082:8082
-    depends_on:
-      db-tests:
-        condition: service_healthy
 
 
   poker-jvm-dynamic:
@@ -57,9 +40,6 @@ services:
     environment:
       SERVER_PORT: 8080
       DB_URL: "jdbc:postgresql://db-tests:5432/poker_db?user=poker_user&password=poker_pass"
-    depends_on:
-      db-tests:
-        condition: service_healthy
 
   nginx:
     container_name: poker-nginx
