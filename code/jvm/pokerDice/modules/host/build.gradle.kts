@@ -50,6 +50,9 @@ kotlin {
     jvmToolchain(21)
 }
 
+tasks.bootRun {
+    environment("DB_URL", "jdbc:postgresql://db-tests:5432/poker_db?user=poker_user&password=poker_pass")
+}
 /**
  * Docker related tasks
  */
@@ -72,7 +75,6 @@ tasks.register<Copy>("extractUberJar") {
  * Tags das imagens Docker
  */
 val dockerImageTagJvm = "poker-dice-jvm"
-val dockerImageTagNginx = "poker-dice-nginx"
 val dockerImageTagPostgresTest = "poker-dice-postgres-test"
 val dockerImageTagUbuntu = "poker-dice-ubuntu"
 
@@ -87,9 +89,6 @@ tasks.register<Exec>("buildImageJvm") {
 /**
  * Build das outras imagens Docker
  */
-tasks.register<Exec>("buildImageNginx") {
-    commandLine("docker", "build", "-t", dockerImageTagNginx, "-f", "tests/Dockerfile-nginx", ".")
-}
 
 tasks.register<Exec>("buildImagePostgresTest") {
     commandLine(
@@ -112,7 +111,6 @@ tasks.register<Exec>("buildImageUbuntu") {
  */
 tasks.register("buildImageAll") {
     dependsOn("buildImageJvm")
-    dependsOn("buildImageNginx")
     dependsOn("buildImagePostgresTest")
     dependsOn("buildImageUbuntu")
 }

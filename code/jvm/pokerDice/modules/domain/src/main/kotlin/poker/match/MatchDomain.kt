@@ -45,7 +45,9 @@ class MatchDomain {
             if (match.currentRound == 0) {
                 eligiblePlayers.minOfOrNull { it.id } ?: hostId
             } else {
-                val previousStartPlayerId = match.rounds.lastOrNull()?.players?.firstOrNull()?.id ?: eligiblePlayers.minOfOrNull { it.id } ?: hostId
+                val previousStartPlayerId =
+                    match.rounds.lastOrNull()?.players?.firstOrNull()?.id
+                        ?: eligiblePlayers.minOfOrNull { it.id } ?: hostId
                 val previousStartIndex = eligiblePlayers.indexOfFirst { it.id == previousStartPlayerId }
                 val nextStartIndex = (previousStartIndex + 1) % eligiblePlayers.size
                 eligiblePlayers[nextStartIndex].id
@@ -114,40 +116,42 @@ class MatchDomain {
         if (action.heldIndices.isEmpty()) {
             require(!activeTurns.containsKey(round.id!!)) { "O turno já começou. Só pode re-rolar." }
 
-            val newState = TurnState(
-                playerId = playerId,
-                currentDice = List(5) { rollDie() },
-                rollsLeft = 2
-            )
+            val newState =
+                TurnState(
+                    playerId = playerId,
+                    currentDice = List(5) { rollDie() },
+                    rollsLeft = 2,
+                )
             activeTurns[round.id] = newState
             return newState
         }
 
-        val currentTurnState = activeTurns[round.id]
-            ?: throw IllegalStateException("Não pode re-rolar sem ter feito a primeira rolagem.")
-
+        val currentTurnState =
+            activeTurns[round.id]
+                ?: throw IllegalStateException("Não pode re-rolar sem ter feito a primeira rolagem.")
 
         require(currentTurnState.rollsLeft > 0) { "Não há mais rolagens disponíveis." }
 
-
-        val newDice = currentTurnState.currentDice.mapIndexed { idx, face ->
-            if (action.heldIndices.contains(idx)) face else rollDie()
-        }
+        val newDice =
+            currentTurnState.currentDice.mapIndexed { idx, face ->
+                if (action.heldIndices.contains(idx)) face else rollDie()
+            }
         val newRollsLeft = currentTurnState.rollsLeft - 1
 
-
-        val updatedState = currentTurnState.copy(
-            currentDice = newDice,
-            rollsLeft = newRollsLeft
-        )
-
+        val updatedState =
+            currentTurnState.copy(
+                currentDice = newDice,
+                rollsLeft = newRollsLeft,
+            )
 
         activeTurns[round.id!!] = updatedState
         return updatedState
     }
 
-    fun endPlayerTurn(round: Round, playerId: Int): TurnResult {
-
+    fun endPlayerTurn(
+        round: Round,
+        playerId: Int,
+    ): TurnResult {
         val turnState = activeTurns[round.id!!]
 
         require(turnState != null) { "Nenhum turno em progresso para finalizar." }
@@ -155,12 +159,13 @@ class MatchDomain {
 
         val finalHand = Hand(turnState.currentDice)
         val score = finalHand.rank().strength
-        val turnResult = TurnResult(
-            turnId = null,
-            playerId = playerId,
-            finalHand = turnState.currentDice.joinToString(" ") { it.symbol },
-            score = score
-        )
+        val turnResult =
+            TurnResult(
+                turnId = null,
+                playerId = playerId,
+                finalHand = turnState.currentDice.joinToString(" ") { it.symbol },
+                score = score,
+            )
 
         round.turns.add(turnResult)
         // activeTurns.remove(round.id) // Já não é preciso, usámos 'remove'
@@ -186,7 +191,10 @@ class MatchDomain {
             return RoundResult(roundId = round.roundNumber, winnerId = null, pot = round.pot)
         }
 
-        val winnerTurn = turns.mapNotNull { turn -> stringToHand(turn.finalHand)?.let { hand -> Pair(turn, hand) } }.maxByOrNull { it.second }?.first
+        val winnerTurn =
+            turns.mapNotNull { turn -> stringToHand(turn.finalHand)?.let { hand -> Pair(turn, hand) } }.maxByOrNull {
+                it.second
+            }?.first
 
         val winnerId = winnerTurn?.playerId
 

@@ -1,5 +1,5 @@
 package poker.model
 
-data class LogoutOutputModel(
+data class LogoutDetailOutputModel(
     val token: String,
 )

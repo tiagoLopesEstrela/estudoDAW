@@ -18,7 +18,7 @@ import poker.UserError
 import poker.UsersServices
 import poker.invite.InviteDomainConfig
 import poker.model.InviteOutputModel
-import poker.model.LogoutOutputModel
+import poker.model.LogoutDetailOutputModel
 import poker.model.Problem
 import poker.model.UserLoginInfoOutputModel
 import poker.model.UserLoginInputModel
@@ -140,11 +140,11 @@ class UserController(
     @PostMapping(Routes.User.LOGOUT)
     fun logout(
         @RequestHeader("Authorization") authorizationHeader: String,
-    ): ResponseEntity<LogoutOutputModel> {
+    ): ResponseEntity<LogoutDetailOutputModel> {
         val token = authorizationHeader.removePrefix("Bearer ").trim()
         userService.revokeToken(token)
         return ResponseEntity.ok(
-            LogoutOutputModel(token = token),
+            LogoutDetailOutputModel(token = token),
         )
     }
 

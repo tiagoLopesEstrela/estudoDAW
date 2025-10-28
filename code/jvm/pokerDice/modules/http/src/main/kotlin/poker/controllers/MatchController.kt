@@ -123,7 +123,7 @@ class MatchController(
                                             )
                                         },
                                 )
-                            }, // matchStateDomain.rounds
+                            },
                     )
 
                 ResponseEntity.ok(matchStateOutput)
