@@ -28,19 +28,19 @@ import poker.utils.Either
 class MatchController(
     private val matchService: MatchServices,
 ) {
-    @GetMapping(Routes.MATCH.GET)
+    /*@GetMapping(Routes.MATCH.GET)
     fun getMatchById(
-        @PathVariable matchid: Int,
+        @PathVariable matchId: Int,
     ): ResponseEntity<MatchByIdModel> {
         val match =
-            matchService.getMatchById(matchid)
+            matchService.getMatchById(matchId)
                 ?: return ResponseEntity.notFound().build()
         return ResponseEntity.ok(
             MatchByIdModel(
-                matchid,
+                matchId,
             ),
         )
-    }
+    }*/
 
     // CREATE e START foram movidos para o LobbyController
 
@@ -147,7 +147,7 @@ class MatchController(
             is Either.Right ->
                 ResponseEntity
                     .status(200)
-                    .body(EndRoundModel(matchId = matchId, roundId = roundNumber))
+                    .body(EndRoundModel(matchId = matchId, roundNumber = roundNumber))
         }
     }
 }

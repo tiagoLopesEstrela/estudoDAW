@@ -201,10 +201,10 @@ class MatchServices(
             success(matchDomain.getMatchState(match))
         }
 
-    fun getMatchById(matchId: Int): Match? {
+    /*fun getMatchById(matchId: Int): Match? {
         if (matchId < 0) return null
         return transactionManager.run {
             it.matchRepository.getMatchById(matchId)
         }
-    }
+    }*/
 }

@@ -183,7 +183,7 @@ class LobbyController(
                 val match = createResult.value
                 ResponseEntity
                     .status(201)
-                    .body(MatchByIdModel(match.id))
+                    .body(MatchByIdModel(match.matchId))
             }
         }
     }

@@ -10,7 +10,7 @@ enum class MatchStatus {
 }
 
 data class Match(
-    val id: Int,
+    val matchId: Int,
     val lobbyId: Int,
     var players: List<User>,
     var currentRound: Int = 0,

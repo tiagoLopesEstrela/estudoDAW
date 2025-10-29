@@ -34,7 +34,7 @@ CREATE TABLE dbo.LOBBY_PLAYER (
 );
 
 CREATE TABLE dbo.MATCH (
-    id SERIAL PRIMARY KEY,
+    matchId SERIAL PRIMARY KEY,
     lobbyId INT REFERENCES dbo.LOBBY(id) ON DELETE CASCADE,
     currentRound INT DEFAULT 0,
     ante INT NOT NULL,
@@ -43,13 +43,13 @@ CREATE TABLE dbo.MATCH (
 );
 
 CREATE TABLE dbo.MATCH_PLAYER (
-    match_id INTEGER REFERENCES dbo.MATCH(id) ON DELETE CASCADE,
+    matchId INTEGER REFERENCES dbo.MATCH(matchId) ON DELETE CASCADE,
     user_id INTEGER REFERENCES dbo.USER(id) ON DELETE CASCADE,
-    PRIMARY KEY (match_id, user_id)
+    PRIMARY KEY (matchId, user_id)
 );
 
 CREATE TABLE dbo.ROUND (
-   match_id INTEGER REFERENCES dbo.MATCH(id) ON DELETE CASCADE,
+   matchId INTEGER REFERENCES dbo.MATCH(matchId) ON DELETE CASCADE,
    round_number INT NOT NULL,
    pot INT NOT NULL DEFAULT 0,
    winner_Id INT REFERENCES dbo.USER(id),
@@ -58,14 +58,14 @@ CREATE TABLE dbo.ROUND (
 
 CREATE TABLE dbo.TURN (
    id SERIAL PRIMARY KEY,
-   match_id INTEGER NOT NULL,
+   matchId INTEGER NOT NULL,
    round_number INT NOT NULL,
    user_id INTEGER REFERENCES dbo.USER(id),
    rolls_json TEXT,
    final_hand VARCHAR(20),
    hand_rank VARCHAR(50),
    rolls_count INT DEFAULT 0,
-   FOREIGN KEY (match_id, round_number) REFERENCES dbo.ROUND(match_id, round_number) ON DELETE CASCADE
+   FOREIGN KEY (matchId, round_number) REFERENCES dbo.ROUND(matchId, round_number) ON DELETE CASCADE
 );
 
 CREATE TABLE dbo.APP_INVITE(

@@ -64,7 +64,7 @@ class MatchDomain {
                 players = playersList,
                 turns = mutableListOf(),
                 winnerId = null,
-                currPlayerId = playersList.first().id
+                currPlayerId = sortedPlayersForRound.first().id
             )
 
         newRound.currPlayerId = sortedPlayersForRound.first().id

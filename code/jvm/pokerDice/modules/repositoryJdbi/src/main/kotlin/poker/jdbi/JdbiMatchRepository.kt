@@ -38,19 +38,19 @@ class JdbiMatchRepository(
         return getMatchById(matchId) ?: error("Failed to fetch match immediately after creation")
     }
 
-    override fun getMatchById(id: Int): Match? {
+    override fun getMatchById(matchId: Int): Match? {
         val match =
             handle
                 .createQuery(
                     """
-            SELECT id, lobbyId, currentRound, ante, totalRounds, status
+            SELECT matchId, lobbyId, currentRound, ante, totalRounds, status
             FROM dbo.MATCH
-            WHERE id = :id
+            WHERE matchId = :matchId
             """,
-                ).bind("id", id)
+                ).bind("matchId", matchId)
                 .map { rs, _, _ ->
                     Match(
-                        matchId = rs.getInt("id"),
+                        matchId = rs.getInt("matchId"),
                         lobbyId = rs.getInt("lobbyId"),
                         players = emptyList(),
                         currentRound = rs.getInt("currentRound"),
@@ -77,7 +77,7 @@ class JdbiMatchRepository(
         SELECT u.id, u.name, u.password_validation, u.balance
         FROM dbo.USER u
         INNER JOIN dbo.MATCH_PLAYER mp ON mp.user_id = u.id
-        WHERE mp.match_id = :matchId
+        WHERE mp.matchId = :matchId
         ORDER BY u.id
         """,
             ).bind("matchId", matchId)
@@ -88,7 +88,7 @@ class JdbiMatchRepository(
     override fun getMatchByLobbyId(lobbyId: Int): Match? {
         val matchId =
             handle
-                .createQuery("SELECT id FROM dbo.MATCH WHERE lobbyId = :lobbyId")
+                .createQuery("SELECT matchId FROM dbo.MATCH WHERE lobbyId = :lobbyId")
                 .bind("lobbyId", lobbyId)
                 .mapTo(Int::class.java)
                 .singleOrNull()
@@ -141,7 +141,7 @@ class JdbiMatchRepository(
         handle
             .createUpdate(
                 """
-            INSERT INTO dbo.MATCH_PLAYER (match_id, user_id)
+            INSERT INTO dbo.MATCH_PLAYER (matchId, user_id)
             VALUES (:matchId, :playerId)
             ON CONFLICT DO NOTHING
             """,
@@ -158,7 +158,7 @@ class JdbiMatchRepository(
             .createUpdate(
                 """
             DELETE FROM dbo.MATCH_PLAYER
-            WHERE match_id = :matchId AND user_id = :playerId
+            WHERE matchId = :matchId AND user_id = :playerId
             """,
             ).bind("matchId", matchId)
             .bind("playerId", playerId)
@@ -169,7 +169,7 @@ class JdbiMatchRepository(
         handle
             .createUpdate(
                 """
-            INSERT INTO dbo.ROUND (match_id, round_number, pot, winner_Id, curr_player_id)
+            INSERT INTO dbo.ROUND (matchId, round_number, pot, winner_Id, curr_player_id)
             VALUES (:matchId, :roundNumber, :pot, :winnerId, :currPlayerId)
             """,
             ).bind("matchId", round.matchId)
@@ -190,9 +190,9 @@ class JdbiMatchRepository(
             handle
                 .createQuery(
                     """
-            SELECT match_id, round_number, pot, winner_id, curr_player_id
+            SELECT matchId, round_number, pot, winner_id, curr_player_id
             FROM dbo.ROUND
-            WHERE match_id = :matchId AND round_number = :roundNumber
+            WHERE matchId = :matchId AND round_number = :roundNumber
             """,
                 ).bind("matchId", matchId)
                 .bind("roundNumber", roundNumber)
@@ -217,9 +217,9 @@ class JdbiMatchRepository(
             handle
                 .createQuery(
                     """
-        SELECT match_id, round_number, pot, winner_id, curr_player_id
+        SELECT matchId, round_number, pot, winner_id, curr_player_id
         FROM dbo.ROUND
-        WHERE match_id = :matchId
+        WHERE matchId = :matchId
         ORDER BY round_number
         """,
                 ).bind("matchId", matchId)
@@ -242,7 +242,7 @@ class JdbiMatchRepository(
                 """
             UPDATE dbo.ROUND
             SET winner_Id = :playerId
-            WHERE match_id = :matchId AND round_number = :roundNumber
+            WHERE matchId = :matchId AND round_number = :roundNumber
             """,
             ).bind("playerId", playerId)
             .bind("matchId", matchId)
@@ -259,7 +259,7 @@ class JdbiMatchRepository(
             pot = :pot,
             winner_id = :winnerId,
             curr_player_id = :currPlayerId
-        WHERE match_id = :matchId AND round_number = :roundNumber
+        WHERE matchId = :matchId AND round_number = :roundNumber
         """,
             ).bind("pot", round.pot)
             .bind("winnerId", round.winnerId)
@@ -280,7 +280,7 @@ class JdbiMatchRepository(
             SET
                 pot = :pot,
                 winner_Id = :winnerId
-            WHERE match_id = :matchId AND round_number = :roundNumber
+            WHERE matchId = :matchId AND round_number = :roundNumber
             """,
             ).bind("pot", result.pot)
             .bind("winnerId", result.winnerId)
@@ -297,7 +297,7 @@ class JdbiMatchRepository(
         return handle
             .createUpdate(
                 """
-            INSERT INTO dbo.TURN (match_id, round_number, user_id, final_hand, hand_rank)
+            INSERT INTO dbo.TURN (matchId, round_number, user_id, final_hand, hand_rank)
             VALUES (:matchId, :roundNumber, :playerId, :finalHand, :handRank)
             """,
             ).bind("matchId", matchId)
@@ -317,9 +317,9 @@ class JdbiMatchRepository(
         return handle
             .createQuery(
                 """
-            SELECT id, match_id, user_id, final_hand, hand_rank
+            SELECT id, matchId, user_id, final_hand, hand_rank
             FROM dbo.TURN
-            WHERE match_id = :matchId AND round_number = :roundNumber
+            WHERE matchId = :matchId AND round_number = :roundNumber
             ORDER BY id
             """,
             ).bind("matchId", matchId)
@@ -368,7 +368,7 @@ class JdbiMatchRepository(
             ctx: StatementContext,
         ): Round =
             Round(
-                matchId = rs.getInt("match_id"),
+                matchId = rs.getInt("matchId"),
                 roundNumber = rs.getInt("round_number"),
                 pot = rs.getInt("pot"),
                 players = emptyList(),
