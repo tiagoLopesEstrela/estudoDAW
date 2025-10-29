@@ -134,9 +134,9 @@ class MatchController(
     @PostMapping(Routes.MATCH.END)
     fun endRound(
         @PathVariable matchId: Int,
-        @PathVariable roundId: Int,
+        @PathVariable roundNumber: Int,
     ): ResponseEntity<*> {
-        val result = matchService.endRound(matchId, roundId)
+        val result = matchService.endRound(matchId, roundNumber)
         return when (result) {
             is Either.Left ->
                 when (result.value) {
@@ -147,7 +147,7 @@ class MatchController(
             is Either.Right ->
                 ResponseEntity
                     .status(200)
-                    .body(EndRoundModel(matchId = matchId, roundId = roundId))
+                    .body(EndRoundModel(matchId = matchId, roundId = roundNumber))
         }
     }
 }

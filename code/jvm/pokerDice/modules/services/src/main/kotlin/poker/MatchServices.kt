@@ -71,10 +71,10 @@ class MatchServices(
                 )
 
             lobby.players.forEach { player ->
-                tx.matchRepository.addPlayerToMatch(match.id, player.id)
+                tx.matchRepository.addPlayerToMatch(match.matchId, player.id)
             }
 
-            val matchWithPlayers = tx.matchRepository.getMatchById(match.id)!!
+            val matchWithPlayers = tx.matchRepository.getMatchById(match.matchId) ?: match
 
             val firstRound = startRoundInternal(tx, matchWithPlayers)
 
@@ -90,8 +90,8 @@ class MatchServices(
         match: Match,
     ): MatchResult<Round> {
         val round = matchDomain.startNewRound(match)
-        val savedRoundId = tx.matchRepository.createRound(round)
-        val savedRound = round.copy(id = savedRoundId)
+        val savedRoundNumber = tx.matchRepository.createRound(round)
+        val savedRound = round.copy( roundNumber = savedRoundNumber.roundNumber)
         match.rounds.removeLastOrNull()
         match.rounds.add(savedRound)
         tx.matchRepository.updateMatch(match)
@@ -138,14 +138,10 @@ class MatchServices(
                 match.rounds.lastOrNull()
                     ?: return@run Either.Left(MatchError.RoundNotFound)
 
-            val lobbyHost =
-                tx.lobbyRepository.getLobbyById(match.lobbyId)?.host
-                    ?: return@run Either.Left(MatchError.LobbyHostNotFound)
-
             val turnResult = matchDomain.endPlayerTurn(round, playerId)
 
             // CORREÇÃO: Usa 'round.id!!' para forçar a não anulação, resolvendo o erro de compilação
-            val turnId = tx.matchRepository.createTurn(round.id!!, turnResult)
+            val turnId = tx.matchRepository.createTurn(match.matchId, round.roundNumber, turnResult)
             val finalTurnResult = turnResult.copy(turnId = turnId)
 
             tx.matchRepository.saveRound(round)
@@ -154,7 +150,7 @@ class MatchServices(
                 val roundResult = matchDomain.endRound(match, round)
 
                 // 6. Repositório: Salva o resultado da ronda (vencedor, pote)
-                tx.matchRepository.saveRoundResult(roundResult)
+                tx.matchRepository.saveRoundResult(matchId, roundResult)
 
                 // 7. Repositório: Salva as alterações da partida (balances dos jogadores, status da partida)
                 tx.matchRepository.updateMatch(match)
@@ -172,18 +168,18 @@ class MatchServices(
 
     fun endRound(
         matchId: Int,
-        roundId: Int,
+        roundNumber: Int,
     ): MatchResult<RoundResult> =
         transactionManager.run { tx ->
             val match =
                 tx.matchRepository.getMatchById(matchId)
                     ?: return@run Either.Left(MatchError.MatchNotFound)
             val round =
-                tx.matchRepository.getRoundById(roundId)
+                tx.matchRepository.getRoundByNumberAndMatch(matchId, roundNumber)
                     ?: return@run Either.Left(MatchError.RoundNotFound)
 
             val result = matchDomain.endRound(match, round)
-            tx.matchRepository.saveRoundResult(result)
+            tx.matchRepository.saveRoundResult(matchId, result)
 
             val originalPlayers = tx.matchRepository.getMatchById(matchId)?.players ?: emptyList()
             val playersToRemove = originalPlayers.filter { it.balance < match.ante }

@@ -5,7 +5,6 @@ import poker.turn.TurnState
 import poker.user.User
 
 data class Round(
-    val id: Int? = null,
     val matchId: Int,
     val roundNumber: Int,
     val pot: Int,
@@ -13,5 +12,5 @@ data class Round(
     val turns: MutableList<TurnResult>,
     var winnerId: Int?,
     var currentTurnState: TurnState? = null,
-    var currPlayerId: Int? = null,
+    var currPlayerId: Int,
 )
