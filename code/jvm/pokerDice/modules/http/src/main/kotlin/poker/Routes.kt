@@ -1,39 +1,36 @@
 package poker
 
-import java.net.URI
-
 object Routes {
-    const val BASE = "/api"
-    const val HOME = BASE
-
-    fun home(): URI = URI(HOME)
+    private const val API_BASE = "/api"
 
     object User {
-        const val REGISTER = "$BASE/register"
-        const val LOGIN = "$BASE/login"
-        const val LOGOUT = "$BASE/logout"
-        const val PROFILE = "$BASE/user"
-        const val PROFILE_BY_NAME = "$BASE/user/name/{name}"
-        const val TOKEN_REFRESH = "$BASE/token/refresh"
-        const val INVITE = "$BASE/user/invite"
+        private const val USER_BASE = "$API_BASE/user"
+        const val PROFILE = "$USER_BASE/me"
+        const val REGISTER = "$API_BASE/register"
+        const val LOGIN = "$API_BASE/login"
+        const val LOGOUT = "$USER_BASE/logout"
+        const val GET_USER_BY_ID = "$USER_BASE/{userId}"
+        const val GET_USER_BY_NAME = "$API_BASE/users/{name}"
+        const val INVITE = "$USER_BASE/invite"
+        const val TOKEN_REFRESH = "$API_BASE/token/refresh"
     }
 
     object LOBBY {
-        const val CREATEORGETALL = "$BASE/lobbies"
-        const val GET = "$BASE/lobbies/{lobbyId}"
-        const val JOIN = "$BASE/lobbies/{lobbyId}/join"
-        const val LEAVE = "$BASE/lobbies/{lobbyId}/leave"
-        const val DELETE = "$BASE/lobbies/{lobbyId}"
-        const val START_MATCH = "$BASE/lobbies/{lobbyId}/start"
+        private const val LOBBY_BASE = "$API_BASE/lobbies"
+        const val GET_ALL = LOBBY_BASE
+        const val CREATE = LOBBY_BASE
+        const val GET_BY_ID = "$LOBBY_BASE/{lobbyId}"
+        const val JOIN = "$LOBBY_BASE/{lobbyId}/join"
+        const val LEAVE = "$LOBBY_BASE/{lobbyId}/leave"
+        const val START = "$LOBBY_BASE/{lobbyId}/start"
     }
 
     object MATCH {
-        //const val GET = "$BASE/matches/{matchId}"
-        const val CREATE = "$BASE/matches/create/{lobbyId}"
-        const val START = "$BASE/matches/{matchId}/start"
-        const val PLAY = "$BASE/matches/{matchId}/play"
-        const val END_TURN = "$BASE/matches/{matchId}/end_turn"
-        const val RESULT = "$BASE/matches/{matchId}/result"
-        const val END = "$BASE/matches/{matchId}/rounds/{roundNumber}/end"
+        private const val MATCH_BASE = "$API_BASE/matches/{matchId}"
+        const val START_ROUND = "$MATCH_BASE/rounds"
+        const val PLAY = "$MATCH_BASE/rounds/{roundNumber}/play"
+        const val END_TURN = "$MATCH_BASE/rounds/{roundNumber}/end-turn"
+        const val END = "$MATCH_BASE/rounds/{roundNumber}/end"
+        const val RESULT = "$MATCH_BASE/state"
     }
 }

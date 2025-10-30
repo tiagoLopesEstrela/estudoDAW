@@ -46,7 +46,7 @@ class UserController(
                 val user = res.value
                 ResponseEntity
                     .status(201)
-                    .header("Location", "${Routes.User.PROFILE_BY_NAME}/${user.name}")
+                    .header("Location", "${Routes.User.GET_USER_BY_NAME}/${user.name}")
                     .body(UserRegisterOutputModel(id = user.id, name = user.name))
             }
             is Either.Left -> {
@@ -91,7 +91,7 @@ class UserController(
         }
     }
 
-    @GetMapping(Routes.User.PROFILE_BY_NAME)
+    @GetMapping(Routes.User.GET_USER_BY_NAME)
     fun getUserByName(
         @PathVariable name: String,
     ): ResponseEntity<UserProfileOutputModel> {

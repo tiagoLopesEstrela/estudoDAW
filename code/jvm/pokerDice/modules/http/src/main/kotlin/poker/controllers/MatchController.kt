@@ -9,10 +9,8 @@ import org.springframework.web.bind.annotation.RestController
 import poker.MatchError
 import poker.MatchServices
 import poker.Routes
-import poker.match.DiceAction
 import poker.model.EndRoundModel
 import poker.model.EndTurnOutputModel
-import poker.model.MatchByIdModel
 import poker.model.MatchStateOutputModel
 import poker.model.PlayTurnResultModel
 import poker.model.PlayerActionModel
@@ -28,33 +26,23 @@ import poker.utils.Either
 class MatchController(
     private val matchService: MatchServices,
 ) {
-    /*@GetMapping(Routes.MATCH.GET)
-    fun getMatchById(
-        @PathVariable matchId: Int,
-    ): ResponseEntity<MatchByIdModel> {
-        val match =
-            matchService.getMatchById(matchId)
-                ?: return ResponseEntity.notFound().build()
-        return ResponseEntity.ok(
-            MatchByIdModel(
-                matchId,
-            ),
-        )
-    }*/
-
-    // CREATE e START foram movidos para o LobbyController
 
     @PostMapping(Routes.MATCH.PLAY)
     fun playTurn(
         @PathVariable matchId: Int,
+        @PathVariable roundNumber: Int,
         user: AuthenticatedUser,
-        @RequestBody actionModel: PlayerActionModel,
+        @RequestBody(required = false) actionModel: PlayerActionModel?,
     ): ResponseEntity<*> {
-        val playerId = user.user.id
-        val action = DiceAction(heldIndices = actionModel.heldIndices)
+        val heldIndices = actionModel?.heldIndices
 
-        return when (val result = matchService.playTurn(matchId, playerId, action)) {
-            is Either.Left -> ResponseEntity.badRequest().body(result.value.toString())
+        return when (val result = matchService.playTurn(user, matchId, roundNumber, heldIndices)) {
+            is Either.Left -> when(result.value) {
+                MatchError.NotYourTurn -> Problem.response(403, Problem.notYourTurn)
+                MatchError.MatchNotFound -> Problem.response(404, Problem.matchNotFound)
+                MatchError.RoundNotFound -> Problem.response(404, Problem.roundNotFound)
+                else -> Problem.response(400, Problem.invalidRequestContent)
+            }
             is Either.Right -> {
                 val turnState = result.value
                 val responseModel =
@@ -71,9 +59,10 @@ class MatchController(
     @PostMapping(Routes.MATCH.END_TURN)
     fun endTurn(
         @PathVariable matchId: Int,
+        @PathVariable roundNumber: Int,
         user: AuthenticatedUser,
     ): ResponseEntity<*> {
-        val res = matchService.endPlayerTurn(matchId, user.user.id)
+        val res = matchService.endTurn(user, matchId, roundNumber)
         return when (res) {
             is Either.Right -> ResponseEntity.ok(EndTurnOutputModel(matchId = matchId, finalHand = res.value.finalHand))
             is Either.Left ->
@@ -135,8 +124,9 @@ class MatchController(
     fun endRound(
         @PathVariable matchId: Int,
         @PathVariable roundNumber: Int,
+        user: AuthenticatedUser,
     ): ResponseEntity<*> {
-        val result = matchService.endRound(matchId, roundNumber)
+        val result = matchService.endRound(user, matchId, roundNumber)
         return when (result) {
             is Either.Left ->
                 when (result.value) {
@@ -148,6 +138,32 @@ class MatchController(
                 ResponseEntity
                     .status(200)
                     .body(EndRoundModel(matchId = matchId, roundNumber = roundNumber))
+        }
+    }
+
+    @PostMapping(Routes.MATCH.START_ROUND)
+    fun startNewRound(
+        @PathVariable matchId: Int,
+        user: AuthenticatedUser
+    ): ResponseEntity<*> {
+        return when (val result = matchService.startNewRound(user, matchId)) {
+            is Either.Left -> when (result.value) {
+                MatchError.MatchNotFound -> Problem.response(404, Problem.matchNotFound)
+                MatchError.NotLobbyHost -> Problem.response(403, Problem.notLobbyHost)
+                else -> Problem.response(400, Problem.invalidRequestContent)
+            }
+            is Either.Right -> {
+                val round = result.value
+                ResponseEntity.ok(
+                    RoundOutputModel(
+                        roundNumber = round.roundNumber,
+                        pot = round.pot,
+                        winnerId = round.winnerId,
+                        currentPlayerId = round.currPlayerId,
+                        turns = emptyList()
+                    )
+                )
+            }
         }
     }
 }

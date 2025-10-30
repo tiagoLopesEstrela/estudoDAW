@@ -30,4 +30,6 @@ interface LobbyRepository {
     fun deleteLobby(lobbyId: Int)
 
     fun getLobbyByName(name: String): Lobby?
+
+    fun updateLobbyState(lobbyId: Int, state: String)
 }

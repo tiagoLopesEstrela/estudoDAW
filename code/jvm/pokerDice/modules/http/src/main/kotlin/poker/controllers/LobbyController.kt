@@ -13,6 +13,7 @@ import poker.MatchError
 import poker.MatchServices
 import poker.Routes
 import poker.lobby.Lobby
+import poker.lobby.LobbyStatus
 import poker.model.CreateLobbyInputModel
 import poker.model.LobbyDetailOutputModel
 import poker.model.LobbyListOutputModel
@@ -29,7 +30,7 @@ class LobbyController(
     private val lobbyService: LobbyServices,
     private val matchService: MatchServices,
 ) {
-    @PostMapping(Routes.LOBBY.CREATEORGETALL)
+    @PostMapping(Routes.LOBBY.CREATE)
     fun createLobby(
         @RequestBody input: CreateLobbyInputModel,
         user: AuthenticatedUser,
@@ -63,7 +64,7 @@ class LobbyController(
         }
     }
 
-    @GetMapping(Routes.LOBBY.CREATEORGETALL)
+    @GetMapping(Routes.LOBBY.GET_ALL)
     fun listLobbies(): ResponseEntity<*> {
         val res = lobbyService.listAvailableLobbies()
         return when (res) {
@@ -82,7 +83,7 @@ class LobbyController(
         }
     }
 
-    @GetMapping(Routes.LOBBY.GET)
+    @GetMapping(Routes.LOBBY.GET_BY_ID)
     fun getLobby(
         @PathVariable lobbyId: Int,
     ): ResponseEntity<*> {
@@ -90,7 +91,7 @@ class LobbyController(
         return when (res) {
             is Either.Right -> {
                 val lobby = res.value
-                if (lobby.description == "CLOSED") {
+                if (lobby.status == LobbyStatus.CLOSED) {
                     Problem.response(404, Problem.nolobbysFound)
                 } else {
                     ResponseEntity.ok(lobby.toDetailOutputModel())
@@ -139,10 +140,9 @@ class LobbyController(
         }
     }
 
-    @DeleteMapping(Routes.LOBBY.DELETE)
+    @DeleteMapping(Routes.LOBBY.GET_BY_ID)
     fun deleteLobby(
         @PathVariable lobbyId: Int,
-        user: AuthenticatedUser,
     ): ResponseEntity<*> {
         val res = lobbyService.deleteLobby(lobbyId)
         return when (res) {
@@ -150,19 +150,18 @@ class LobbyController(
             is Either.Left ->
                 when (res.value) {
                     LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
+                    LobbyError.NotLobbyHost -> Problem.response(403, Problem.notLobbyHost)
                     else -> Problem.response(400, Problem.invalidRequestContent)
                 }
         }
     }
 
-    @PostMapping(Routes.LOBBY.START_MATCH)
+    @PostMapping(Routes.LOBBY.START)
     fun startMatch(
         @PathVariable lobbyId: Int,
         user: AuthenticatedUser,
     ): ResponseEntity<*> {
-        val hostId = user.user.id
-
-        return when (val createResult = matchService.createMatch(lobbyId, hostId)) {
+        return when (val createResult = matchService.startMatch(user, lobbyId)) {
             is Either.Left -> {
                 when (createResult.value) {
                     is MatchError.NotLobbyHost ->
@@ -172,9 +171,7 @@ class LobbyController(
                     is MatchError.MatchAlreadyStarted ->
                         Problem.response(409, Problem.matchAlreadyStarted)
                     is MatchError.MatchNotFound ->
-                        ResponseEntity.notFound().build()
-                    is MatchError.LobbyHostNotFound ->
-                        ResponseEntity.notFound().build()
+                        Problem.response(404, Problem.matchNotFound)
                     else ->
                         Problem.response(400, Problem.invalidRequestContent)
                 }
@@ -198,7 +195,7 @@ private fun Lobby.toDetailOutputModel() =
         rounds = this.rounds,
         ante = this.ante,
         expectedPlayers = this.expectedPlayers.count,
-        state = this.description,
+        state = this.status.name,
         players = this.players.map { it.toPlayerOutputModel() },
     )
 
@@ -209,7 +206,7 @@ private fun Lobby.toSummaryOutputModel() =
         hostUsername = this.host.name,
         currentPlayerCount = this.players.size,
         expectedPlayers = this.expectedPlayers.count,
-        state = this.description,
+        state = this.status.name,
     )
 
 private fun User.toPlayerOutputModel() =

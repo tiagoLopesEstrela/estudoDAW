@@ -94,8 +94,8 @@ class JdbiLobbyRepository(
             handle
                 .createQuery(
                     "SELECT u.id, u.name, u.password_validation, u.balance " +
-                        "FROM dbo.LOBBY_PLAYER lp JOIN dbo.USER u ON u.id = lp.userId " +
-                        "WHERE lp.lobbyId = :lobbyId",
+                            "FROM dbo.LOBBY_PLAYER lp JOIN dbo.USER u ON u.id = lp.userId " +
+                            "WHERE lp.lobbyId = :lobbyId",
                 ).bind("lobbyId", id)
                 .map { rs, _, _ ->
                     User(
@@ -136,7 +136,7 @@ class JdbiLobbyRepository(
             .bind("userId", userId)
             .execute()
 
-        handle.inTransaction<Unit, Exception> { h -> updateLobbyStatus(h, lobbyId) }
+        handle.inTransaction<Unit, Exception> { h -> updateLobbyFullState(h, lobbyId) }
     }
 
     override fun removePlayerFromLobby(
@@ -150,7 +150,7 @@ class JdbiLobbyRepository(
                 .bind("userId", userId)
                 .execute()
 
-            updateLobbyStatus(h, lobbyId)
+            updateLobbyFullState(h, lobbyId)
         }
     }
 
@@ -164,7 +164,7 @@ class JdbiLobbyRepository(
         return id?.let { getLobbyById(it) }
     }
 
-    private fun updateLobbyStatus(
+    private fun updateLobbyFullState(
         h: Handle,
         lobbyId: Int,
     ) {
@@ -177,30 +177,38 @@ class JdbiLobbyRepository(
 
         val lobbyRow =
             h
-                .createQuery("SELECT expectedPlayers FROM dbo.LOBBY WHERE id = :lobbyId")
+                .createQuery("SELECT expectedPlayers, state FROM dbo.LOBBY WHERE id = :lobbyId")
                 .bind("lobbyId", lobbyId)
-                .mapTo(Int::class.java)
+                .map { rs, _ -> Pair(rs.getInt("expectedPlayers"), rs.getString("state")) }
                 .singleOrNull() ?: return
+
+        val expectedPlayers = lobbyRow.first
+        val currentState = lobbyRow.second
+
+        if (currentState == "CLOSED") return
 
         val newState =
             when {
                 playerCount == 0 -> "CLOSED"
-                playerCount >= lobbyRow -> "FULL"
+                playerCount >= expectedPlayers -> "FULL"
                 else -> "OPEN"
             }
 
-        h
-            .createUpdate("UPDATE dbo.LOBBY SET state = :state WHERE id = :lobbyId")
-            .bind("state", newState)
-            .bind("lobbyId", lobbyId)
-            .execute()
+        if (newState != currentState) {
+            updateLobbyState(lobbyId, newState)
+        }
 
         if (playerCount == 0) {
-            h
-                .createUpdate("DELETE FROM dbo.LOBBY WHERE id = :lobbyId")
-                .bind("lobbyId", lobbyId)
-                .execute()
+            deleteLobby(lobbyId)
         }
+    }
+
+    override fun updateLobbyState(lobbyId: Int, state: String) {
+        handle
+            .createUpdate("UPDATE dbo.LOBBY SET state = :state WHERE id = :lobbyId")
+            .bind("state", state)
+            .bind("lobbyId", lobbyId)
+            .execute()
     }
 
     override fun deleteLobby(lobbyId: Int) {
