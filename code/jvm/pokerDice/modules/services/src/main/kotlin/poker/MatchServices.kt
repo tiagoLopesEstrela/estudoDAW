@@ -23,13 +23,12 @@ sealed class MatchError {
     object MatchAlreadyStarted : MatchError()
     object RoundNotFound : MatchError()
     object NotYourTurn : MatchError()
-    object LobbyHostNotFound : MatchError()
+    object LobbyNotFound : MatchError()
 }
 
 @Component
 class MatchServices(
     private val transactionManager: TransactionManager,
-    private val lobbyDomain: LobbyDomain,
     private val matchDomain: MatchDomain,
 ) {
 
@@ -44,7 +43,7 @@ class MatchServices(
             val matchRepo = it.matchRepository
 
             val lobby = lobbyRepo.getLobbyById(lobbyId)
-                ?: return@run Either.Left(MatchError.MatchNotFound)
+                ?: return@run Either.Left(MatchError.LobbyNotFound)
 
             if (lobby.host.id != user.user.id) {
                 return@run Either.Left(MatchError.NotLobbyHost)

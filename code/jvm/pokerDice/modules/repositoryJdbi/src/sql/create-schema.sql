@@ -53,7 +53,7 @@ CREATE TABLE dbo.ROUND (
    round_number INT NOT NULL,
    pot INT NOT NULL DEFAULT 0,
    winner_Id INT REFERENCES dbo.USER(id),
-   curr_player_id INT REFERENCES dbo.USER(id),
+   curr_player_id INT REFERENCES dbo.USER(id) NULL,
    PRIMARY KEY (matchId, round_number)
 );
 

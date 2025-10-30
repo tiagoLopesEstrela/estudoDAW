@@ -135,7 +135,7 @@ class MatchDomain {
         if (nextPlayerIndex < round.players.size) {
             round.currPlayerId = round.players[nextPlayerIndex].id
         } else {
-            round.currPlayerId = -1
+            round.currPlayerId = null
         }
 
         return turnResult
