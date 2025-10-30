@@ -93,9 +93,7 @@ class MatchDomain {
     ): TurnState {
         require(isPlayerTurn(round, playerId)) { "Não é a vez do jogador" }
 
-        val turnState = currentTurnState
-
-        if (turnState == null) {
+        if (currentTurnState == null) {
             require(action.heldIndices.isEmpty()) {"Na primeira rolagem não há dados para manter"}
             return TurnState(
                 playerId = playerId,
@@ -104,21 +102,14 @@ class MatchDomain {
             )
         }
 
-        require(turnState.rollsLeft>0) {"Não tens mais rolagens"}
+        require(currentTurnState.rollsLeft>0) {"Não tens mais rolagens"}
 
-        if (action.heldIndices.isEmpty()) {
-            return turnState.copy(
-                currentDice = List(5) { rollDie() },
-                rollsLeft = turnState.rollsLeft-1,
-            )
-        }
-
-        val newDice = turnState.currentDice.mapIndexed { idx, face ->
+        val newDice = currentTurnState.currentDice.mapIndexed { idx, face ->
             if (action.heldIndices.contains(idx)) face else rollDie()
         }
-        val newRollsLeft = turnState.rollsLeft - 1
+        val newRollsLeft = currentTurnState.rollsLeft - 1
 
-        return turnState.copy(
+        return currentTurnState.copy(
             currentDice = newDice,
             rollsLeft = newRollsLeft
         )
