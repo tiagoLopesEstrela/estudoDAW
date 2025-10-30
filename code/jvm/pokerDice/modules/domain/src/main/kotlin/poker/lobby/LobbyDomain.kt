@@ -54,14 +54,14 @@ class LobbyDomain {
 
     fun startMatch(lobby: Lobby): Match {
         return Match(
-            matchId = 0, // ID será gerado pelo repositório
+            matchId = 0,
             lobbyId = lobby.id.id,
             players = lobby.players,
             currentRound = 0,
             ante = lobby.ante,
             totalRounds = lobby.rounds,
             status = MatchStatus.NOT_STARTED,
-            rounds = mutableListOf()
+            rounds = mutableListOf(),
         )
     }
 }

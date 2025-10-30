@@ -19,7 +19,7 @@ Content-Type: application/json
 
 ### Primeiro utilizador cria um convite
 POST http://localhost:8080/api/user/invite
-Authorization: Bearer p61xuHIR_SSnTKlj6XzBDA1Z9SEw7dsbRbP0xyDpmpM=
+Authorization: Bearer V4_qR_MmwBA54naJFPG2-HhHxjL4qp3n7k4AshzdgYw=
 
 ### Registar segundo utilizador
 POST http://localhost:8080/api/register
@@ -28,7 +28,7 @@ Content-Type: application/json
 {
   "name": "lukaaTeste12345",
   "password": "LukaaaPassword12345!",
-  "inviteCode": "bvTi_6frk6FqsDUm8kLg-g"
+  "inviteCode": "G81TmN9hcX_ts3sGrPj3tg"
 }
 
 ### Login do segundo utilizador
@@ -42,7 +42,7 @@ Content-Type: application/json
 
 ### 6. Primeiro utilizador cria um Lobby
 POST http://localhost:8080/api/lobbies
-Authorization: Bearer p61xuHIR_SSnTKlj6XzBDA1Z9SEw7dsbRbP0xyDpmpM=
+Authorization: Bearer V4_qR_MmwBA54naJFPG2-HhHxjL4qp3n7k4AshzdgYw=
 Content-Type: application/json
 
 {
@@ -56,19 +56,19 @@ Content-Type: application/json
 
 ### Segundo utilizador entra no Lobby
 POST http://localhost:8080/api/lobbies/1/join
-Authorization: Bearer HfiW8H_kaiamav7WO8aNyVTW0m66loZfyVCiqJp73A4=
+Authorization: Bearer St33jtHSeL7G6MCA_Q791_ZIod8UW5aUzVcA_lFhe58=
 
 ### Host inicia a Partida
 POST http://localhost:8080/api/lobbies/1/start
-Authorization: Bearer p61xuHIR_SSnTKlj6XzBDA1Z9SEw7dsbRbP0xyDpmpM=
+Authorization: Bearer V4_qR_MmwBA54naJFPG2-HhHxjL4qp3n7k4AshzdgYw=
 
 ### Host inicia a Ronda 1
 POST http://localhost:8080/api/matches/1/rounds
-Authorization: Bearer p61xuHIR_SSnTKlj6XzBDA1Z9SEw7dsbRbP0xyDpmpM=
+Authorization: Bearer V4_qR_MmwBA54naJFPG2-HhHxjL4qp3n7k4AshzdgYw=
 
 ### Host joga o seu turno
 POST http://localhost:8080/api/matches/1/rounds/1/play
-Authorization: Bearer p61xuHIR_SSnTKlj6XzBDA1Z9SEw7dsbRbP0xyDpmpM=
+Authorization: Bearer V4_qR_MmwBA54naJFPG2-HhHxjL4qp3n7k4AshzdgYw=
 Content-Type: application/json
 
 {

@@ -31,5 +31,8 @@ interface LobbyRepository {
 
     fun getLobbyByName(name: String): Lobby?
 
-    fun updateLobbyState(lobbyId: Int, state: String)
+    fun updateLobbyState(
+        lobbyId: Int,
+        state: String,
+    )
 }

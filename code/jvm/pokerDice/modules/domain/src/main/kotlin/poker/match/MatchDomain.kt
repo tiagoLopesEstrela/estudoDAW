@@ -51,15 +51,16 @@ class MatchDomain {
         val pot = sortedPlayersForRound.size * match.ante
         sortedPlayersForRound.forEach { it.balance -= match.ante }
 
-        val newRound = Round(
-            matchId = match.matchId,
-            roundNumber = match.currentRound + 1,
-            pot = pot,
-            players = sortedPlayersForRound,
-            turns = mutableListOf(),
-            winnerId = null,
-            currPlayerId = sortedPlayersForRound.first().id
-        )
+        val newRound =
+            Round(
+                matchId = match.matchId,
+                roundNumber = match.currentRound + 1,
+                pot = pot,
+                players = sortedPlayersForRound,
+                turns = mutableListOf(),
+                winnerId = null,
+                currPlayerId = sortedPlayersForRound.first().id,
+            )
 
         match.rounds.add(newRound)
         match.currentRound += 1
@@ -67,7 +68,10 @@ class MatchDomain {
         return newRound
     }
 
-    fun isPlayerTurn(round: Round, playerId: Int): Boolean {
+    fun isPlayerTurn(
+        round: Round,
+        playerId: Int,
+    ): Boolean {
         println("DEBUG TURN: Next ID expected: ${round.currPlayerId}, Recebido: $playerId")
         return round.currPlayerId == playerId
     }
@@ -85,23 +89,29 @@ class MatchDomain {
         round: Round,
         playerId: Int,
         action: DiceAction,
-        currentTurnState: TurnState?
+        currentTurnState: TurnState?,
     ): TurnState {
         require(isPlayerTurn(round, playerId)) { "Não é a vez do jogador" }
 
-        if (action.heldIndices.isEmpty()) {
-            require(currentTurnState == null) { "O turno já começou. Só pode re-rolar." }
+        val turnState = currentTurnState
+
+        if (turnState == null) {
+            require(action.heldIndices.isEmpty()) {"Na primeira rolagem não há dados para manter"}
             return TurnState(
                 playerId = playerId,
                 currentDice = List(5) { rollDie() },
-                rollsLeft = 2
+                rollsLeft = 2,
             )
         }
 
-        val turnState = currentTurnState
-            ?: throw IllegalStateException("Não pode re-rolar sem ter feito a primeira rolagem.")
+        require(turnState.rollsLeft>0) {"Não tens mais rolagens"}
 
-        require(turnState.rollsLeft > 0) { "Não há mais rolagens disponíveis." }
+        if (action.heldIndices.isEmpty()) {
+            return turnState.copy(
+                currentDice = List(5) { rollDie() },
+                rollsLeft = turnState.rollsLeft-1,
+            )
+        }
 
         val newDice = turnState.currentDice.mapIndexed { idx, face ->
             if (action.heldIndices.contains(idx)) face else rollDie()
@@ -112,20 +122,52 @@ class MatchDomain {
             currentDice = newDice,
             rollsLeft = newRollsLeft
         )
+
+        /*if (action.heldIndices.isEmpty()) {
+            require(currentTurnState == null) { "O turno já começou. Só pode re-rolar." }
+            return TurnState(
+                playerId = playerId,
+                currentDice = List(5) { rollDie() },
+                rollsLeft = 2,
+            )
+        }
+
+        val turnState =
+            currentTurnState
+                ?: throw IllegalStateException("Não pode re-rolar sem ter feito a primeira rolagem.")
+
+        require(turnState.rollsLeft > 0) { "Não há mais rolagens disponíveis." }
+
+        val newDice =
+            turnState.currentDice.mapIndexed { idx, face ->
+                if (action.heldIndices.contains(idx)) face else rollDie()
+            }
+        val newRollsLeft = turnState.rollsLeft - 1
+
+        return turnState.copy(
+            currentDice = newDice,
+            rollsLeft = newRollsLeft,
+        )
+        */
     }
 
-    fun endPlayerTurn(round: Round, playerId: Int, turnState: TurnState?): TurnResult {
+    fun endPlayerTurn(
+        round: Round,
+        playerId: Int,
+        turnState: TurnState?,
+    ): TurnResult {
         require(turnState != null) { "Nenhum turno em progresso para finalizar." }
         require(turnState.playerId == playerId) { "Não pode finalizar o turno de outro jogador." }
 
         val finalHand = Hand(turnState.currentDice)
         val score = finalHand.rank().strength
-        val turnResult = TurnResult(
-            turnId = null,
-            playerId = playerId,
-            finalHand = turnState.currentDice.joinToString(" ") { it.symbol },
-            score = score
-        )
+        val turnResult =
+            TurnResult(
+                turnId = null,
+                playerId = playerId,
+                finalHand = turnState.currentDice.joinToString(" ") { it.symbol },
+                score = score,
+            )
 
         round.turns.add(turnResult)
 
@@ -141,14 +183,18 @@ class MatchDomain {
         return turnResult
     }
 
-    fun endRound(match: Match, round: Round): RoundResult {
+    fun endRound(
+        match: Match,
+        round: Round,
+    ): RoundResult {
         val turns = round.turns
         if (turns.isEmpty()) {
             return RoundResult(roundNumber = round.roundNumber, winnerId = null, pot = round.pot)
         }
 
-        val winnerTurn = turns.mapNotNull { turn -> stringToHand(turn.finalHand)?.let { hand -> Pair(turn, hand) } }
-            .maxByOrNull { it.second.rank().strength }?.first
+        val winnerTurn =
+            turns.mapNotNull { turn -> stringToHand(turn.finalHand)?.let { hand -> Pair(turn, hand) } }
+                .maxByOrNull { it.second.rank().strength }?.first
 
         val winnerId = winnerTurn?.playerId
 

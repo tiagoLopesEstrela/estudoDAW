@@ -1,7 +1,6 @@
 package poker
 
 import org.springframework.stereotype.Component
-import poker.lobby.LobbyDomain
 import poker.match.DiceAction
 import poker.match.Match
 import poker.match.MatchDomain
@@ -18,11 +17,17 @@ import java.util.concurrent.ConcurrentHashMap
 
 sealed class MatchError {
     object MatchNotFound : MatchError()
+
     object NotLobbyHost : MatchError()
+
     object NotEnoughPlayers : MatchError()
+
     object MatchAlreadyStarted : MatchError()
+
     object RoundNotFound : MatchError()
+
     object NotYourTurn : MatchError()
+
     object LobbyNotFound : MatchError()
 }
 
@@ -31,19 +36,19 @@ class MatchServices(
     private val transactionManager: TransactionManager,
     private val matchDomain: MatchDomain,
 ) {
-
     private val activeTurns = ConcurrentHashMap<Pair<Int, Int>, TurnState>()
 
     fun startMatch(
         user: AuthenticatedUser,
-        lobbyId: Int
+        lobbyId: Int,
     ): Either<MatchError, Match> {
         return transactionManager.run {
             val lobbyRepo = it.lobbyRepository
             val matchRepo = it.matchRepository
 
-            val lobby = lobbyRepo.getLobbyById(lobbyId)
-                ?: return@run Either.Left(MatchError.LobbyNotFound)
+            val lobby =
+                lobbyRepo.getLobbyById(lobbyId)
+                    ?: return@run Either.Left(MatchError.LobbyNotFound)
 
             if (lobby.host.id != user.user.id) {
                 return@run Either.Left(MatchError.NotLobbyHost)
@@ -64,24 +69,30 @@ class MatchServices(
                 matchRepo.addPlayerToMatch(createdMatch.matchId, player.id)
             }
 
-            val finalMatch = matchRepo.getMatchById(createdMatch.matchId)
-                ?: return@run Either.Left(MatchError.MatchNotFound)
+            val finalMatch =
+                matchRepo.getMatchById(createdMatch.matchId)
+                    ?: return@run Either.Left(MatchError.MatchNotFound)
 
             lobbyRepo.updateLobbyState(lobby.id.id, "CLOSED")
             Either.Right(finalMatch)
         }
     }
 
-    fun startNewRound(user: AuthenticatedUser, matchId: Int): Either<MatchError, Round> {
+    fun startNewRound(
+        user: AuthenticatedUser,
+        matchId: Int,
+    ): Either<MatchError, Round> {
         return transactionManager.run {
             val matchRepo = it.matchRepository
             val lobbyRepo = it.lobbyRepository
 
-            val match = matchRepo.getMatchById(matchId)
-                ?: return@run Either.Left(MatchError.MatchNotFound)
+            val match =
+                matchRepo.getMatchById(matchId)
+                    ?: return@run Either.Left(MatchError.MatchNotFound)
 
-            val lobby = lobbyRepo.getLobbyById(match.lobbyId)
-                ?: return@run Either.Left(MatchError.MatchNotFound)
+            val lobby =
+                lobbyRepo.getLobbyById(match.lobbyId)
+                    ?: return@run Either.Left(MatchError.MatchNotFound)
 
             if (lobby.host.id != user.user.id) {
                 return@run Either.Left(MatchError.NotLobbyHost)
@@ -99,15 +110,17 @@ class MatchServices(
         user: AuthenticatedUser,
         matchId: Int,
         roundNumber: Int,
-        heldIndices: List<Int>?
+        heldIndices: List<Int>?,
     ): Either<MatchError, TurnState> {
         return transactionManager.run {
             val matchRepo = it.matchRepository
-            val match = matchRepo.getMatchById(matchId)
-                ?: return@run Either.Left(MatchError.MatchNotFound)
+            val match =
+                matchRepo.getMatchById(matchId)
+                    ?: return@run Either.Left(MatchError.MatchNotFound)
 
-            val round = match.rounds.find { r -> r.roundNumber == roundNumber }
-                ?: return@run Either.Left(MatchError.RoundNotFound)
+            val round =
+                match.rounds.find { r -> r.roundNumber == roundNumber }
+                    ?: return@run Either.Left(MatchError.RoundNotFound)
 
             val action = DiceAction(heldIndices ?: emptyList())
             val turnKey = Pair(matchId, roundNumber)
@@ -123,7 +136,6 @@ class MatchServices(
         }
     }
 
-
     fun endTurn(
         user: AuthenticatedUser,
         matchId: Int,
@@ -131,11 +143,13 @@ class MatchServices(
     ): Either<MatchError, TurnResult> {
         return transactionManager.run {
             val matchRepo = it.matchRepository
-            val match = matchRepo.getMatchById(matchId)
-                ?: return@run Either.Left(MatchError.MatchNotFound)
+            val match =
+                matchRepo.getMatchById(matchId)
+                    ?: return@run Either.Left(MatchError.MatchNotFound)
 
-            val round = match.rounds.find { r -> r.roundNumber == roundNumber }
-                ?: return@run Either.Left(MatchError.RoundNotFound)
+            val round =
+                match.rounds.find { r -> r.roundNumber == roundNumber }
+                    ?: return@run Either.Left(MatchError.RoundNotFound)
 
             val turnKey = Pair(matchId, roundNumber)
             val turnState = activeTurns[turnKey]
@@ -153,7 +167,11 @@ class MatchServices(
         }
     }
 
-    fun endRound(user: AuthenticatedUser, matchId: Int, roundNumber: Int): Either<MatchError, RoundResult> {
+    fun endRound(
+        user: AuthenticatedUser,
+        matchId: Int,
+        roundNumber: Int,
+    ): Either<MatchError, RoundResult> {
         return transactionManager.run {
             val matchRepo = it.matchRepository
             val lobbyRepo = it.lobbyRepository

@@ -94,8 +94,8 @@ class JdbiLobbyRepository(
             handle
                 .createQuery(
                     "SELECT u.id, u.name, u.password_validation, u.balance " +
-                            "FROM dbo.LOBBY_PLAYER lp JOIN dbo.USER u ON u.id = lp.userId " +
-                            "WHERE lp.lobbyId = :lobbyId",
+                        "FROM dbo.LOBBY_PLAYER lp JOIN dbo.USER u ON u.id = lp.userId " +
+                        "WHERE lp.lobbyId = :lobbyId",
                 ).bind("lobbyId", id)
                 .map { rs, _, _ ->
                     User(
@@ -203,7 +203,10 @@ class JdbiLobbyRepository(
         }
     }
 
-    override fun updateLobbyState(lobbyId: Int, state: String) {
+    override fun updateLobbyState(
+        lobbyId: Int,
+        state: String,
+    ) {
         handle
             .createUpdate("UPDATE dbo.LOBBY SET state = :state WHERE id = :lobbyId")
             .bind("state", state)

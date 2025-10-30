@@ -26,7 +26,6 @@ import poker.utils.Either
 class MatchController(
     private val matchService: MatchServices,
 ) {
-
     @PostMapping(Routes.MATCH.PLAY)
     fun playTurn(
         @PathVariable matchId: Int,
@@ -37,12 +36,13 @@ class MatchController(
         val heldIndices = actionModel?.heldIndices
 
         return when (val result = matchService.playTurn(user, matchId, roundNumber, heldIndices)) {
-            is Either.Left -> when(result.value) {
-                MatchError.NotYourTurn -> Problem.response(403, Problem.notYourTurn)
-                MatchError.MatchNotFound -> Problem.response(404, Problem.matchNotFound)
-                MatchError.RoundNotFound -> Problem.response(404, Problem.roundNotFound)
-                else -> Problem.response(400, Problem.invalidRequestContent)
-            }
+            is Either.Left ->
+                when (result.value) {
+                    MatchError.NotYourTurn -> Problem.response(403, Problem.notYourTurn)
+                    MatchError.MatchNotFound -> Problem.response(404, Problem.matchNotFound)
+                    MatchError.RoundNotFound -> Problem.response(404, Problem.roundNotFound)
+                    else -> Problem.response(400, Problem.invalidRequestContent)
+                }
             is Either.Right -> {
                 val turnState = result.value
                 val responseModel =
@@ -144,14 +144,15 @@ class MatchController(
     @PostMapping(Routes.MATCH.START_ROUND)
     fun startNewRound(
         @PathVariable matchId: Int,
-        user: AuthenticatedUser
+        user: AuthenticatedUser,
     ): ResponseEntity<*> {
         return when (val result = matchService.startNewRound(user, matchId)) {
-            is Either.Left -> when (result.value) {
-                MatchError.MatchNotFound -> Problem.response(404, Problem.matchNotFound)
-                MatchError.NotLobbyHost -> Problem.response(403, Problem.notLobbyHost)
-                else -> Problem.response(400, Problem.invalidRequestContent)
-            }
+            is Either.Left ->
+                when (result.value) {
+                    MatchError.MatchNotFound -> Problem.response(404, Problem.matchNotFound)
+                    MatchError.NotLobbyHost -> Problem.response(403, Problem.notLobbyHost)
+                    else -> Problem.response(400, Problem.invalidRequestContent)
+                }
             is Either.Right -> {
                 val round = result.value
                 ResponseEntity.ok(
@@ -160,8 +161,8 @@ class MatchController(
                         pot = round.pot,
                         winnerId = round.winnerId,
                         currentPlayerId = round.currPlayerId,
-                        turns = emptyList()
-                    )
+                        turns = emptyList(),
+                    ),
                 )
             }
         }

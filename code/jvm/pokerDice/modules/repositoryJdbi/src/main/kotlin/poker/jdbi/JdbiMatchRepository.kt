@@ -18,7 +18,7 @@ class JdbiMatchRepository(
     override fun createMatch(
         lobbyId: Int,
         ante: Int,
-        totalRounds: Int
+        totalRounds: Int,
     ): Match {
         val matchId =
             handle
@@ -374,7 +374,7 @@ class JdbiMatchRepository(
                 players = emptyList(),
                 turns = mutableListOf(),
                 winnerId = rs.getObject("winner_id") as? Int,
-                currPlayerId = rs.getObject("curr_player_id") as? Int
+                currPlayerId = rs.getObject("curr_player_id") as? Int,
             )
     }
 }
