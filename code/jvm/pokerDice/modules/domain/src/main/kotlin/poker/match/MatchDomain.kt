@@ -163,12 +163,18 @@ class MatchDomain {
         round.turns.add(turnResult)
 
         val currentPlayerIndex = round.players.indexOfFirst { it.id == playerId }
-        val nextPlayerIndex = currentPlayerIndex + 1
+        var nextPlayerIndex = currentPlayerIndex + 1
 
         if (nextPlayerIndex < round.players.size) {
             round.currPlayerId = round.players[nextPlayerIndex].id
         } else {
-            round.currPlayerId = null
+            nextPlayerIndex = nextPlayerIndex % round.players.size
+            if (round.turns.any { it.playerId == round.players[nextPlayerIndex].id }) {
+                round.currPlayerId = null
+            }
+            else {
+                round.currPlayerId = nextPlayerIndex //round.players.indexOfFirst { it.id == playerId }
+            }
         }
 
         return turnResult

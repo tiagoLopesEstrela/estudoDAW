@@ -19,7 +19,7 @@ Content-Type: application/json
 
 ### Primeiro utilizador cria um convite
 POST http://localhost:8080/api/user/invite
-Authorization: Bearer VdiGFd0sU46q5LAvaq54BgKm98UwsUdv7oyEx71wzpk=
+Authorization: Bearer iOGyU6GAoyLNNmUdki-qCVK7Wozab14PV3TnaFxL2FQ=
 
 ### Registar segundo utilizador
 POST http://localhost:8080/api/register
@@ -28,7 +28,7 @@ Content-Type: application/json
 {
   "name": "lukaaTeste12345",
   "password": "LukaaaPassword12345!",
-  "inviteCode": "PrOZcASs6qLKIZzpNgFAZQ"
+  "inviteCode": "hHZ6gIBmxWubta6L_5SEXA"
 }
 
 ### Login do segundo utilizador
@@ -42,7 +42,7 @@ Content-Type: application/json
 
 ### 6. Primeiro utilizador cria um Lobby
 POST http://localhost:8080/api/lobbies
-Authorization: Bearer VdiGFd0sU46q5LAvaq54BgKm98UwsUdv7oyEx71wzpk=
+Authorization: Bearer iOGyU6GAoyLNNmUdki-qCVK7Wozab14PV3TnaFxL2FQ=
 Content-Type: application/json
 
 {
@@ -56,19 +56,19 @@ Content-Type: application/json
 
 ### Segundo utilizador entra no Lobby
 POST http://localhost:8080/api/lobbies/1/join
-Authorization: Bearer Qdk8wJsbd1IhnN8NOnu58fv_1fTx7wJ6PW8ARUEAJww=
+Authorization: Bearer ypCOfCyAjh3sZbBk4CP84m5hRiLabmc9GI5wa4VSl6k=
 
 ### Host inicia a Partida
 POST http://localhost:8080/api/lobbies/1/start
-Authorization: Bearer VdiGFd0sU46q5LAvaq54BgKm98UwsUdv7oyEx71wzpk=
+Authorization: Bearer iOGyU6GAoyLNNmUdki-qCVK7Wozab14PV3TnaFxL2FQ=
 
 ### Host inicia a Ronda 1
 POST http://localhost:8080/api/matches/1/rounds
-Authorization: Bearer VdiGFd0sU46q5LAvaq54BgKm98UwsUdv7oyEx71wzpk=
+Authorization: Bearer iOGyU6GAoyLNNmUdki-qCVK7Wozab14PV3TnaFxL2FQ=
 
 ### Host joga o seu turno
 POST http://localhost:8080/api/matches/1/rounds/1/play
-Authorization: Bearer VdiGFd0sU46q5LAvaq54BgKm98UwsUdv7oyEx71wzpk=
+Authorization: Bearer iOGyU6GAoyLNNmUdki-qCVK7Wozab14PV3TnaFxL2FQ=
 Content-Type: application/json
 
 {
@@ -86,15 +86,15 @@ Content-Type: application/json
 
 ### Host satisfeito termina o seu turno
 POST http://localhost:8080/api/matches/1/rounds/1/end-turn
-Authorization: Bearer VdiGFd0sU46q5LAvaq54BgKm98UwsUdv7oyEx71wzpk=
+Authorization: Bearer iOGyU6GAoyLNNmUdki-qCVK7Wozab14PV3TnaFxL2FQ=
 
 ### Segundo user joga o seu turno
 POST http://localhost:8080/api/matches/1/rounds/1/play
-Authorization: Bearer Qdk8wJsbd1IhnN8NOnu58fv_1fTx7wJ6PW8ARUEAJww=
+Authorization: Bearer ypCOfCyAjh3sZbBk4CP84m5hRiLabmc9GI5wa4VSl6k=
 Content-Type: application/json
 
 {
-  "heldIndices": [4]
+  "heldIndices": []
 }
 
 ### Segundo user joga o seu segundo turno (Re-roll)
@@ -108,20 +108,20 @@ Content-Type: application/json
 
 ### Segundo user satisfeito termina o seu turno
 POST http://localhost:8080/api/matches/1/rounds/1/end-turn
-Authorization: Bearer Qdk8wJsbd1IhnN8NOnu58fv_1fTx7wJ6PW8ARUEAJww=
+Authorization: Bearer LmuDS0UD5gkiqeHjoNNlGaPvWUECk74a0eYXvICa_xA=
 
 ### Host termina ronda 1
 POST http://localhost:8080/api/matches/1/rounds/1/end
-Authorization: Bearer VdiGFd0sU46q5LAvaq54BgKm98UwsUdv7oyEx71wzpk=
+Authorization: Bearer iOGyU6GAoyLNNmUdki-qCVK7Wozab14PV3TnaFxL2FQ=
 
 
 ### Host inicia a Ronda 2
 POST http://localhost:8080/api/matches/1/rounds
-Authorization: Bearer VdiGFd0sU46q5LAvaq54BgKm98UwsUdv7oyEx71wzpk=
+Authorization: Bearer iOGyU6GAoyLNNmUdki-qCVK7Wozab14PV3TnaFxL2FQ=
 
 ### Segundo user joga o seu turno
 POST http://localhost:8080/api/matches/1/rounds/2/play
-Authorization: Bearer Qdk8wJsbd1IhnN8NOnu58fv_1fTx7wJ6PW8ARUEAJww=
+Authorization: Bearer LmuDS0UD5gkiqeHjoNNlGaPvWUECk74a0eYXvICa_xA=
 Content-Type: application/json
 
 {
@@ -139,11 +139,11 @@ Content-Type: application/json
 
 ### Segundo user satisfeito termina o seu turno
 POST http://localhost:8080/api/matches/1/rounds/2/end-turn
-Authorization: Bearer Qdk8wJsbd1IhnN8NOnu58fv_1fTx7wJ6PW8ARUEAJww=
+Authorization: Bearer LmuDS0UD5gkiqeHjoNNlGaPvWUECk74a0eYXvICa_xA=
 
 ### Host joga o seu turno //ta a dar erro aqui da sempre not your turn
 POST http://localhost:8080/api/matches/1/rounds/2/play
-Authorization: Bearer VdiGFd0sU46q5LAvaq54BgKm98UwsUdv7oyEx71wzpk=
+Authorization: Bearer iOGyU6GAoyLNNmUdki-qCVK7Wozab14PV3TnaFxL2FQ=
 Content-Type: application/json
 
 {
@@ -161,14 +161,14 @@ Content-Type: application/json
 
 ### Host satisfeito termina o seu turno
 POST http://localhost:8080/api/matches/1/rounds/2/end-turn
-Authorization: Bearer p61xuHIR_SSnTKlj6XzBDA1Z9SEw7dsbRbP0xyDpmpM=
+Authorization: Bearer h2OtfsXLId8rnXCLVMl4acdqggwPOnGYlv2OuqUm4Cg=
 
 
 
 ### Verifica o estado final do jogo
 GET http://localhost:8080/api/matches/1/state
-Authorization: Bearer XceET8sbV9wJrOodGNQAVDytnhEdd5GvlPCzKDq25Qs=
+Authorization: Bearer h2OtfsXLId8rnXCLVMl4acdqggwPOnGYlv2OuqUm4Cg=
 
 ### 13. Logout do Host
 POST http://localhost:8080/api/logout
-Authorization: Bearer XceET8sbV9wJrOodGNQAVDytnhEdd5GvlPCzKDq25Qs=
+Authorization: Bearer T2dwpSofsuec8wmo-_rh9NC5iNKBM6Zy6pj6cLKuLDo=
