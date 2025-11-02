@@ -17,9 +17,17 @@ Content-Type: application/json
   "password": "PrimeiroUser!123"
 }
 
+### Host verifica o seu perfil (PROFILE)
+GET http://localhost:8080/api/user/me
+Authorization: Bearer 35cnRbWEhBEffINlR1o39GqPyRH-LGsXDHp2JwQXbu0=
+
+### Obter as informações do Host pelo nome (GET_USER_BY_NAME)
+GET http://localhost:8080/api/users/lukaaTeste12345
+Authorization: Bearer [TOKEN_SEGUNDO_USER]
+
 ### Primeiro utilizador cria um convite
 POST http://localhost:8080/api/user/invite
-Authorization: Bearer iOGyU6GAoyLNNmUdki-qCVK7Wozab14PV3TnaFxL2FQ=
+Authorization: Bearer 6MXmB0mfoS0FFxRalmFUnZXN47K82iUVP8CXvNDRY_M=
 
 ### Registar segundo utilizador
 POST http://localhost:8080/api/register
@@ -28,7 +36,7 @@ Content-Type: application/json
 {
   "name": "lukaaTeste12345",
   "password": "LukaaaPassword12345!",
-  "inviteCode": "hHZ6gIBmxWubta6L_5SEXA"
+  "inviteCode": "RFEEIJ3NKaZ5oOqmjZHfvw"
 }
 
 ### Login do segundo utilizador
@@ -40,13 +48,17 @@ Content-Type: application/json
   "password": "LukaaaPassword12345!"
 }
 
+### Obter as informações do Segundo Utilizador (GET_USER_BY_ID)
+GET http://localhost:8080/api/user/2
+Authorization: Bearer 7AwvBOOsq3MhSDsCtQBgAosl4Fldjp6OUcsancjIluw=
+
 ### 6. Primeiro utilizador cria um Lobby
 POST http://localhost:8080/api/lobbies
-Authorization: Bearer iOGyU6GAoyLNNmUdki-qCVK7Wozab14PV3TnaFxL2FQ=
+Authorization: Bearer 6MXmB0mfoS0FFxRalmFUnZXN47K82iUVP8CXvNDRY_M=
 Content-Type: application/json
 
 {
-  "name": "Jogo teste212",
+  "name": "Jogo teste212345",
   "isPublic": true,
   "rounds": 3,
   "expectedPlayers": 2,
@@ -55,8 +67,8 @@ Content-Type: application/json
 }
 
 ### Segundo utilizador entra no Lobby
-POST http://localhost:8080/api/lobbies/1/join
-Authorization: Bearer ypCOfCyAjh3sZbBk4CP84m5hRiLabmc9GI5wa4VSl6k=
+POST http://localhost:8080/api/lobbies/2/join
+Authorization: Bearer angbXXbbdHo85Nxm6PsHhFMoFwvKqbPLm8IbQ-z9eaU=
 
 ### Host inicia a Partida
 POST http://localhost:8080/api/lobbies/1/start
@@ -172,3 +184,29 @@ Authorization: Bearer h2OtfsXLId8rnXCLVMl4acdqggwPOnGYlv2OuqUm4Cg=
 ### 13. Logout do Host
 POST http://localhost:8080/api/logout
 Authorization: Bearer T2dwpSofsuec8wmo-_rh9NC5iNKBM6Zy6pj6cLKuLDo=
+
+### Logout do Segundo Utilizador (LOGOUT)
+POST http://localhost:8080/api/user/logout
+Authorization: Bearer [TOKEN_SEGUNDO_USER]
+
+### Renovar o Token do Host (TOKEN_REFRESH)
+POST http://localhost:8080/api/token/refresh
+Authorization: Bearer TzDvFrT4LXV1BihTvfhmrioWnpwim4Nrnyxb3oaVJyQ=
+
+### Listar todos os Lobbies disponíveis (GET_ALL)
+GET http://localhost:8080/api/lobbies
+Authorization: Bearer 6MXmB0mfoS0FFxRalmFUnZXN47K82iUVP8CXvNDRY_M=
+
+### Obter detalhes do Lobby pelo ID (GET_BY_ID)
+GET http://localhost:8080/api/lobbies/2
+Authorization: Bearer GcsFF09oj0N5TSJSIJsukRA_AgjgbN7GUlO2lPvd838=
+
+### Segundo Utilizador sai do Lobby (LEAVE)
+# Se o lobby 1 já estiver fechado/jogo iniciado, deverá criar um novo lobby (ex: Lobby 2) e tentar este pedido
+POST http://localhost:8080/api/lobbies/2/leave
+Authorization: Bearer angbXXbbdHo85Nxm6PsHhFMoFwvKqbPLm8IbQ-z9eaU=
+
+### Host elimina um Lobby(DELETE)
+# Este pedido deve ser testado após o jogo/uso do lobby ter terminado
+DELETE http://localhost:8080/api/lobbies/1/delete
+Authorization: Bearer 6MXmB0mfoS0FFxRalmFUnZXN47K82iUVP8CXvNDRY_M=

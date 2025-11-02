@@ -121,7 +121,7 @@ class LobbyServices(
     fun deleteLobby(lobbyId: Int): LobbyResult<Unit> =
         transactionManager.run {
             it.lobbyRepository.getLobbyById(lobbyId)
-                ?: failure(LobbyError.LobbyNotFound)
+                ?: return@run failure(LobbyError.LobbyNotFound)
             it.lobbyRepository.deleteLobby(lobbyId)
             success(Unit)
         }

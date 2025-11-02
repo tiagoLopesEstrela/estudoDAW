@@ -140,13 +140,13 @@ class LobbyController(
         }
     }
 
-    @DeleteMapping(Routes.LOBBY.GET_BY_ID)
+    @DeleteMapping(Routes.LOBBY.DELETE)
     fun deleteLobby(
         @PathVariable lobbyId: Int,
     ): ResponseEntity<*> {
         val res = lobbyService.deleteLobby(lobbyId)
         return when (res) {
-            is Either.Right -> ResponseEntity.noContent().build<Unit>()
+            is Either.Right -> ResponseEntity.ok("Lobby apagado com sucesso.")
             is Either.Left ->
                 when (res.value) {
                     LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
@@ -160,8 +160,8 @@ class LobbyController(
     fun startMatch(
         @PathVariable lobbyId: Int,
         user: AuthenticatedUser,
-    ): ResponseEntity<*> {
-        return when (val createResult = matchService.startMatch(user, lobbyId)) {
+    ): ResponseEntity<*> =
+        when (val createResult = matchService.startMatch(user, lobbyId)) {
             is Either.Left -> {
                 when (createResult.value) {
                     is MatchError.NotLobbyHost ->
@@ -183,7 +183,6 @@ class LobbyController(
                     .body(MatchByIdModel(match.matchId))
             }
         }
-    }
 }
 
 private fun Lobby.toDetailOutputModel() =

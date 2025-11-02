@@ -23,6 +23,7 @@ object Routes {
         const val JOIN = "$LOBBY_BASE/{lobbyId}/join"
         const val LEAVE = "$LOBBY_BASE/{lobbyId}/leave"
         const val START = "$LOBBY_BASE/{lobbyId}/start"
+        const val DELETE = "$LOBBY_BASE/{lobbyId}/delete"
     }
 
     object MATCH {
