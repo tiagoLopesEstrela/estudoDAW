@@ -1,4 +1,4 @@
-FROM openjdk:21
+FROM eclipse-temurin:21-jre-alpine
 ARG DEPENDENCY=build/dependency
 
 COPY ${DEPENDENCY}/BOOT-INF/lib /app/lib

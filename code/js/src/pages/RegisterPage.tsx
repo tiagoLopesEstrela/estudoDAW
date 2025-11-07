@@ -11,7 +11,7 @@ export const RegisterPage: React.FC = () => {
     const { isLoggedIn } = useAuth();
     const { inviteCode: urlInviteCode } = useParams<{ inviteCode?: string }>();
 
-    const [username, setUsername] = useState('');
+    const [name, setName] = useState('');
     const [password, setPassword] = useState('');
     const [inviteCode, setInviteCode] = useState(urlInviteCode || '');
     const [error, setError] = useState<string | null>(null);
@@ -27,13 +27,13 @@ export const RegisterPage: React.FC = () => {
         setError(null);
         setIsLoading(true);
 
-        const REGISTER_URL = '/api/users';
+        const REGISTER_URL = '/api/register';
 
         try {
             await axios.post(REGISTER_URL, {
-                username,
+                name,
                 password,
-                inviteCode
+                inviteCode: inviteCode === "" ? null : inviteCode
             });
 
             alert('Registo efetuado com sucesso! Por favor, inicie sessão.');
@@ -55,12 +55,12 @@ export const RegisterPage: React.FC = () => {
             <form onSubmit={handleSubmit}>
 
                 <div className="form-group">
-                    <label htmlFor="username">Nome de Utilizador</label>
+                    <label htmlFor="name">Nome de Utilizador</label>
                     <input
-                        id="username"
+                        id="name"
                         type="text"
-                        value={username}
-                        onChange={(e) => setUsername(e.target.value)}
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
                         disabled={isLoading}
                         required
                         className="form-input"
@@ -88,7 +88,6 @@ export const RegisterPage: React.FC = () => {
                         value={inviteCode}
                         onChange={(e) => setInviteCode(e.target.value)}
                         disabled={isLoading}
-                        required
                         className="form-input"
                     />
                 </div>

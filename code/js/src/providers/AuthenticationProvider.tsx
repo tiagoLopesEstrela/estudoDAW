@@ -1,7 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
-
 interface UserProfile {
     name: string;
     balance: number;
@@ -30,8 +28,6 @@ export const AuthenticationProvider: React.FC<{ children: React.ReactNode }> = (
     const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
     const [token, setToken] = useState<string | null>(null);
     const [user, setUser] = useState<UserProfile | null>(null);
-    const navigate = useNavigate();
-
     useEffect(() => {
         const storedToken = localStorage.getItem(TOKEN_STORAGE_KEY);
         if (storedToken) {
@@ -39,13 +35,12 @@ export const AuthenticationProvider: React.FC<{ children: React.ReactNode }> = (
             setIsLoggedIn(true);
             axios.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
 
-            // TODO: Aqui é onde deves fazer a chamada fetchUserProfile(storedToken)
             setUser({ name: 'Loading...', balance: 0 });
         }
     }, []);
 
     const login = async (name: string, password: string): Promise<void> => {
-        const LOGIN_URL = '/api/users/login';
+        const LOGIN_URL = '/api/login';
         try {
             const response = await axios.post(LOGIN_URL, { name, password });
 
@@ -71,7 +66,6 @@ export const AuthenticationProvider: React.FC<{ children: React.ReactNode }> = (
         setIsLoggedIn(false);
         setUser(null);
         delete axios.defaults.headers.common['Authorization'];
-        navigate('/login');
     };
 
     const value = { isLoggedIn, token, user, login, logout };
