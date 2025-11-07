@@ -1,56 +1,44 @@
-// code/js/src/pages/LoginPage.tsx
-
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../providers/AuthenticationProvider';
-import { Link } from 'react-router-dom';
 import '../styles/LoginPage.css';
 
 export const LoginPage: React.FC = () => {
-    // 1. Obter a função de login do contexto de autenticação
-    const { login, isLoggedIn } = useAuth();
     const navigate = useNavigate();
-
-    // 2. Estados para o formulário e feedback
+    const { login, isLoggedIn } = useAuth();
     const [name, setName] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
 
-    // Se o utilizador já estiver logado, redireciona-o para a Home ou Lobbies
-    if (isLoggedIn) {
-        navigate('/lobbies', { replace: true });
-        return null;
-    }
+    useEffect(() => {
+        if (isLoggedIn) {
+            navigate('/lobbies', { replace: true });
+        }
+    }, [isLoggedIn, navigate]);
 
-    // 3. Função para lidar com a submissão do formulário
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
         setIsLoading(true);
 
         try {
-            // Chama a função login do AuthenticationProvider, que faz a chamada Axios (via Proxy!)
             await login(name, password);
-
-            // Se o login for bem-sucedido, o Provider atualiza o estado isLoggedIn
-            // e o if (isLoggedIn) acima irá redirecionar, mas forçamos a navegação
-            navigate('/lobbies', { replace: true });
-
         } catch (err: any) {
-            // Tratar erros, por exemplo: 401 Unauthorized do backend
             console.error("Erro de Login:", err);
-            // Aqui usamos o texto do erro lançado pelo Provider
-            setError(err.message || 'Credenciais inválidas. Tente novamente.');
+            const message = err.response?.data?.detail || 'Erro no login.';
+            setError(message);
         } finally {
             setIsLoading(false);
         }
     };
+    if (isLoggedIn) {
+        return null;
+    }
 
-    // 4. Renderização do formulário
     return (
         <div className="login-container"> {/* Usar a classe do CSS */}
-            <h1 className="login-header">🎲 Iniciar Sessão</h1>
+            <h1 className="login-header">Iniciar Sessão</h1>
 
             <form onSubmit={handleSubmit}>
 

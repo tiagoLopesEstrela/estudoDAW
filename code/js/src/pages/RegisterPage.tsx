@@ -1,9 +1,7 @@
-// code/js/src/pages/RegisterPage.tsx (Já com a lógica)
-import React, { useState } from 'react';
+import React, { useState , useEffect} from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../providers/AuthenticationProvider';
-// Assumindo que criaste este ficheiro:
 import '../styles/LoginPage.css';
 
 export const RegisterPage: React.FC = () => {
@@ -17,10 +15,11 @@ export const RegisterPage: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
 
-    if (isLoggedIn) {
-        navigate('/lobbies', { replace: true });
-        return null;
-    }
+    useEffect(() => {
+        if(isLoggedIn) {
+            navigate('/lobbies', { replace: true });
+        }
+    }, [isLoggedIn, navigate]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -50,7 +49,7 @@ export const RegisterPage: React.FC = () => {
 
     return (
         <div className="login-container">
-            <h1 className="login-header">📝 Registo (Por Convite)</h1>
+            <h1 className="login-header">Registo (Por Convite)</h1>
 
             <form onSubmit={handleSubmit}>
 
@@ -100,6 +99,7 @@ export const RegisterPage: React.FC = () => {
             </form>
 
             <p className="login-footer">
+                Já tem conta?
                 Já tem conta?
                 <Link to="/login" style={{marginLeft: '5px'}}> Inicie sessão aqui</Link>
             </p>
