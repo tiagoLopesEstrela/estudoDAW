@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 import poker.LobbyError
 import poker.LobbyServices
 import poker.MatchError
@@ -21,9 +22,11 @@ import poker.model.LobbySummaryOutputModel
 import poker.model.MatchByIdModel
 import poker.model.PlayerOutputModel
 import poker.model.Problem
+import poker.sse.SseEmitterAdapter
 import poker.user.AuthenticatedUser
 import poker.user.User
 import poker.utils.Either
+import java.util.concurrent.TimeUnit
 
 @RestController
 class LobbyController(
@@ -110,7 +113,7 @@ class LobbyController(
         @PathVariable lobbyId: Int,
         user: AuthenticatedUser,
     ): ResponseEntity<*> {
-        val res = lobbyService.joinLobby(lobbyId, user.user.id)
+        val res = lobbyService.joinLobby(lobbyId, user.user)
         return when (res) {
             is Either.Right -> ResponseEntity.ok(mapOf("message" to "Entrou no lobby com sucesso."))
             is Either.Left ->
@@ -178,11 +181,35 @@ class LobbyController(
             }
             is Either.Right -> {
                 val match = createResult.value
+                lobbyService.notifyMatchStarted(lobbyId, match.matchId)
                 ResponseEntity
                     .status(201)
                     .body(MatchByIdModel(match.matchId))
             }
         }
+
+    @GetMapping(Routes.LOBBY.LISTEN)
+    fun listenToLobby(
+        @PathVariable lobbyId: Int,
+        user: AuthenticatedUser,
+    ): ResponseEntity<SseEmitter> {
+        // 1. Criar um SseEmitter (a "ponte" do Spring) com um timeout longo
+        val sseEmitter = SseEmitter(TimeUnit.HOURS.toMillis(1))
+
+        // 2. Criar o nosso "Tradutor" com essa ponte
+        val eventEmitterAdapter = SseEmitterAdapter(sseEmitter)
+
+        // 3. Registar o tradutor no serviço, associado a este lobby
+        lobbyService.addLobbyListener(lobbyId, eventEmitterAdapter)
+
+        // 4. Enviar uma resposta HTTP 200 para estabelecer a ligação
+        return ResponseEntity
+            .status(200)
+            .header("Content-Type", "text/event-stream; charset=utf-8")
+            .header("Connection", "keep-alive")
+            .header("X-Accel-Buffering", "no") // Importante para proxies
+            .body(sseEmitter)
+    }
 }
 
 private fun Lobby.toDetailOutputModel() =

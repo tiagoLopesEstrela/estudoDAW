@@ -19,7 +19,7 @@ Content-Type: application/json
 
 ### Host verifica o seu perfil (PROFILE)
 GET http://localhost:8080/api/user/me
-Authorization: Bearer 35cnRbWEhBEffINlR1o39GqPyRH-LGsXDHp2JwQXbu0=
+Authorization: Bearer k9npz5aKp1LPTydv0C08DFUPaP3dNoiwUlYlsCHZEew=
 
 ### Obter as informações do Host pelo nome (GET_USER_BY_NAME)
 GET http://localhost:8080/api/users/lukaaTeste12345
@@ -27,7 +27,7 @@ Authorization: Bearer [TOKEN_SEGUNDO_USER]
 
 ### Primeiro utilizador cria um convite
 POST http://localhost:8080/api/user/invite
-Authorization: Bearer 6MXmB0mfoS0FFxRalmFUnZXN47K82iUVP8CXvNDRY_M=
+Authorization: Bearer fe-sLvX8j_0S73JLvjsDL2GEQ1yW4KT62uQCCMCTRug=
 
 ### Registar segundo utilizador
 POST http://localhost:8080/api/register
@@ -36,7 +36,7 @@ Content-Type: application/json
 {
   "name": "lukaaTeste12345",
   "password": "LukaaaPassword12345!",
-  "inviteCode": "RFEEIJ3NKaZ5oOqmjZHfvw"
+  "inviteCode": "M08110hMdDqvvP0s1PAa6Q"
 }
 
 ### Login do segundo utilizador
@@ -54,7 +54,7 @@ Authorization: Bearer 7AwvBOOsq3MhSDsCtQBgAosl4Fldjp6OUcsancjIluw=
 
 ### 6. Primeiro utilizador cria um Lobby
 POST http://localhost:8080/api/lobbies
-Authorization: Bearer 6MXmB0mfoS0FFxRalmFUnZXN47K82iUVP8CXvNDRY_M=
+Authorization: Bearer fe-sLvX8j_0S73JLvjsDL2GEQ1yW4KT62uQCCMCTRug=
 Content-Type: application/json
 
 {
@@ -67,12 +67,12 @@ Content-Type: application/json
 }
 
 ### Segundo utilizador entra no Lobby
-POST http://localhost:8080/api/lobbies/2/join
-Authorization: Bearer angbXXbbdHo85Nxm6PsHhFMoFwvKqbPLm8IbQ-z9eaU=
+POST http://localhost:8080/api/lobbies/1/join
+Authorization: Bearer LyPJBYq-tH9pbUWVX9Vg8VZR0FSiSPrlH8RyVBYIZ7w=
 
 ### Host inicia a Partida
 POST http://localhost:8080/api/lobbies/1/start
-Authorization: Bearer iOGyU6GAoyLNNmUdki-qCVK7Wozab14PV3TnaFxL2FQ=
+Authorization: Bearer k9npz5aKp1LPTydv0C08DFUPaP3dNoiwUlYlsCHZEew=
 
 ### Host inicia a Ronda 1
 POST http://localhost:8080/api/matches/1/rounds
@@ -210,3 +210,11 @@ Authorization: Bearer angbXXbbdHo85Nxm6PsHhFMoFwvKqbPLm8IbQ-z9eaU=
 # Este pedido deve ser testado após o jogo/uso do lobby ter terminado
 DELETE http://localhost:8080/api/lobbies/1/delete
 Authorization: Bearer 6MXmB0mfoS0FFxRalmFUnZXN47K82iUVP8CXvNDRY_M=
+
+### 👂 Testar a ligação SSE a um Lobby
+# Mantém a ligação aberta para receber Server-Sent Events.
+# Substitua <TOKEN> e <LOBBY_ID>
+GET http://localhost:8080/api/lobbies/1/listen
+Authorization: Bearer fe-sLvX8j_0S73JLvjsDL2GEQ1yW4KT62uQCCMCTRug=
+Accept: text/event-stream
+

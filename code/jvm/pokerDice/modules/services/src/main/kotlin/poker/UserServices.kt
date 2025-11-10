@@ -96,7 +96,7 @@ class UsersServices(
         }
     }
 
-    fun createInvite(userid: Int): Pair<String, Invite> { // Alterado: userId -> userid
+    fun createInvite(userid: Int): Pair<String, Invite> {
         val plainTextCode = generatePlainTextInviteCode()
         val hashedCode = inviteHasher.hash(plainTextCode)
 
@@ -104,7 +104,7 @@ class UsersServices(
             transactionManager.run {
                 // Guarda o resultado
                 it.usersRepository.createInvite(
-                    inviterId = userid, // Alterado: userId -> userid
+                    inviterId = userid,
                     codeHash = hashedCode,
                     createdAt = clock.now(),
                 )

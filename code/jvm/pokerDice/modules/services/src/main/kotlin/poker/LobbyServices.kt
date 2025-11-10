@@ -1,12 +1,16 @@
 package poker
 
 import jakarta.inject.Named
+import poker.events.EventEmitter
+import poker.events.LobbyEvent
 import poker.lobby.Lobby
 import poker.lobby.LobbyDomain
+import poker.user.User
 import poker.utils.Either
 import poker.utils.failure
 import poker.utils.success
 import transaction.TransactionManager
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -43,6 +47,62 @@ class LobbyServices(
     private val lobbyDomain: LobbyDomain,
 ) {
     private val lock = ReentrantLock()
+
+    private val lobbyListeners = ConcurrentHashMap<Int, MutableList<EventEmitter>>()
+
+    fun addLobbyListener(
+        lobbyId: Int,
+        emitter: EventEmitter,
+    ) {
+        // Obtém a lista de listeners para este lobby, ou cria uma nova
+        val listeners =
+            lobbyListeners.computeIfAbsent(lobbyId) {
+                // Usamos uma lista sincronizada para ser thread-safe
+                mutableListOf<EventEmitter>()
+            }
+
+        // Adiciona o novo listener
+        synchronized(listeners) {
+            listeners.add(emitter)
+        }
+
+        // Define o que acontece quando o cliente se desconecta (timeout, fechar browser, etc.)
+        val removalCallback: () -> Unit = {
+            synchronized(listeners) {
+                listeners.remove(emitter)
+            }
+        }
+        emitter.onCompletion(removalCallback) // Se fechar normalmente
+        emitter.onError { removalCallback() } // Se der erro
+    }
+
+    private fun notifyLobby(
+        lobbyId: Int,
+        event: LobbyEvent,
+    ) {
+        // Obtém a lista de listeners atual
+        val listeners = lobbyListeners[lobbyId] ?: return
+
+        // Envia o evento para cada um
+        synchronized(listeners) {
+            // Iteramos numa cópia para evitar ConcurrentModificationException
+            // se um listener for removido enquanto notificamos
+            listeners.toList().forEach { emitter ->
+                try {
+                    emitter.emit(event)
+                } catch (e: Exception) {
+                    // Se houver erro, o callback onError será chamado e remove o listener
+                }
+            }
+        }
+    }
+
+    fun notifyMatchStarted(
+        lobbyId: Int,
+        matchId: Int,
+    ) {
+        notifyLobby(lobbyId, LobbyEvent.MatchStarted(lobbyId, matchId))
+    }
 
     fun createLobby(
         name: String,
@@ -96,6 +156,7 @@ class LobbyServices(
                 if (!lobbyDomain.isPlayerInLobby(lobby, userId)) {
                     return@run failure(LobbyError.NotInLobby)
                 }
+                val username = lobby.players.find { it.id == userId }?.name ?: "Jogador"
                 it.lobbyRepository.removePlayerFromLobby(lobbyId, userId)
                 if (lobby.host.id == userId) {
                     lobby.players.forEach { player ->
@@ -106,7 +167,10 @@ class LobbyServices(
                     }
                     it.lobbyRepository.deleteLobby(lobbyId)
                 }
-
+                notifyLobby(
+                    lobbyId,
+                    LobbyEvent.PlayerLeft(lobbyId, userId, username),
+                )
                 success(Unit)
             }
         }
@@ -128,7 +192,7 @@ class LobbyServices(
 
     fun joinLobby(
         lobbyId: Int,
-        userId: Int,
+        user: User,
     ): LobbyResult<Unit> =
         lock.withLock {
             transactionManager.run {
@@ -136,7 +200,7 @@ class LobbyServices(
                     it.lobbyRepository.getLobbyById(lobbyId)
                         ?: return@run failure(LobbyError.LobbyNotFound)
 
-                if (lobbyDomain.isPlayerInLobby(lobby, userId)) {
+                if (lobbyDomain.isPlayerInLobby(lobby, user.id)) {
                     return@run failure(LobbyError.AlreadyInLobby)
                 }
 
@@ -144,7 +208,13 @@ class LobbyServices(
                     return@run failure(LobbyError.LobbyFull)
                 }
 
-                it.lobbyRepository.addPlayerToLobby(lobbyId, userId)
+                it.lobbyRepository.addPlayerToLobby(lobbyId, user.id)
+
+                notifyLobby(
+                    lobbyId,
+                    LobbyEvent.PlayerJoined(lobbyId, user.id, user.name),
+                )
+
                 success(Unit)
             }
         }
