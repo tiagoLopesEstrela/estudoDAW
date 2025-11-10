@@ -78,7 +78,7 @@ function reduce(state: State, action: Action): State {
             return state
     }
 }
-export function Login() {
+export function LoginPage() {
     const [state, dispatch] = useReducer(reduce, {
         type: 'editing',
         inputs: { name: '', password: '' },
@@ -88,11 +88,11 @@ export function Login() {
     })
     const [,setName] = useAuthentication()
     const location = useLocation()
-    const [connectSSE] = useSSEEmitter()
+    const { connectSSE } = useSSEEmitter()
 
 
     if (state.type === 'redirect') {
-        return <Navigate to={location.state?.source || '/channels'} replace={true} />
+        return <Navigate to={location.state?.source || '/lobbies'} replace={true} />
     }
 
     function handleChange(ev: React.ChangeEvent<HTMLInputElement>) {

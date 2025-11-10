@@ -1,9 +1,9 @@
 // TypeScript
 import React, { useReducer, useEffect } from 'react';
 import { useNavigate, useParams, Link, Navigate } from 'react-router-dom';
-import axios from 'axios';
 import { useAuthentication } from '../../providers/AuthenticationProvider';
 import '../styles/LoginPage.css';
+import axios from "axios";
 
 type RegisterInputs = {
     name: string;
@@ -142,7 +142,7 @@ function reduce(state: State, action: Action): State {
 
 export const RegisterPage: React.FC = () => {
     const navigate = useNavigate();
-    const { isLoggedIn } = useAuthentication();
+    const [user] = useAuthentication();
     const { inviteCode: urlInviteCode } = useParams<{ inviteCode?: string }>();
     const [state, dispatch] = useReducer(reduce, initialState);
 
@@ -153,10 +153,10 @@ export const RegisterPage: React.FC = () => {
     }, [urlInviteCode]);
 
     useEffect(() => {
-        if (isLoggedIn) {
+        if (user) {
             navigate('/lobbies', { replace: true });
         }
-    }, [isLoggedIn, navigate]);
+    }, [user, navigate]);
 
     function computePasswordCriteria(inputs: RegisterInputs): PasswordCriteria {
         const { password, confirmPassword } = inputs;

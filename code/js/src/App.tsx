@@ -1,24 +1,22 @@
 import {createBrowserRouter, RouterProvider} from 'react-router-dom';
 import {AuthenticationProvider} from './providers/AuthenticationProvider';
 import {RequireAuthentication} from './components/auth/RequireAuthentication';
-import {AppLayout} from './layouts/AppLayout';
 
 import {AboutPage} from './pages/AboutPage';
-import {HomePage} from './pages/HomePage';
+import {HomePage} from './components/layout/HomePage.tsx';
 import {InvitationsPage} from './pages/InvitationsPage';
-import {LobbiesPage} from './pages/LobbiesPage';
-import {LobbyCreationPage} from './pages/LobbyCreationPage';
-import {LobbyDetailPage} from './pages/LobbyDetailPage';
+import {LobbiesPage} from './components/lobbies/LobbiesPage.tsx';
+import {LobbyCreationPage} from './components/lobbies/LobbyCreationPage.tsx';
+import {LobbyDetailPage} from './components/lobbies/LobbyDetailPage.tsx';
 import {LoginPage} from './components/auth/LoginPage.tsx';
 import {LogoutPage} from './pages/LogoutPage';
 import {MatchPage} from './pages/MatchPage';
 import {ProfilePage} from './pages/ProfilePage';
 import {RegisterPage} from './components/auth/RegisterPage.tsx';
-import {ErrorPage} from './pages/ErrorPage';
+import {ErrorPage} from './components/error/ErrorPage.tsx';
 
 const router = createBrowserRouter([
     {
-        element: <AppLayout/>,
         errorElement: <ErrorPage/>,
         children: [
             {path: '/', element: <HomePage/>},
