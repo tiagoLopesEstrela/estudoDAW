@@ -1,17 +1,17 @@
 export class MessagesEvent{
     id: number;
     content: string;
-    username: string;
-    channelName: string;
-    channelId: number;
+    name: string;
+    lobbieName: string;
+    lobbieID: number;
     createdAt: string;
 
     constructor(data: any) {
         this.id = data.id;
         this.content = data.content;
-        this.username = data.username;
-        this.channelName = data.channelName;
-        this.channelId = data.channelId;
+        this.name = data.name;
+        this.lobbieName = data.lobbieName;
+        this.lobbieID = data.lobbieID;
         this.createdAt = data.createdAt;
     }
 }

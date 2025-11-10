@@ -1,16 +1,16 @@
 import React from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
-import { useAuth } from '../../providers/AuthenticationProvider';
+import { useAuthentication } from '../../providers/AuthenticationProvider';
 
 export const RequireAuthentication: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
-    const { isLoggedIn } = useAuth();
+    const [ user ] = useAuthentication();
     const loading = false;
 
     if (loading) {
         return <div>Loading...</div>;
     }
 
-    if (!isLoggedIn) {
+    if (!user) {
         return <Navigate to="/login" replace />;
     }
     return children ? <>{children}</> : <Outlet />;

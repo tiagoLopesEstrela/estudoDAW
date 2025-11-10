@@ -1,10 +1,11 @@
-import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './index.css'
+import './styles/index.css'
 import { App } from './App.tsx'
+import {SSEEmitterProvider} from "./providers/SSEContext.tsx";
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+const root = createRoot(document.getElementById('main-div') as HTMLElement)
+root.render(
+    <SSEEmitterProvider>
+        <App />
+    </SSEEmitterProvider>
 )
