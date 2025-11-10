@@ -2,7 +2,7 @@
 import React, { useReducer, useEffect } from 'react';
 import { useNavigate, useParams, Link, Navigate } from 'react-router-dom';
 import axios from 'axios';
-import { useAuth } from '../../providers/AuthenticationProvider';
+import { useAuthentication } from '../../providers/AuthenticationProvider';
 import '../styles/LoginPage.css';
 
 type RegisterInputs = {
@@ -142,7 +142,7 @@ function reduce(state: State, action: Action): State {
 
 export const RegisterPage: React.FC = () => {
     const navigate = useNavigate();
-    const { isLoggedIn } = useAuth();
+    const { isLoggedIn } = useAuthentication();
     const { inviteCode: urlInviteCode } = useParams<{ inviteCode?: string }>();
     const [state, dispatch] = useReducer(reduce, initialState);
 

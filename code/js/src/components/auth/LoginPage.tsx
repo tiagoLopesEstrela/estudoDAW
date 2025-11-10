@@ -4,6 +4,8 @@ import '../../styles/LoginPage.css';
 import React, {useReducer} from "react";
 import {useAuthentication} from "../../providers/AuthenticationProvider.tsx";
 import {useSSEEmitter} from "../../providers/SSEContext.tsx";
+import {isOk} from "../../services/api/utils.ts";
+import authServices from "../../services/api";
 
 type State =
     | {type: 'editing',
@@ -101,7 +103,7 @@ export function Login() {
         ev.preventDefault()
         if (state.type === 'editing') {
             dispatch({ type: 'submit', inputs: state.inputs })
-            const result = await authService.login(state.inputs)
+            const result = await authServices.login(state.inputs)
 
             if (isOk(result)) {
                 setName(state.inputs.name)

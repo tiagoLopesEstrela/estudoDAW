@@ -27,7 +27,7 @@ Authorization: Bearer [TOKEN_SEGUNDO_USER]
 
 ### Primeiro utilizador cria um convite
 POST http://localhost:8080/api/user/invite
-Authorization: Bearer fe-sLvX8j_0S73JLvjsDL2GEQ1yW4KT62uQCCMCTRug=
+Authorization: Bearer HtShD1DW-m-ahuQMqxr9d9LVJh1zvkNpMeNMUup6i1I=
 
 ### Registar segundo utilizador
 POST http://localhost:8080/api/register
@@ -36,7 +36,7 @@ Content-Type: application/json
 {
   "name": "lukaaTeste12345",
   "password": "LukaaaPassword12345!",
-  "inviteCode": "M08110hMdDqvvP0s1PAa6Q"
+  "inviteCode": "7C2CBFnEssUs7eFKurVOXA"
 }
 
 ### Login do segundo utilizador
@@ -54,7 +54,7 @@ Authorization: Bearer 7AwvBOOsq3MhSDsCtQBgAosl4Fldjp6OUcsancjIluw=
 
 ### 6. Primeiro utilizador cria um Lobby
 POST http://localhost:8080/api/lobbies
-Authorization: Bearer fe-sLvX8j_0S73JLvjsDL2GEQ1yW4KT62uQCCMCTRug=
+Authorization: Bearer HtShD1DW-m-ahuQMqxr9d9LVJh1zvkNpMeNMUup6i1I=
 Content-Type: application/json
 
 {
@@ -68,7 +68,7 @@ Content-Type: application/json
 
 ### Segundo utilizador entra no Lobby
 POST http://localhost:8080/api/lobbies/1/join
-Authorization: Bearer LyPJBYq-tH9pbUWVX9Vg8VZR0FSiSPrlH8RyVBYIZ7w=
+Authorization: Bearer kiD_mdwqZthRfxE7l2E_kpm8xtBqOEKzIQHiGM13MDU=
 
 ### Host inicia a Partida
 POST http://localhost:8080/api/lobbies/1/start
@@ -215,6 +215,6 @@ Authorization: Bearer 6MXmB0mfoS0FFxRalmFUnZXN47K82iUVP8CXvNDRY_M=
 # Mantém a ligação aberta para receber Server-Sent Events.
 # Substitua <TOKEN> e <LOBBY_ID>
 GET http://localhost:8080/api/lobbies/1/listen
-Authorization: Bearer fe-sLvX8j_0S73JLvjsDL2GEQ1yW4KT62uQCCMCTRug=
+Authorization: Bearer HtShD1DW-m-ahuQMqxr9d9LVJh1zvkNpMeNMUup6i1I=
 Accept: text/event-stream
 

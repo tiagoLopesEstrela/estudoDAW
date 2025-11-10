@@ -1,11 +1,7 @@
 package poker.events
 
-import java.time.Instant
+import kotlinx.datetime.Instant
 
-/**
- * Define todos os eventos que podem acontecer num Lobby e que
- * os clientes (browsers) precisam de saber.
- */
 sealed class LobbyEvent(
     val type: String,
 ) {

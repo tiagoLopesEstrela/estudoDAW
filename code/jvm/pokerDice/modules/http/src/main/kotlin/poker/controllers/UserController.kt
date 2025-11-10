@@ -1,3 +1,4 @@
+// Kotlin
 package poker.controllers
 
 import kotlinx.datetime.TimeZone
@@ -10,6 +11,8 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
+import poker.NotificationService
 import poker.Routes
 import poker.TokenCreationError
 import poker.TokenExternalInfo
@@ -25,16 +28,22 @@ import poker.model.UserLoginInputModel
 import poker.model.UserLoginOutputModel
 import poker.model.UserProfileOutputModel
 import poker.model.UserRegisterInputModel
+import poker.sse.SseEmitterAdapter
 import poker.user.AuthenticatedUser
 import poker.utils.Either
 import java.time.format.DateTimeFormatter
+import java.util.concurrent.TimeUnit
 
-data class UserRegisterOutputModel(val id: Int, val name: String)
+data class UserRegisterOutputModel(
+    val id: Int,
+    val name: String,
+)
 
 @RestController
 class UserController(
     private val userService: UsersServices,
     private val inviteConfig: InviteDomainConfig,
+    private val notificationService: NotificationService,
 ) {
     @PostMapping(Routes.User.REGISTER)
     fun register(
@@ -104,6 +113,23 @@ class UserController(
                 name = user.name,
             ),
         )
+    }
+
+    @GetMapping(Routes.User.LISTEN)
+    fun listen(authenticatedUser: AuthenticatedUser): ResponseEntity<SseEmitter> {
+        val sseEmitter = SseEmitter(TimeUnit.HOURS.toMillis(1))
+        notificationService.addEventEmitter(
+            SseEmitterAdapter(
+                sseEmitter,
+            ),
+            authenticatedUser.user.id,
+        )
+        return ResponseEntity
+            .status(200)
+            .header("Content-Type", "text/event-stream; charset=utf-8")
+            .header("Connection", "keep-alive")
+            .header("X-Accel-Buffering", "no")
+            .body(sseEmitter)
     }
 
     @PostMapping(Routes.User.INVITE)

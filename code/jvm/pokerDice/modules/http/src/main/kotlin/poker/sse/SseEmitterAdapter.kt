@@ -2,6 +2,7 @@ package poker.sse
 
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 import poker.events.EventEmitter
+import poker.events.GlobalEvent
 import poker.events.LobbyEvent
 
 /**
@@ -36,6 +37,20 @@ class SseEmitterAdapter(
             // Se falhar (ex: cliente desconectou), o onCompletion/onError tratará
             // de remover este listener da lista no LobbyServices.
         }
+    }
+
+    override fun emit(event: GlobalEvent) {
+        val sseEventBuilder =
+            SseEmitter
+                .event()
+                .name(event.type) // ex: "invite_received"
+
+        when (event) {
+            is GlobalEvent.InviteReceived -> sseEventBuilder.data(event)
+            is GlobalEvent.KeepAlive -> sseEventBuilder.comment(event.timestamp.toString())
+        }
+
+        sseEmitter.send(sseEventBuilder)
     }
 
     // Apenas delegamos as chamadas de gestão de ciclo de vida
