@@ -4,8 +4,7 @@ import '../../styles/LoginPage.css';
 import React, {useReducer} from "react";
 import {useAuthentication} from "../../providers/AuthenticationProvider.tsx";
 import {useSSEEmitter} from "../../providers/SSEContext.tsx";
-import {isOk} from "../../services/api/utils.ts";
-import authServices from "../../services/api";
+import {loginApi} from "../../services/api/authServices.ts";
 
 type State =
     | {type: 'editing',
@@ -103,14 +102,19 @@ export function LoginPage() {
         ev.preventDefault()
         if (state.type === 'editing') {
             dispatch({ type: 'submit', inputs: state.inputs })
-            const result = await authServices.login(state.inputs)
-
-            if (isOk(result)) {
+            try {
+                await loginApi(state.inputs.name, state.inputs.password)
+                // mantive o comportamento anterior: armazenar o nome no provider
                 setName(state.inputs.name)
                 await connectSSE()
                 dispatch({ type: 'setRedirect'})
-            } else {
-                dispatch({ type: 'setError', error: result.error })
+            } catch (err: any) {
+                const message =
+                    err?.response?.data?.detail ||
+                    err?.response?.data?.title ||
+                    err?.message ||
+                    'Erro no login. Verifique as credenciais.'
+                dispatch({ type: 'setError', error: message })
             }
         }
     }
