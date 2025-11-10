@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
-import { RequestUri } from "../services/api/RequestUri";
+import {ApiRoutes} from "../services/api/requestUri.ts";
 
 interface BaseEvent {
     type: string;
@@ -51,7 +51,7 @@ export function SSEEmitterProvider({ children }: { children: React.ReactNode }) 
         return new Promise<void>((resolve, reject) => {
             if (!emitterRef.current) {
 
-                emitterRef.current = new EventSource(RequestUri.user.listen, {
+                emitterRef.current = new EventSource(ApiRoutes.user.listen, {
                     withCredentials: true
                 });
 

@@ -1,10 +1,9 @@
-
 import {Link, Navigate, useLocation} from 'react-router-dom';
 import '../../styles/LoginPage.css';
 import React, {useReducer} from "react";
-import {useAuthentication} from "../../providers/AuthenticationProvider.tsx";
-import {useSSEEmitter} from "../../providers/SSEContext.tsx";
-import {loginApi} from "../../services/api/authServices.ts";
+import {useAuthentication} from "../../providers/AuthenticationProvider";
+import {useSSEEmitter} from "../../providers/SSEContext";
+import {authService} from "../../services/api/authServices";
 
 type State =
     | {type: 'editing',
@@ -103,8 +102,11 @@ export function LoginPage() {
         if (state.type === 'editing') {
             dispatch({ type: 'submit', inputs: state.inputs })
             try {
-                await loginApi(state.inputs.name, state.inputs.password)
-                // mantive o comportamento anterior: armazenar o nome no provider
+                await authService.login({
+                    name: state.inputs.name,
+                    password: state.inputs.password
+                });
+
                 setName(state.inputs.name)
                 await connectSSE()
                 dispatch({ type: 'setRedirect'})
@@ -123,18 +125,20 @@ export function LoginPage() {
         ? state.inputs
         : { name: '', password: '' }
 
+    const isLoading = state.type === 'submitting';
+
     return (
-        <div className="container">
-            <h1 className="title">Login</h1>
+        <div className="login-container">
+            <h1 className="login-header">Login</h1>
             <form onSubmit={handleSubmit}>
-                <fieldset disabled={state.type === 'submitting' && state.isLoading}>
-                    <div className="input-container">
+                <fieldset disabled={isLoading}>
+                    <div className="form-group">
                         <div>
                             <label htmlFor="name" className="label">
                                 Name
                             </label>
                             <input
-                                className="input"
+                                className="form-input"
                                 id="name"
                                 type="text"
                                 name="name"
@@ -151,9 +155,9 @@ export function LoginPage() {
                             </label>
                             <div className="password-container">
                                 <input
-                                    className="input"
+                                    className="form-input"
                                     id="password"
-                                    type={state.type === 'editing' && state.showPassword ? "text" : "password"}
+                                    type={(state.type === 'editing' || state.type === 'submitting') && state.showPassword ? "text" : "password"}
                                     name="password"
                                     value={inputs.password}
                                     onChange={handleChange}
@@ -165,28 +169,28 @@ export function LoginPage() {
                                     onClick={() => dispatch({ type: 'togglePassword' })}
                                     className="toggle-password"
                                 >
-                                    {state.type === 'editing' && state.showPassword ? '🙉' : '🙈'}
+                                    {(state.type === 'editing' || state.type === 'submitting') && state.showPassword ? '🙉' : '🙈'}
                                 </button>
                             </div>
                         </div>
 
-                        <button type="submit" className="submit-button">
+                        <button type="submit" className="login-button"> {/* Mudado de 'submit-button' */}
                             Sign In
                         </button>
                     </div>
                 </fieldset>
 
-                <div className="signup-container">
+                <div className="login-footer">
                     <p className="signup-text">
-                        Don't have an account?{' '}
-                        <Link to="/signup" className="signup-link">
+                        Don't have an account?{' '}«
+                        <Link to="/register" className="signup-link">
                             Sign Up
                         </Link>
                     </p>
                 </div>
 
                 {state.type === 'editing' && state.error && (
-                    <div className="error">{state.error}</div>
+                    <div className="error-message">{state.error}</div>
                 )}
 
                 {state.type === 'submitting' && (

@@ -35,7 +35,6 @@ export async function fetchWrapper<T>(
             try {
                 errorData = await response.json();
             } catch {
-                // fallback se o corpo não for JSON
             }
             const msg =
                 errorData?.detail ||

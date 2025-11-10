@@ -1,9 +1,7 @@
-// TypeScript
 import React, { useReducer, useEffect } from 'react';
 import { useNavigate, useParams, Link, Navigate } from 'react-router-dom';
-import { useAuthentication } from '../../providers/AuthenticationProvider';
-import '../styles/LoginPage.css';
-import axios from "axios";
+import {useAuthentication} from "../../providers/AuthenticationProvider.tsx";
+import {authService} from "../../services/api/authServices.ts";
 
 type RegisterInputs = {
     name: string;
@@ -173,7 +171,6 @@ export const RegisterPage: React.FC = () => {
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const field = e.target.name;
         const value = e.target.value;
-        // optimista: atualiza inputs
         dispatch({ type: 'edit', field, value });
 
         if (state.type === 'editing' && (field === 'password' || field === 'confirmPassword')) {
@@ -210,12 +207,11 @@ export const RegisterPage: React.FC = () => {
             const { name, password, inviteCode } = state.inputs;
 
             const runSubmit = async () => {
-                const REGISTER_URL = '/api/users/register';
                 try {
-                    await axios.post(REGISTER_URL, {
+                    await authService.register({
                         name,
                         password,
-                        inviteCode: inviteCode === '' ? null : inviteCode,
+                        inviteCode: inviteCode || null
                     });
                     dispatch({ type: 'submitSuccess' });
                 } catch (err: any) {
@@ -299,7 +295,7 @@ export const RegisterPage: React.FC = () => {
                             {criteria.minLength ? '✓' : '×'} Pelo menos 8 caracteres
                         </li>
                         <li className={criteriaClass(criteria.maxLength)}>
-                            {criteria.maxLength ? '✓' : '×'} Menos de 256 caracteres
+                            {criteria.maxLength ? '✓' : '×'} Menos de 30 caracteres
                         </li>
                         <li className={criteriaClass(criteria.hasNumber)}>
                             {criteria.hasNumber ? '✓' : '×'} Pelo menos 1 número

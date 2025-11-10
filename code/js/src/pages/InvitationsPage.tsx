@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import axios from 'axios';
-import { useAuth } from '../providers/AuthenticationProvider';
+import { useAuthentication } from '../providers/AuthenticationProvider';
 import '../styles/LoginPage.css';
 
 interface InviteResponse {
@@ -9,7 +9,7 @@ interface InviteResponse {
 }
 
 export const InvitationsPage: React.FC = () => {
-    const {token} = useAuth();
+    const [token] = useAuthentication();
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [newInvite, setNewInvite] = useState<InviteResponse | null>(null);
@@ -18,8 +18,6 @@ export const InvitationsPage: React.FC = () => {
         setIsLoading(true);
         setError(null);
         setNewInvite(null);
-
-        // O endpoint 'Routes.User.INVITE' no UserController.kt
         const INVITE_URL = '/api/users/invite';
 
         try {

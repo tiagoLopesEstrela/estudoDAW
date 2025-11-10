@@ -17,25 +17,20 @@ class SseEmitterAdapter(
         val sseEventBuilder =
             SseEmitter
                 .event()
-                .name(event.type) // Define o nome do evento (ex: "player_joined")
+                .name(event.type)
 
         when (event) {
-            // Para estes eventos, enviamos o objeto de dados completo
             is LobbyEvent.PlayerJoined,
             is LobbyEvent.PlayerLeft,
             is LobbyEvent.MatchStarted,
             -> sseEventBuilder.data(event)
 
-            // Para o keep-alive, um simples comentário basta
             is LobbyEvent.KeepAlive -> sseEventBuilder.comment(event.timestamp.toString())
         }
 
         try {
-            // Envia o evento para o cliente
             sseEmitter.send(sseEventBuilder)
         } catch (e: Exception) {
-            // Se falhar (ex: cliente desconectou), o onCompletion/onError tratará
-            // de remover este listener da lista no LobbyServices.
         }
     }
 
@@ -43,7 +38,7 @@ class SseEmitterAdapter(
         val sseEventBuilder =
             SseEmitter
                 .event()
-                .name(event.type) // ex: "invite_received"
+                .name(event.type)
 
         when (event) {
             is GlobalEvent.InviteReceived -> sseEventBuilder.data(event)
@@ -53,7 +48,6 @@ class SseEmitterAdapter(
         sseEmitter.send(sseEventBuilder)
     }
 
-    // Apenas delegamos as chamadas de gestão de ciclo de vida
     override fun onCompletion(callback: () -> Unit) = sseEmitter.onCompletion(callback)
 
     override fun onError(callback: (Throwable) -> Unit) = sseEmitter.onError(callback)

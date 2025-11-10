@@ -15,10 +15,6 @@ export const ApiRoutes = {
         listen: `${BASE_API_URL}/users/listen`,
     },
 
-    /**
-     * Rotas para gerir Lobbies (salas de espera).
-     *
-     */
     lobby: {
         getAll: `${BASE_API_URL}/lobbies`,
         create: `${BASE_API_URL}/lobbies`,
@@ -30,10 +26,6 @@ export const ApiRoutes = {
         listen: (lobbyId: number | string) => `${BASE_API_URL}/lobbies/${lobbyId}/listen`,
     },
 
-    /**
-     * Rotas para interagir com uma Partida (Match) a decorrer.
-     *
-     */
     match: {
         startRound: (matchId: number | string) => `${BASE_API_URL}/matches/${matchId}/rounds`,
         play: (matchId: number | string, roundNumber: number | string) => `${BASE_API_URL}/matches/${matchId}/rounds/${roundNumber}/play`,
