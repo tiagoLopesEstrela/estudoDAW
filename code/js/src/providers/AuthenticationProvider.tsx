@@ -1,78 +1,51 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import axios from 'axios';
-interface UserProfile {
-    name: string;
-    balance: number;
-}
+import React, { createContext, useContext, useState } from 'react';
 
 interface AuthContextType {
-    isLoggedIn: boolean;
-    token: string | null;
-    user: UserProfile | null;
-    login: (name: string, password: string) => Promise<void>;
-    logout: () => void;
+    name: string | undefined;
+    setName: (newName: string) => void;
+    clearName: () => void;
 }
 
-const TOKEN_STORAGE_KEY = 'auth_token';
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const AuthenticationContext = createContext<AuthContextType>({
+    name: undefined,
+    setName: () => {},
+    clearName: () => {},
+});
 
-export const useAuth = () => {
-    const context = useContext(AuthContext);
-    if (!context) {
-        throw new Error('useAuth deve ser usado dentro de um AuthenticationProvider');
-    }
-    return context;
-};
+export function AuthenticationProvider({ children }: { children: React.ReactNode }) {
+    const [name, setName] = useState<string | undefined>(() =>
+        localStorage.getItem('name') || undefined
+    );
 
-export const AuthenticationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
-    const [token, setToken] = useState<string | null>(null);
-    const [user, setUser] = useState<UserProfile | null>(null);
-    useEffect(() => {
-        const storedToken = localStorage.getItem(TOKEN_STORAGE_KEY);
-        if (storedToken) {
-            setToken(storedToken);
-            setIsLoggedIn(true);
-            axios.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
-
-            setUser({ name: 'Loading...', balance: 0 });
-        }
-    }, []);
-
-    const login = async (name: string, password: string): Promise<void> => {
-        const LOGIN_URL = '/api/login';
-        try {
-            const response = await axios.post(LOGIN_URL, { name, password });
-
-            const newToken = response.data.token;
-
-            localStorage.setItem(TOKEN_STORAGE_KEY, newToken);
-            setToken(newToken);
-            setIsLoggedIn(true);
-
-            setUser({ name: response.data.name || name, balance: response.data.balance || 100 });
-
-            axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
-
-        } catch (error) {
-            console.error('Login falhou:', error);
-            throw new Error('Nome de utilizador ou palavra-passe inválidos.');
-        }
+    const clearName = () => {
+        setName(undefined);
+        localStorage.removeItem('name');
     };
 
-    const logout = () => {
-        localStorage.removeItem(TOKEN_STORAGE_KEY);
-        setToken(null);
-        setIsLoggedIn(false);
-        setUser(null);
-        delete axios.defaults.headers.common['Authorization'];
+    const value: AuthContextType = {
+        name: name,
+        setName: (newName: string) => {
+            localStorage.setItem('name', newName);
+            setName(newName);
+        },
+        clearName,
     };
-
-    const value = { isLoggedIn, token, user, login, logout };
 
     return (
-        <AuthContext.Provider value={value}>
+        <AuthenticationContext.Provider value={value}>
             {children}
-        </AuthContext.Provider>
+        </AuthenticationContext.Provider>
     );
-};
+}
+
+export function useAuthentication(): [string | undefined, (username: string) => void, () => void] {
+    const state = useContext(AuthenticationContext);
+
+    return [
+        state.name,
+        (name: string) => {
+            state.setName(name);
+        },
+        state.clearName,
+    ];
+}

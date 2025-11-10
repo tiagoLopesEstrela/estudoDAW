@@ -9,11 +9,11 @@ import {InvitationsPage} from './pages/InvitationsPage';
 import {LobbiesPage} from './pages/LobbiesPage';
 import {LobbyCreationPage} from './pages/LobbyCreationPage';
 import {LobbyDetailPage} from './pages/LobbyDetailPage';
-import {LoginPage} from './pages/LoginPage';
+import {LoginPage} from './components/auth/LoginPage.tsx';
 import {LogoutPage} from './pages/LogoutPage';
 import {MatchPage} from './pages/MatchPage';
 import {ProfilePage} from './pages/ProfilePage';
-import {RegisterPage} from './pages/RegisterPage';
+import {RegisterPage} from './components/auth/RegisterPage.tsx';
 import {ErrorPage} from './pages/ErrorPage';
 
 const router = createBrowserRouter([
