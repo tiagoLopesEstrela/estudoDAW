@@ -16,6 +16,7 @@ type PasswordCriteria = {
     hasNumber: boolean;
     hasUppercase: boolean;
     hasLowercase: boolean;
+    hasSpecialChar: boolean;
     passwordsMatch: boolean;
 };
 
@@ -57,6 +58,7 @@ const initialState: Extract<State, { type: 'editing' }> = {
         hasNumber: false,
         hasUppercase: false,
         hasLowercase: false,
+        hasSpecialChar: false,
         passwordsMatch: false,
     },
     error: null,
@@ -164,6 +166,7 @@ export const RegisterPage: React.FC = () => {
             hasNumber: /\d/.test(password),
             hasUppercase: /[A-Z]/.test(password),
             hasLowercase: /[a-z]/.test(password),
+            hasSpecialChar: /[^A-Za-z0-9]/.test(password),
             passwordsMatch: password === confirmPassword && password.length > 0,
         };
     }
@@ -242,8 +245,7 @@ export const RegisterPage: React.FC = () => {
         ? state.passwordCriteria
         : initialState.passwordCriteria;
 
-    const criteriaClass = (valid: boolean) =>
-        valid ? 'criteria-success' : 'criteria-error';
+
 
     return (
         <div className="login-container">
@@ -290,25 +292,32 @@ export const RegisterPage: React.FC = () => {
                         />
                     </div>
 
-                    <ul className="criteria-list" style={{ listStyleType: 'none', paddingLeft: 0, fontSize: '0.9em' }}>
-                        <li className={criteriaClass(criteria.minLength)}>
-                            {criteria.minLength ? '✓' : '×'} Pelo menos 8 caracteres
-                        </li>
-                        <li className={criteriaClass(criteria.maxLength)}>
-                            {criteria.maxLength ? '✓' : '×'} Menos de 30 caracteres
-                        </li>
-                        <li className={criteriaClass(criteria.hasNumber)}>
-                            {criteria.hasNumber ? '✓' : '×'} Pelo menos 1 número
-                        </li>
-                        <li className={criteriaClass(criteria.hasUppercase)}>
-                            {criteria.hasUppercase ? '✓' : '×'} Pelo menos 1 maiúscula
-                        </li>
-                        <li className={criteriaClass(criteria.hasLowercase)}>
-                            {criteria.hasLowercase ? '✓' : '×'} Pelo menos 1 minúscula
-                        </li>
-                        <li className={criteriaClass(criteria.passwordsMatch)}>
-                            {criteria.passwordsMatch ? '✓' : '×'} As passwords coincidem
-                        </li>
+                    {/* Só mostramos a lista se houver algum requisito em falta */}
+                    <ul className="criteria-list" style={{ listStyleType: 'none', paddingLeft: 0, fontSize: '0.9em', color: '#d9534f' }}>
+
+                        {!criteria.minLength && (
+                            <li>× A password deve ter pelo menos 8 caracteres.</li>
+                        )}
+
+                        {!criteria.hasNumber && (
+                            <li>× Falta um número.</li>
+                        )}
+
+                        {!criteria.hasUppercase && (
+                            <li>× Falta uma letra maiúscula.</li>
+                        )}
+
+                        {!criteria.hasLowercase && (
+                            <li>× Falta uma letra minúscula.</li>
+                        )}
+
+                        {!criteria.hasSpecialChar && (
+                            <li>× Falta um símbolo (ex: ! @ # $).</li>
+                        )}
+
+                        {!criteria.passwordsMatch && state.inputs.confirmPassword.length > 0 && (
+                            <li>× As passwords não coincidem.</li>
+                        )}
                     </ul>
 
                     <div className="form-group">

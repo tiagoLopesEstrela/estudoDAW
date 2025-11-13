@@ -16,7 +16,7 @@ export function HomePage() {
                                     className="w-40 h-40 mx-auto rounded-2xl shadow-lg"
                                 />
                                 <h1 className="text-4xl font-bold text-gray-800 mt-8">
-                                    Welcome to IM System
+                                    Welcome to our PokerDice game
                                 </h1>
                             </div>
                             <Footer />
