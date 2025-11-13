@@ -1,5 +1,5 @@
 import React, { useReducer, useEffect } from 'react';
-import { useNavigate, useParams, Link, Navigate } from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import {useAuthentication} from "../../providers/AuthenticationProvider.tsx";
 import {authService} from "../../services/api/authServices.ts";
 
@@ -33,7 +33,8 @@ type State =
     passwordCriteria: PasswordCriteria;
 }
     | {
-    type: 'redirect';
+    //type: 'redirect';
+    type: 'success';
 };
 
 type Action =
@@ -117,7 +118,7 @@ function reduce(state: State, action: Action): State {
             switch (action.type) {
                 case 'submitSuccess':
                     return {
-                        type: 'redirect',
+                        type: 'success',
                     };
 
                 case 'setError':
@@ -135,7 +136,7 @@ function reduce(state: State, action: Action): State {
                     return state;
             }
 
-        case 'redirect':
+        case 'success':
             return state;
     }
 }
@@ -211,17 +212,23 @@ export const RegisterPage: React.FC = () => {
 
             const runSubmit = async () => {
                 try {
-                    await authService.register({
-                        name,
+                    const result = await authService.register({
+                        name: name.trim(),
                         password,
                         inviteCode: inviteCode || null
                     });
-                    dispatch({ type: 'submitSuccess' });
+                    if (result.success) {
+                        dispatch({ type: 'submitSuccess' });
+                    } else {
+                        throw new Error(result.error)
+                    }
                 } catch (err: any) {
                     console.error('Erro de Registo:', err);
                     const message =
-                        err?.response?.data?.detail ||
-                        err?.response?.data?.title ||
+                        //err?.response?.data?.detail ||
+                        //err?.response?.data?.title ||
+                        //'Erro no registo. Verifique os dados.';
+                        err?.message ||
                         'Erro no registo. Verifique os dados.';
                     dispatch({ type: 'setError', error: message });
                 }
@@ -230,9 +237,26 @@ export const RegisterPage: React.FC = () => {
         }
     }, [state.type, state.type === 'submitting' ? state.inputs : null]);
 
-    if (state.type === 'redirect') {
-        alert('Registo efetuado com sucesso! Por favor, inicie sessão.');
-        return <Navigate to="/login" replace />;
+    if (state.type === 'success') {
+        return (
+            <div className="login-container" style={{ textAlign: 'center' }}>
+                <h1 className="login-header">Bem-vindo! 🎉</h1>
+
+                <div style={{ margin: '30px 0', color: '#2e7d32' }}>
+                    <p style={{ fontSize: '1.1em', marginBottom: '10px' }}>
+                        Registou-se com sucesso.
+                    </p>
+                    <p>A sua conta está pronta a usar.</p>
+                </div>
+
+                <button
+                    onClick={() => navigate('/login', { replace: true })}
+                    className="login-button"
+                >
+                    Ir para o Login
+                </button>
+            </div>
+        );
     }
 
     const isLoading = state.type === 'submitting';
