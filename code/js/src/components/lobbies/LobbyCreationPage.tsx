@@ -4,6 +4,7 @@ import { useAuthentication } from "../../providers/AuthenticationProvider.tsx";
 import { lobbyService, type CreateLobbyCredentials } from "../../services/api/lobbies.ts";
 import '../../styles/lobbyCreation.css';
 import {isOk} from "../../services/api/utils.ts";
+import {AuthenticationNavBar, NavBarBase} from "../layout/NavBar.tsx";
 
 type State =
     | {
@@ -150,9 +151,11 @@ export const LobbyCreationPage: React.FC = () => {
         if (state.type === 'submitting') {
             const runSubmit = async () => {
                 const result = await lobbyService.createLobby(state.inputs);
+                console.log('🔍 Create Lobby Response:', result);
+
                 if (isOk(result)) {
-                    const response = new Lobby(result.value);
-                    dispatch({ type: 'submitSuccess', lobbyId: response.id });
+                    console.log('✅ Lobby created with ID:', result.value.id);
+                    dispatch({ type: 'submitSuccess', lobbyId: result.value.id });
                 } else {
                     const message = result.error || 'Erro ao criar lobby.';
                     dispatch({ type: 'setError', error: message });
@@ -177,6 +180,9 @@ export const LobbyCreationPage: React.FC = () => {
 
     return (
         <div className="lobby-creation-container">
+            <NavBarBase>
+                <AuthenticationNavBar name={user} />
+            </NavBarBase>
             <div className="lobby-creation-wrapper">
                 <h1 className="lobby-creation-header">Criar Novo Lobby</h1>
 

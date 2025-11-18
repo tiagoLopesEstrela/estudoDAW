@@ -2,32 +2,16 @@
 import { Link } from "react-router-dom";
 import { useAuthentication } from "../../providers/AuthenticationProvider.tsx";
 import '../../styles/App.css';
+import {AuthenticationNavBar, NavBarBase, NoAuthenticationNavBar} from "./NavBar.tsx";
 
 export function HomePage() {
     const [user] = useAuthentication();
 
     return (
         <div className="min-h-screen flex flex-col" style={{ backgroundColor: '#242424' }}>
-            <nav className="navbar">
-                <div className="logo-text">
-                    🎲 PokerDice
-                </div>
-                <div className="nav-links">
-                    {user ? (
-                        <>
-                            <span style={{color: 'white', alignSelf: 'center', marginRight: '10px'}}>Olá, {user}</span>
-                            <Link to="/lobbies" className="nav-btn btn-register">Jogar</Link>
-                            <Link to="/profile" className="nav-btn btn-login">Perfil</Link>
-                            <Link to="/logout" className="nav-btn btn-logout">Sair</Link>
-                        </>
-                    ) : (
-                        <>
-                            <Link to="/login" className="nav-btn btn-login">Login</Link>
-                            <Link to="/register" className="nav-btn btn-register">Registar Conta</Link>
-                        </>
-                    )}
-                </div>
-            </nav>
+            <NavBarBase>
+                {user ? <AuthenticationNavBar name={user} /> : <NoAuthenticationNavBar />}
+            </NavBarBase>
 
             <div style={{
                 flexGrow: 1,
@@ -69,29 +53,11 @@ export function HomePage() {
                             className="nav-btn btn-register"
                             style={{ fontSize: '1.1em', padding: '15px 40px', backgroundColor: '#28a745' }}
                         >
-                            Ver Salas Disponíveis
+                            Jogar Agora
                         </Link>
                     )}
-
-                    <Footer />
                 </div>
             </div>
         </div>
-    );
-}
-
-function Footer() {
-    return (
-        <footer style={{
-            marginTop: '80px',
-            borderTop: '1px solid #444',
-            paddingTop: '20px',
-            color: '#666',
-            width: '100%',
-            textAlign: 'center'
-        }}>
-            <p style={{ fontSize: '0.9em', marginBottom: '5px' }}>Desenvolvido por:</p>
-            <p style={{ color: '#888' }}>Luka Roca • Tiago Estrela • Daniel Pereira</p>
-        </footer>
     );
 }

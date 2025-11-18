@@ -29,6 +29,9 @@ export const authService = {
         }).then(result => {
             if (result.success && result.value.token) {
                 localStorage.setItem('authToken', result.value.token);
+                localStorage.setItem('userId', result.value.user.id.toString());
+                localStorage.setItem('userBalance', result.value.user.balance.toString());
+                localStorage.setItem('userName', result.value.user.name);
             }
             return result;
         });

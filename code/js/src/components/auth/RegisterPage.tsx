@@ -2,6 +2,7 @@ import React, { useReducer, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import {useAuthentication} from "../../providers/AuthenticationProvider.tsx";
 import {authService} from "../../services/api/authServices.ts";
+import {NavBarBase, NoAuthenticationNavBar} from "../layout/NavBar.tsx";
 
 type RegisterInputs = {
     name: string;
@@ -273,6 +274,9 @@ export const RegisterPage: React.FC = () => {
 
     return (
         <div className="login-container">
+            <NavBarBase>
+                <NoAuthenticationNavBar />  {/* ← SEMPRE guest, mesmo que já autenticado */}
+            </NavBarBase>
             <h1 className="login-header">Registo</h1>
 
             <form onSubmit={handleSubmit}>

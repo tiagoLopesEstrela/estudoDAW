@@ -4,6 +4,7 @@ import React, {useReducer} from "react";
 import {useAuthentication} from "../../providers/AuthenticationProvider";
 import {useSSEEmitter} from "../../providers/SSEContext";
 import {authService} from "../../services/api/authServices";
+import {NavBarBase, NoAuthenticationNavBar} from "../layout/NavBar.tsx";
 
 type State =
     | {type: 'editing',
@@ -134,6 +135,9 @@ export function LoginPage() {
 
     return (
         <div className="login-container">
+            <NavBarBase>
+                <NoAuthenticationNavBar />
+            </NavBarBase>
             <h1 className="login-header">Login</h1>
             <form onSubmit={handleSubmit}>
                 <fieldset disabled={isLoading}>
@@ -174,13 +178,13 @@ export function LoginPage() {
                                     onClick={() => dispatch({ type: 'togglePassword' })}
                                     className="toggle-password"
                                 >
-                                    {(state.type === 'editing' || state.type === 'submitting') && state.showPassword ? '🙉' : '🙈'}
+                                    {(state.type === 'editing' || state.type === 'submitting') && state.showPassword ? 'Ocultar palavra passe' : 'Ver palavra passe'}
                                 </button>
                             </div>
                         </div>
 
                         <button type="submit" className="login-button"> {/* Mudado de 'submit-button' */}
-                            Sign In
+                            Login
                         </button>
                     </div>
                 </fieldset>

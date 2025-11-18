@@ -1,5 +1,5 @@
-import {fetchWrapper} from "./utils.ts";
-import {ApiRoutes} from "./requestUri.ts";
+import { fetchWrapper, type Result } from "./utils.ts";
+import { ApiRoutes } from "./requestUri.ts";
 
 export interface CreateLobbyCredentials {
     name: string;
@@ -10,18 +10,35 @@ export interface CreateLobbyCredentials {
     timeout: number;
 }
 
+interface LobbyResponse {
+    id: number;
+    name: string;
+    description: string;
+    host: {
+        id: number;
+        name: string;
+    };
+    rounds: number;
+    ante: number;
+    expectedPlayers: number;
+    state: string;
+    players: Array<{
+        id: number;
+        name: string;
+    }>;
+}
+
 export const lobbyService = {
-    createLobby(credentials: CreateLobbyCredentials): Promise<any> {
-        return fetchWrapper(ApiRoutes.lobby.create, {
+    createLobby(credentials: CreateLobbyCredentials): Promise<Result<LobbyResponse>> {
+        return fetchWrapper<LobbyResponse>(ApiRoutes.lobby.create, {
             method: 'POST',
-            body:  JSON.stringify(credentials)
+            body: JSON.stringify(credentials)
         });
     },
 
-    getAllLobbies(): Promise<any> {
+    getAllLobbies(): Promise<Result<any>> {
         return fetchWrapper(ApiRoutes.lobby.getAll, {
             method: 'GET'
         });
     },
-
-}
+};
