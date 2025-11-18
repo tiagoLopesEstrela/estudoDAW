@@ -1,5 +1,4 @@
 import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
-import {ApiRoutes} from "../services/api/requestUri.ts";
 
 interface BaseEvent {
     type: string;
@@ -48,10 +47,15 @@ export function SSEEmitterProvider({ children }: { children: React.ReactNode }) 
     }, []);
 
     const connectSSE = useCallback(() => {
-        return new Promise<void>((resolve, reject) => {
+        return new Promise<void>((resolve) => {
             if (!emitterRef.current) {
+                const token = localStorage.getItem('authToken');
 
-                emitterRef.current = new EventSource(ApiRoutes.user.listen, {
+                const sseUrl = token
+                    ? `/api/users/listen?token=${encodeURIComponent(token)}`
+                    : '/api/users/listen';
+
+                emitterRef.current = new EventSource(sseUrl, {
                     withCredentials: true
                 });
 
@@ -60,9 +64,9 @@ export function SSEEmitterProvider({ children }: { children: React.ReactNode }) 
                     resolve();
                 };
 
-                emitterRef.current.onerror = (error) => {
+                emitterRef.current.onerror = () => {
                     setIsConnected(false);
-                    reject(error);
+                    resolve();
                 };
 
                 emitterRef.current.addEventListener('message', handleMessage);

@@ -107,7 +107,12 @@ export function LoginPage() {
                     password: state.inputs.password
                 });
 
-                setName(state.inputs.name)
+                if (typeof setName === 'function') {
+                    setName(state.inputs.name)
+                } else {
+                    console.warn('setName is not a function:', setName)
+                }
+
                 await connectSSE()
                 dispatch({ type: 'setRedirect'})
             } catch (err: any) {

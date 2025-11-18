@@ -1,5 +1,5 @@
 
-const BASE_API_URL = 'http://localhost:8080/api';
+const BASE_API_URL = '/api';
 
 export const ApiRoutes = {
 
@@ -9,10 +9,10 @@ export const ApiRoutes = {
         login: `${BASE_API_URL}/login`,
         logout: `${BASE_API_URL}/user/logout`,
         getById: (userId: number | string) => `${BASE_API_URL}/user/${userId}`,
-        getByName: (name: string) => `${BASE_API_URL}/users/${name}`,
+        getByName: (name: string) => `${BASE_API_URL}/user/${name}`,
         invite: `${BASE_API_URL}/user/invite`,
         tokenRefresh: `${BASE_API_URL}/token/refresh`,
-        listen: `${BASE_API_URL}/users/listen`,
+        listen: `${BASE_API_URL}/user/listen`,
     },
 
     lobby: {

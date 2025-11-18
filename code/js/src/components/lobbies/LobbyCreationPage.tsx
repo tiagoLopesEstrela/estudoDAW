@@ -1,7 +1,9 @@
 import React, { useReducer, useEffect } from 'react';
 import { useNavigate, Link, Navigate } from 'react-router-dom';
-import {useAuthentication} from "../../providers/AuthenticationProvider.tsx";
-import {lobbyService, type CreateLobbyCredentials} from "../../services/api/lobbies.ts";
+import { useAuthentication } from "../../providers/AuthenticationProvider.tsx";
+import { lobbyService, type CreateLobbyCredentials } from "../../services/api/lobbies.ts";
+import '../../styles/lobbyCreation.css';
+import {isOk} from "../../services/api/utils.ts";
 
 type State =
     | {
@@ -86,6 +88,38 @@ function reduce(state: State, action: Action): State {
     }
 }
 
+class Player {
+    id: number;
+    name: string;
+
+    constructor(data: any) {
+        this.id = data.id;
+        this.name = data.name;
+    }
+}
+export class Lobby {
+    id: number;
+    name: string;
+    description: string;
+    host: Player;
+    rounds: number;
+    ante: number;
+    expectedPlayers: number;
+    state: string;
+    players: Player[];
+
+    constructor(data: any) {
+        this.id = data.id;
+        this.name = data.name;
+        this.description = data.description;
+        this.host = new Player(data.host);
+        this.rounds = data.rounds;
+        this.ante = data.ante;
+        this.expectedPlayers = data.expectedPlayers;
+        this.state = data.state;
+        this.players = data.players.map((p: any) => new Player(p));
+    }
+}
 export const LobbyCreationPage: React.FC = () => {
     useNavigate();
     const [user] = useAuthentication();
@@ -109,24 +143,18 @@ export const LobbyCreationPage: React.FC = () => {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (state.type !== 'editing') return;
-
-        // TODO: Adicionar validação de frontend (ex: nome não pode ser vazio)
-
         dispatch({ type: 'submit' });
     };
 
     useEffect(() => {
         if (state.type === 'submitting') {
             const runSubmit = async () => {
-                try {
-                    const result = await lobbyService.createLobby(state.inputs);
-                    dispatch({ type: 'submitSuccess', lobbyId: result.data.id });
-                } catch (err: any) {
-                    console.error('Erro ao criar Lobby:', err);
-                    const message =
-                        err?.response?.data?.detail ||
-                        err?.response?.data?.title ||
-                        'Erro ao criar lobby.';
+                const result = await lobbyService.createLobby(state.inputs);
+                if (isOk(result)) {
+                    const response = new Lobby(result.value);
+                    dispatch({ type: 'submitSuccess', lobbyId: response.id });
+                } else {
+                    const message = result.error || 'Erro ao criar lobby.';
                     dispatch({ type: 'setError', error: message });
                 }
             };
@@ -148,109 +176,111 @@ export const LobbyCreationPage: React.FC = () => {
         : initialState.inputs;
 
     return (
-        <div className="login-container">
-            <h1 className="login-header">Criar Novo Lobby</h1>
+        <div className="lobby-creation-container">
+            <div className="lobby-creation-wrapper">
+                <h1 className="lobby-creation-header">Criar Novo Lobby</h1>
 
-            <form onSubmit={handleSubmit}>
-                <fieldset disabled={isLoading}>
-                    <div className="form-group">
-                        <label htmlFor="name">Nome do Lobby</label>
-                        <input
-                            id="name"
-                            name="name"
-                            type="text"
-                            value={inputs.name}
-                            onChange={handleChange}
-                            required
-                            className="form-input"
-                        />
-                    </div>
+                <form onSubmit={handleSubmit} className="lobby-creation-form">
+                    <fieldset disabled={isLoading}>
+                        <div className="form-group">
+                            <label htmlFor="name">Nome do Lobby</label>
+                            <input
+                                id="name"
+                                name="name"
+                                type="text"
+                                value={inputs.name}
+                                onChange={handleChange}
+                                required
+                                className="form-input"
+                            />
+                        </div>
 
-                    <div className="form-group">
-                        <label htmlFor="isPublic">Lobby Público?</label>
-                        <input
-                            id="isPublic"
-                            name="isPublic"
-                            type="checkbox"
-                            checked={inputs.isPublic}
-                            onChange={handleChange}
-                            className="form-checkbox"
-                        />
-                    </div>
+                        <div className="form-group">
+                            <label htmlFor="isPublic">Lobby Público?</label>
+                            <input
+                                id="isPublic"
+                                name="isPublic"
+                                type="checkbox"
+                                checked={inputs.isPublic}
+                                onChange={handleChange}
+                                className="form-checkbox"
+                            />
+                        </div>
 
-                    <div className="form-group">
-                        <label htmlFor="rounds">Número de Rondas</label>
-                        <input
-                            id="rounds"
-                            name="rounds"
-                            type="number"
-                            value={inputs.rounds}
-                            onChange={handleChange}
-                            required
-                            min="1"
-                            max="10"
-                            className="form-input"
-                        />
-                    </div>
+                        <div className="form-group">
+                            <label htmlFor="rounds">Número de Rondas</label>
+                            <input
+                                id="rounds"
+                                name="rounds"
+                                type="number"
+                                value={inputs.rounds}
+                                onChange={handleChange}
+                                required
+                                min="1"
+                                max="10"
+                                className="form-input"
+                            />
+                        </div>
 
-                    <div className="form-group">
-                        <label htmlFor="expectedPlayers">Máximo de Jogadores</label>
-                        <input
-                            id="expectedPlayers"
-                            name="expectedPlayers"
-                            type="number"
-                            value={inputs.expectedPlayers}
-                            onChange={handleChange}
-                            required
-                            min="2"
-                            max="8"
-                            className="form-input"
-                        />
-                    </div>
+                        <div className="form-group">
+                            <label htmlFor="expectedPlayers">Máximo de Jogadores</label>
+                            <input
+                                id="expectedPlayers"
+                                name="expectedPlayers"
+                                type="number"
+                                value={inputs.expectedPlayers}
+                                onChange={handleChange}
+                                required
+                                min="2"
+                                max="8"
+                                className="form-input"
+                            />
+                        </div>
 
-                    <div className="form-group">
-                        <label htmlFor="ante">Aposta Inicial (Ante)</label>
-                        <input
-                            id="ante"
-                            name="ante"
-                            type="number"
-                            value={inputs.ante}
-                            onChange={handleChange}
-                            required
-                            min="1"
-                            className="form-input"
-                        />
-                    </div>
+                        <div className="form-group">
+                            <label htmlFor="ante">Aposta Inicial (Ante)</label>
+                            <input
+                                id="ante"
+                                name="ante"
+                                type="number"
+                                value={inputs.ante}
+                                onChange={handleChange}
+                                required
+                                min="1"
+                                className="form-input"
+                            />
+                        </div>
 
-                    <div className="form-group">
-                        <label htmlFor="timeout">Timeout de Início (segundos)</label>
-                        <input
-                            id="timeout"
-                            name="timeout"
-                            type="number"
-                            value={inputs.timeout}
-                            onChange={handleChange}
-                            required
-                            min="30"
-                            className="form-input"
-                        />
-                    </div>
+                        <div className="form-group">
+                            <label htmlFor="timeout">Timeout de Início (segundos)</label>
+                            <input
+                                id="timeout"
+                                name="timeout"
+                                type="number"
+                                value={inputs.timeout}
+                                onChange={handleChange}
+                                required
+                                min="30"
+                                className="form-input"
+                            />
+                        </div>
 
-                    {state.type === 'editing' && state.error && (
-                        <p className="error-message">{state.error}</p>
-                    )}
+                        {state.type === 'editing' && state.error && (
+                            <p className="error-message">{state.error}</p>
+                        )}
 
-                    <button type="submit" disabled={isLoading} className="login-button">
-                        {isLoading ? 'A criar...' : 'Criar Lobby'}
-                    </button>
-                </fieldset>
-            </form>
+                        <button type="submit" disabled={isLoading} className="form-button">
+                            {isLoading ? 'A criar...' : 'Criar Lobby'}
+                        </button>
+                    </fieldset>
+                </form>
 
-            <p className="login-footer">
-                <Link to="/lobbies" style={{ marginLeft: '5px' }}>
-                    Cancelar e voltar
-                </Link>
-            </p>
+                <p className="form-footer">
+                    <Link to="/lobbies" style={{ marginLeft: '5px' }}>
+                        Cancelar e voltar
+                    </Link>
+                </p>
+            </div>
         </div>
     );
 };

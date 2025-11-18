@@ -1,5 +1,6 @@
 import { fetchWrapper, type Result } from './utils';
 import { ApiRoutes } from "./requestUri";
+
 interface LoginCredentials {
     name: string;
     password: string;
@@ -11,11 +12,25 @@ interface RegisterCredentials {
     inviteCode: string | null;
 }
 
+interface LoginResponse {
+    token: string;
+    user: {
+        id: number;
+        name: string;
+        balance: number;
+    };
+}
+
 export const authService = {
-    login(credentials: LoginCredentials): Promise<Result<any>> {
-        return fetchWrapper(ApiRoutes.user.login, {
+    login(credentials: LoginCredentials): Promise<Result<LoginResponse>> {
+        return fetchWrapper<LoginResponse>(ApiRoutes.user.login, {
             method: 'POST',
             body: JSON.stringify(credentials),
+        }).then(result => {
+            if (result.success && result.value.token) {
+                localStorage.setItem('authToken', result.value.token);
+            }
+            return result;
         });
     },
 

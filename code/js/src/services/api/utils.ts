@@ -19,18 +19,27 @@ export async function fetchWrapper<T>(
     options: RequestInit = {}
 ): Promise<Result<T>> {
     try {
-        console.log('fetchWrapper', document.cookie);
+        const token = localStorage.getItem('authToken');
+
+        const headers: Record<string, string> = {
+            'Content-Type': 'application/json',
+        };
+
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+
         const response = await fetch(url, {
             headers: {
-                'Content-Type': 'application/json',
+                ...headers,
                 ...options.headers,
             },
+            credentials: 'include',
             ...options,
         });
 
         if (!response.ok) {
             console.log('fetchWrapper', response.status);
-            console.log('Response headers:', response.headers);
             let errorData: any = null;
             try {
                 errorData = await response.json();

@@ -13,7 +13,7 @@ object Routes {
         const val GET_USER_BY_NAME = "$API_BASE/users/{name}"
         const val INVITE = "$USER_BASE/invite"
         const val TOKEN_REFRESH = "$API_BASE/token/refresh"
-        const val LISTEN = "$USER_BASE/users/listen"
+        const val LISTEN = "$API_BASE/users/listen"
     }
 
     object LOBBY {
