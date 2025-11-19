@@ -319,8 +319,6 @@ export const RegisterPage: React.FC = () => {
                             className="form-input"
                         />
                     </div>
-
-                    {/* Só mostramos a lista se houver algum requisito em falta */}
                     <ul className="criteria-list" style={{ listStyleType: 'none', paddingLeft: 0, fontSize: '0.9em', color: '#d9534f' }}>
 
                         {!criteria.minLength && (
@@ -349,7 +347,7 @@ export const RegisterPage: React.FC = () => {
                     </ul>
 
                     <div className="form-group">
-                        <label htmlFor="inviteCode">Código de Convite (?)</label>
+                        <label htmlFor="inviteCode">Código de Convite </label>
                         <input
                             id="inviteCode"
                             name="inviteCode"
@@ -357,7 +355,6 @@ export const RegisterPage: React.FC = () => {
                             value={inputs.inviteCode}
                             onChange={handleChange}
                             className="form-input"
-                            placeholder="Opcional"
                         />
                     </div>
 

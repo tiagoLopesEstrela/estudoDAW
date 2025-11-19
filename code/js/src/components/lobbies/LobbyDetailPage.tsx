@@ -52,6 +52,22 @@ export const LobbyDetailPage: React.FC = () => {
         }
     }, [lobbyId]);
 
+    const handleJoinLobby = async () => {
+        try {
+            const result = await fetchWrapper(`/api/lobbies/${lobbyId}/join`, {
+                method: 'POST'
+            });
+
+            if (result.success) {
+                window.location.reload();
+            } else {
+                setError(result.error);
+            }
+        } catch (err) {
+            setError('Erro ao entrar no lobby');
+        }
+    };
+
     const handleLeaveLobby = async () => {
         try {
             const result = await fetchWrapper(`/api/lobbies/${lobbyId}/leave`, {
@@ -66,6 +82,10 @@ export const LobbyDetailPage: React.FC = () => {
         } catch (err) {
             setError('Erro ao sair do lobby');
         }
+    };
+
+    const handleCancel = () => {
+        navigate(-1);
     };
 
     if (!user) {
@@ -91,6 +111,10 @@ export const LobbyDetailPage: React.FC = () => {
         );
     }
 
+    const isUserInLobby = lobby.players.some(player => player.name === user);
+    const isLobbyFull = lobby.players.length >= lobby.expectedPlayers;
+    const canJoin = !isUserInLobby && !isLobbyFull && lobby.state === 'OPEN';
+
     return (
         <div className="min-h-screen flex flex-col" style={{ backgroundColor: '#242424' }}>
             <NavBarBase>
@@ -109,7 +133,7 @@ export const LobbyDetailPage: React.FC = () => {
                         Lobby: {lobby.name}
                     </h1>
                     <p style={{ color: '#ccc', fontSize: '1.1em' }}>
-                        À espera que a partida comece (jogadores à espera).
+                        {isUserInLobby ? 'Estás neste lobby' : 'Podes entrar neste lobby'}
                     </p>
                 </div>
 
@@ -151,19 +175,46 @@ export const LobbyDetailPage: React.FC = () => {
                         <div>Rondas: {lobby.rounds}</div>
                         <div>Aposta: {lobby.ante} </div>
                         <div>Jogadores: {lobby.players.length}/{lobby.expectedPlayers}</div>
-                        <div>Estado: {lobby.state}</div>
+                        <div>Estado: {lobby.state === 'OPEN' ? 'Aberto' : 'Fechado'}</div>
                     </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: '15px', justifyContent: 'center' }}>
-
                     <button
-                        onClick={handleLeaveLobby}
-                        className="nav-btn btn-logout"
-                        style={{ padding: '12px 30px' }}
+                        onClick={handleCancel}
+                        style={{
+                            padding: '10px 20px',
+                            backgroundColor: '#6c757d',
+                            color: 'white',
+                            border: 'none',
+                            borderRadius: '5px',
+                            cursor: 'pointer'
+                        }}
                     >
-                        Sair do Lobby
+                        Voltar atrás
                     </button>
+
+                    {isUserInLobby ? (
+                        <button
+                            onClick={handleLeaveLobby}
+                            className="nav-btn btn-logout"
+                            style={{ padding: '12px 30px' }}
+                        >
+                            Sair do Lobby
+                        </button>
+                    ) : (
+                        <button
+                            onClick={handleJoinLobby}
+                            disabled={!canJoin}
+                            className="nav-btn btn-register"
+                            style={{
+                                padding: '12px 30px',
+                                opacity: canJoin ? 1 : 0.5
+                            }}
+                        >
+                            {canJoin ? 'Entrar no Lobby' : 'Lobby Cheio'}
+                        </button>
+                    )}
                 </div>
             </div>
         </div>

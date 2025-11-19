@@ -1,16 +1,21 @@
 
-import { Link } from 'react-router-dom';
+import {useNavigate} from 'react-router-dom';
 import {useAuthentication} from "../providers/AuthenticationProvider.tsx";
 import {AuthenticationNavBar, NavBarBase} from "../components/layout/NavBar.tsx";
 
 export function ProfilePage() {
     const [user] = useAuthentication();
     const userId = localStorage.getItem('userId');
+    const navigate = useNavigate();
     const userBalance = localStorage.getItem('userBalance');
     if (!user) {
         return <div>Redirect to login...</div>;
 
     }
+
+    const handleCancel = () => {
+        navigate(-1);
+    };
 
     return (
         <div className="min-h-screen flex flex-col" style={{ backgroundColor: '#242424' }}>
@@ -62,9 +67,19 @@ export function ProfilePage() {
                     </div>
 
                     <div style={{ display: 'flex', gap: '5px', justifyContent: 'center', marginTop: '30px' }}>
-                        <Link to="/lobbies" className="nav-btn btn-register">
-                            Voltar aos Lobbies
-                        </Link>
+                        <button
+                            onClick={handleCancel}
+                            style={{
+                                padding: '10px 20px',
+                                backgroundColor: '#6c757d',
+                                color: 'white',
+                                border: 'none',
+                                borderRadius: '5px',
+                                cursor: 'pointer'
+                            }}
+                        >
+                            Voltar atrás
+                        </button>
                     </div>
                 </div>
             </div>

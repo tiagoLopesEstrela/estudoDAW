@@ -1,13 +1,14 @@
 package poker.model
 
 import org.springframework.http.ResponseEntity
+import org.springframework.http.ProblemDetail
 import java.net.URI
 
 class Problem(
-    typeUri: URI,
+    val type: URI,
+    val title: String,
+    val detail: String? = null
 ) {
-    val type = typeUri.toASCIIString()
-
     companion object {
         const val MEDIA_TYPE = "application/problem+json"
         private const val BASE_URL = "https://github.com/isel-leic-daw/2025-daw-leic53d-leic53d-02/tree/main/docs/problems/"
@@ -18,26 +19,33 @@ class Problem(
         ) = ResponseEntity
             .status(status)
             .header("Content-Type", MEDIA_TYPE)
-            .body<Any>(problem)
+            .body<Any>(problem.toProblemDetail(status))
 
-        val userAlreadyInvited = Problem(URI("${BASE_URL}user-already-invited"))
-        val notLobbyHost = Problem(URI("${BASE_URL}not-lobby-host"))
-        val notEnoughPlayers = Problem(URI("${BASE_URL}not-enough-players"))
-        val matchAlreadyStarted = Problem(URI("${BASE_URL}match-already-started"))
-        val userAlreadyExists = Problem(URI("${BASE_URL}user-already-exists"))
-        val invitationDontExist = Problem(URI("${BASE_URL}invite-dont-exist"))
-        val invitationRequired = Problem(URI("${BASE_URL}invitation-required"))
-        val invitationExpired = Problem(URI("${BASE_URL}invite-expired"))
-        val invitationUsed = Problem(URI("${BASE_URL}invite-used"))
-        val insecurePassword = Problem(URI("${BASE_URL}insecure-password"))
-        val userOrPasswordAreInvalid = Problem(URI("${BASE_URL}user-or-password-invalid"))
-        val invalidRequestContent = Problem(URI("${BASE_URL}invalid-content"))
-        val lobbyAlreadyExists = Problem(URI("${BASE_URL}lobby-exist"))
-        val nolobbysFound = Problem(URI("${BASE_URL}lobby-not-found"))
-        val userNotInLobby = Problem(URI("${BASE_URL}user-not-in-lobby"))
-        val lobbyIsFull = Problem(URI("${BASE_URL}lobby-is-full"))
-        val matchNotFound = Problem(URI("${BASE_URL}match-not-found"))
-        val roundNotFound = Problem(URI("${BASE_URL}round-not-found"))
-        val notYourTurn = Problem(URI("${BASE_URL}not-your-turn"))
+        val userAlreadyInvited = Problem(URI.create("${BASE_URL}user-already-invited"), "User already invited", "This user has already been invited to the lobby")
+        val notLobbyHost = Problem(URI.create("${BASE_URL}not-lobby-host"), "Not lobby host", "Only the lobby host can perform this action")
+        val notEnoughPlayers = Problem(URI.create("${BASE_URL}not-enough-players"), "Not enough players", "At least 2 players are required to start the match")
+        val matchAlreadyStarted = Problem(URI.create("${BASE_URL}match-already-started"), "Match already started", "The match has already begun")
+        val userAlreadyExists = Problem(URI.create("${BASE_URL}user-already-exists"), "User already exists", "A user with this username already exists")
+        val invitationDontExist = Problem(URI.create("${BASE_URL}invite-dont-exist"), "Invitation not found", "The provided invitation code is invalid")
+        val invitationRequired = Problem(URI.create("${BASE_URL}invitation-required"), "Invitation required", "An invitation code is required for registration")
+        val invitationExpired = Problem(URI.create("${BASE_URL}invite-expired"), "Invitation expired", "The invitation code has expired")
+        val invitationUsed = Problem(URI.create("${BASE_URL}invite-used"), "Invitation already used", "The invitation code has already been used")
+        val insecurePassword = Problem(URI.create("${BASE_URL}insecure-password"), "Insecure password", "Password does not meet security requirements")
+        val userOrPasswordAreInvalid = Problem(URI.create("${BASE_URL}user-or-password-invalid"), "Invalid credentials", "Username or password are incorrect")
+        val invalidRequestContent = Problem(URI.create("${BASE_URL}invalid-content"), "Invalid request content", "The request content is malformed or invalid")
+        val lobbyAlreadyExists = Problem(URI.create("${BASE_URL}lobby-exist"), "Lobby already exists", "A lobby with this name already exists")
+        val nolobbysFound = Problem(URI.create("${BASE_URL}lobby-not-found"), "No lobbies found", "There are no available lobbies")
+        val userNotInLobby = Problem(URI.create("${BASE_URL}user-not-in-lobby"), "User not in lobby", "The user is not a member of this lobby")
+        val lobbyIsFull = Problem(URI.create("${BASE_URL}lobby-is-full"), "Lobby is full", "The lobby has reached its maximum player capacity")
+        val matchNotFound = Problem(URI.create("${BASE_URL}match-not-found"), "Match not found", "The specified match was not found")
+        val roundNotFound = Problem(URI.create("${BASE_URL}round-not-found"), "Round not found", "The specified round was not found")
+        val notYourTurn = Problem(URI.create("${BASE_URL}not-your-turn"), "Not your turn", "It is not your turn to play")
+    }
+    fun toProblemDetail(status: Int): ProblemDetail {
+        val problemDetail = ProblemDetail.forStatus(status)
+        problemDetail.type = this.type
+        problemDetail.title = this.title
+        problemDetail.detail = this.detail
+        return problemDetail
     }
 }

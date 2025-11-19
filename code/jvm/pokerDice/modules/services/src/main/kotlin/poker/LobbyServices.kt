@@ -13,31 +13,23 @@ import transaction.TransactionManager
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
+import kotlin.math.ceil
+import kotlin.math.min
 
 sealed class LobbyError {
     data object LobbyNotFound : LobbyError()
-
     data object LobbyFull : LobbyError()
-
     data object LobbyAlreadyExists : LobbyError()
-
     data object NoLobbiesExist : LobbyError()
-
     data object AlreadyInLobby : LobbyError()
-
     data object NotInLobby : LobbyError()
-
-    data object LobbyHostNotFound : LobbyError()
-
     data object NotLobbyHost : LobbyError()
-
-    data object MatchNotFound : LobbyError()
-
-    // NOVO: Adiciona erros específicos de Match (se necessário) ou confia no Either
-    data object NotEnoughPlayers : LobbyError()
-
-    data object MatchAlreadyStarted : LobbyError()
 }
+
+data class PaginatedLobbies(
+    val items: List<Lobby>,
+    val total: Int
+)
 
 typealias LobbyResult<T> = Either<LobbyError, T>
 
@@ -47,51 +39,35 @@ class LobbyServices(
     private val lobbyDomain: LobbyDomain,
 ) {
     private val lock = ReentrantLock()
-
     private val lobbyListeners = ConcurrentHashMap<Int, MutableList<EventEmitter>>()
 
     fun addLobbyListener(
         lobbyId: Int,
         emitter: EventEmitter,
     ) {
-        // Obtém a lista de listeners para este lobby, ou cria uma nova
-        val listeners =
-            lobbyListeners.computeIfAbsent(lobbyId) {
-                // Usamos uma lista sincronizada para ser thread-safe
-                mutableListOf<EventEmitter>()
-            }
-
-        // Adiciona o novo listener
+        val listeners = lobbyListeners.computeIfAbsent(lobbyId) { mutableListOf<EventEmitter>() }
         synchronized(listeners) {
             listeners.add(emitter)
         }
-
-        // Define o que acontece quando o cliente se desconecta (timeout, fechar browser, etc.)
         val removalCallback: () -> Unit = {
             synchronized(listeners) {
                 listeners.remove(emitter)
             }
         }
-        emitter.onCompletion(removalCallback) // Se fechar normalmente
-        emitter.onError { removalCallback() } // Se der erro
+        emitter.onCompletion(removalCallback)
+        emitter.onError { removalCallback() }
     }
 
     private fun notifyLobby(
         lobbyId: Int,
         event: LobbyEvent,
     ) {
-        // Obtém a lista de listeners atual
         val listeners = lobbyListeners[lobbyId] ?: return
-
-        // Envia o evento para cada um
         synchronized(listeners) {
-            // Iteramos numa cópia para evitar ConcurrentModificationException
-            // se um listener for removido enquanto notificamos
             listeners.toList().forEach { emitter ->
                 try {
                     emitter.emit(event)
                 } catch (e: Exception) {
-                    // Se houver erro, o callback onError será chamado e remove o listener
                 }
             }
         }
@@ -128,18 +104,34 @@ class LobbyServices(
     fun getLobbyById(id: Int): LobbyResult<Lobby> =
         lock.withLock {
             transactionManager.run {
-                val lobby =
-                    it.lobbyRepository.getLobbyById(id)
-                        ?: return@run Either.Left(LobbyError.LobbyNotFound)
+                val lobby = it.lobbyRepository.getLobbyById(id)
+                    ?: return@run Either.Left(LobbyError.LobbyNotFound)
                 success(lobby)
             }
         }
 
-    fun listAvailableLobbies(): LobbyResult<List<Lobby>> =
+    fun listAvailableLobbies(page: Int = 0, pageSize: Int = 20): LobbyResult<PaginatedLobbies> =
         lock.withLock {
             transactionManager.run {
-                val lobbies = it.lobbyRepository.listAvailableLobbies()
-                if (lobbies.isEmpty()) failure(LobbyError.NoLobbiesExist) else success(lobbies)
+                val allLobbies = it.lobbyRepository.listAvailableLobbies()
+
+                if (allLobbies.isEmpty()) {
+                    return@run failure(LobbyError.NoLobbiesExist)
+                }
+
+                val startIndex = page * pageSize
+                val endIndex = min(startIndex + pageSize, allLobbies.size)
+
+                if (startIndex >= allLobbies.size) {
+                    return@run failure(LobbyError.NoLobbiesExist)
+                }
+
+                val paginatedLobbies = allLobbies.subList(startIndex, endIndex)
+
+                success(PaginatedLobbies(
+                    items = paginatedLobbies,
+                    total = allLobbies.size
+                ))
             }
         }
 
@@ -149,9 +141,8 @@ class LobbyServices(
     ): LobbyResult<Unit> =
         lock.withLock {
             transactionManager.run {
-                val lobby =
-                    it.lobbyRepository.getLobbyById(lobbyId)
-                        ?: return@run failure(LobbyError.LobbyNotFound)
+                val lobby = it.lobbyRepository.getLobbyById(lobbyId)
+                    ?: return@run failure(LobbyError.LobbyNotFound)
 
                 if (!lobbyDomain.isPlayerInLobby(lobby, userId)) {
                     return@run failure(LobbyError.NotInLobby)
@@ -167,18 +158,12 @@ class LobbyServices(
                     }
                     it.lobbyRepository.deleteLobby(lobbyId)
                 }
-                notifyLobby(
-                    lobbyId,
-                    LobbyEvent.PlayerLeft(lobbyId, userId, username),
-                )
+                notifyLobby(lobbyId, LobbyEvent.PlayerLeft(lobbyId, userId, username))
                 success(Unit)
             }
         }
 
-    fun notifyPlayerLobbyClosed(
-        playerId: Int,
-        lobbyId: Int,
-    ) {
+    fun notifyPlayerLobbyClosed(playerId: Int, lobbyId: Int) {
         println("A notificar o jogador $playerId: O Lobby $lobbyId foi fechado")
     }
 
@@ -196,9 +181,8 @@ class LobbyServices(
     ): LobbyResult<Unit> =
         lock.withLock {
             transactionManager.run {
-                val lobby =
-                    it.lobbyRepository.getLobbyById(lobbyId)
-                        ?: return@run failure(LobbyError.LobbyNotFound)
+                val lobby = it.lobbyRepository.getLobbyById(lobbyId)
+                    ?: return@run failure(LobbyError.LobbyNotFound)
 
                 if (lobbyDomain.isPlayerInLobby(lobby, user.id)) {
                     return@run failure(LobbyError.AlreadyInLobby)
@@ -209,12 +193,7 @@ class LobbyServices(
                 }
 
                 it.lobbyRepository.addPlayerToLobby(lobbyId, user.id)
-
-                notifyLobby(
-                    lobbyId,
-                    LobbyEvent.PlayerJoined(lobbyId, user.id, user.name),
-                )
-
+                notifyLobby(lobbyId, LobbyEvent.PlayerJoined(lobbyId, user.id, user.name))
                 success(Unit)
             }
         }

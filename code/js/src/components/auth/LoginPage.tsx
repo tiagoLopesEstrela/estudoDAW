@@ -103,26 +103,26 @@ export function LoginPage() {
         if (state.type === 'editing') {
             dispatch({ type: 'submit', inputs: state.inputs })
             try {
-                await authService.login({
+                const result = await authService.login({
                     name: state.inputs.name,
                     password: state.inputs.password
                 });
 
-                if (typeof setName === 'function') {
-                    setName(state.inputs.name)
+                if (result.success) {
+                    if (result.value.token) {
+                        if (typeof setName === 'function') {
+                            setName(state.inputs.name)
+                        }
+                        await connectSSE()
+                        dispatch({ type: 'setRedirect'})
+                    } else {
+                        dispatch({ type: 'setError', error: 'Token não recebido' })
+                    }
                 } else {
-                    console.warn('setName is not a function:', setName)
+                    dispatch({ type: 'setError', error: result.error })
                 }
-
-                await connectSSE()
-                dispatch({ type: 'setRedirect'})
             } catch (err: any) {
-                const message =
-                    err?.response?.data?.detail ||
-                    err?.response?.data?.title ||
-                    err?.message ||
-                    'Erro no login. Verifique as credenciais.'
-                dispatch({ type: 'setError', error: message })
+                dispatch({ type: 'setError', error: 'Erro de conexão'})
             }
         }
     }

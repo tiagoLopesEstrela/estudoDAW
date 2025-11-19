@@ -1,3 +1,5 @@
+import {ErrorMessages, ErrorTypeMap} from "./errorTypes.ts";
+
 export type Result<T> =
     | { success: true; value: T }
     | { success: false; error: string };
@@ -12,6 +14,15 @@ function extractErrorMessage(err: unknown): string {
     } catch {
         return 'Unknown error';
     }
+}
+
+function getErrorMessage(errorData: any): string {
+    if (!errorData?.type) {
+        return errorData?.title || errorData?.detail || errorData?.message || ErrorMessages.GENERAL.UNKNOWN_ERROR;
+    }
+
+    const errorType = errorData.type.split('/').pop();
+    return ErrorTypeMap[errorType] || errorData?.title || errorData.type;
 }
 
 export async function fetchWrapper<T>(
@@ -39,17 +50,11 @@ export async function fetchWrapper<T>(
         });
 
         if (!response.ok) {
-            console.log('fetchWrapper', response.status);
             let errorData: any = null;
             try {
                 errorData = await response.json();
-            } catch {
-            }
-            const msg =
-                errorData?.detail ||
-                errorData?.title ||
-                errorData?.message ||
-                (errorData ? JSON.stringify(errorData) : `Request failed with status ${response.status}`);
+            } catch {}
+            const msg = getErrorMessage(errorData) || `Request failed with status ${response.status}`;
             return { success: false, error: msg };
         }
 

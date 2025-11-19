@@ -13,54 +13,34 @@ interface Lobby {
     state: string;
 }
 
-interface LobbyDetail {
-    id: number;
-    players: Array<{
-        id: number;
-        name: string;
-    }>;
-}
-
 export const LobbiesPage: React.FC = () => {
     const [user] = useAuthentication();
     const [lobbies, setLobbies] = useState<Lobby[]>([]);
-    const [userLobbies, setUserLobbies] = useState<number[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [currentPage, setCurrentPage] = useState(0);
+    const [pageSize] = useState(10);
+    const [totalPages, setTotalPages] = useState(1);
 
     useEffect(() => {
         const fetchData = async () => {
             try {
                 setLoading(true);
+                setError(null);
 
-                const lobbiesResult = await fetchWrapper<any>('/api/lobbies');
-                if (lobbiesResult.success && lobbiesResult.value && Array.isArray(lobbiesResult.value.lobbies)) {
-                    const lobbiesData = lobbiesResult.value.lobbies;
+                const lobbiesResult = await fetchWrapper<any>(`/api/lobbies?page=${currentPage}&pageSize=${pageSize}`);
+
+                if (lobbiesResult.success && lobbiesResult.value) {
+                    const responseData = lobbiesResult.value;
+                    const lobbiesData = responseData.lobbies || [];
                     setLobbies(lobbiesData);
-
-                    const userLobbyIds: number[] = [];
-
-                    for (const lobby of lobbiesData) {
-                        try {
-                            const lobbyDetailResult = await fetchWrapper<LobbyDetail>(`/api/lobbies/${lobby.id}`);
-                            if (lobbyDetailResult.success) {
-                                const userInLobby = lobbyDetailResult.value.players.some(player => player.name === user);
-                                if (userInLobby) {
-                                    userLobbyIds.push(lobby.id);
-                                }
-                            }
-                        } catch (err) {
-                            console.log(`Erro ao verificar lobby ${lobby.id}`);
-                        }
-                    }
-
-                    setUserLobbies(userLobbyIds);
-                } else {
-                    setError('Erro ao carregar lobbies');
+                    setTotalPages(responseData.totalPages || 1);
+                } else if (!lobbiesResult.success && lobbiesResult.error !== "Lobby não encontrado") {
+                    setError(lobbiesResult.error);
                 }
 
             } catch (err) {
-                setError('Erro ao carregar dados');
+                console.error('Erro ao carregar dados:', err);
             } finally {
                 setLoading(false);
             }
@@ -69,24 +49,7 @@ export const LobbiesPage: React.FC = () => {
         if (user) {
             fetchData();
         }
-    }, [user]);
-
-    const handleJoinLobby = async (lobbyId: number) => {
-        try {
-            const result = await fetchWrapper(`/api/lobbies/${lobbyId}/join`, {
-                method: 'POST'
-            });
-
-            if (result.success) {
-                setUserLobbies(prev => [...prev, lobbyId]);
-                window.location.href = `/lobby/${lobbyId}`;
-            } else {
-                setError(result.error);
-            }
-        } catch (err) {
-            setError('Erro ao entrar no lobby');
-        }
-    };
+    }, [user, currentPage, pageSize]);
 
     if (!user) {
         return (
@@ -144,7 +107,7 @@ export const LobbiesPage: React.FC = () => {
                     </div>
                 )}
 
-                {!loading && lobbies.length === 0 && !error && (
+                {!loading && lobbies.length === 0 && (
                     <div style={{
                         backgroundColor: '#2d2d2d',
                         color: '#ccc',
@@ -157,53 +120,88 @@ export const LobbiesPage: React.FC = () => {
                     </div>
                 )}
 
-                <div style={{ display: 'grid', gap: '15px' }}>
-                    {lobbies.map(lobby => {
-                        const userInLobby = userLobbies.includes(lobby.id);
+                {lobbies.length > 0 && (
+                    <>
+                        <div style={{ display: 'grid', gap: '15px', marginBottom: '20px' }}>
+                            {lobbies.map(lobby => (
+                                <div
+                                    key={lobby.id}
+                                    style={{
+                                        backgroundColor: '#2d2d2d',
+                                        padding: '20px',
+                                        borderRadius: '10px',
+                                        border: '1px solid #444',
+                                        color: 'white'
+                                    }}
+                                >
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <div>
+                                            <h3 style={{ color: '#007bff', margin: '0 0 10px 0' }}>
+                                                {lobby.name}
+                                            </h3>
+                                            <div style={{ display: 'flex', gap: '20px', fontSize: '0.9em' }}>
+                                                <span>👤 Host: {lobby.hostUsername}</span>
+                                                <span>🎯 Jogadores: {lobby.currentPlayerCount}/{lobby.expectedPlayers}</span>
+                                                <span>📊 Estado: {lobby.state === 'OPEN' ? 'Aberto' : lobby.state === 'FULL' ? 'Cheio' : 'Fechado'}</span>
+                                            </div>
+                                        </div>
 
-                        return (
-                            <div
-                                key={lobby.id}
+                                        <Link
+                                            to={`/lobby/${lobby.id}`}
+                                            className="nav-btn btn-register"
+                                            style={{
+                                                padding: '10px 20px',
+                                                textDecoration: 'none',
+                                                display: 'inline-block',
+                                                textAlign: 'center'
+                                            }}
+                                        >
+                                            Ver
+                                        </Link>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '20px', marginTop: '30px' }}>
+                            <button
+                                onClick={() => setCurrentPage(prev => Math.max(0, prev - 1))}
+                                disabled={currentPage === 0}
                                 style={{
-                                    backgroundColor: '#2d2d2d',
-                                    padding: '20px',
-                                    borderRadius: '10px',
-                                    border: '1px solid #444',
-                                    color: 'white'
+                                    padding: '10px 20px',
+                                    backgroundColor: currentPage === 0 ? '#6c757d' : '#007bff',
+                                    color: 'white',
+                                    border: 'none',
+                                    borderRadius: '5px',
+                                    cursor: currentPage === 0 ? 'not-allowed' : 'pointer',
+                                    opacity: currentPage === 0 ? 0.5 : 1
                                 }}
                             >
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <div>
-                                        <h3 style={{ color: '#007bff', margin: '0 0 10px 0' }}>
-                                            {lobby.name}
-                                        </h3>
-                                        <div style={{ display: 'flex', gap: '20px', fontSize: '0.9em' }}>
-                                            <span>👤 Host: {lobby.hostUsername}</span>
-                                            <span>🎯 Jogadores: {lobby.currentPlayerCount}/{lobby.expectedPlayers}</span>
-                                            <span>📊 Estado: {lobby.state === 'OPEN' ? 'Aberto' : lobby.state === 'FULL' ? 'Cheio' : 'Fechado'}</span>
-                                        </div>
-                                    </div>
+                                Anterior
+                            </button>
 
-                                    <button
-                                        onClick={() => handleJoinLobby(lobby.id)}
-                                        disabled={lobby.state !== 'OPEN' || lobby.currentPlayerCount >= lobby.expectedPlayers || userInLobby}
-                                        className="nav-btn btn-register"
-                                        style={{
-                                            padding: '10px 20px',
-                                            opacity: (lobby.state !== 'OPEN' || lobby.currentPlayerCount >= lobby.expectedPlayers || userInLobby) ? 0.5 : 1
-                                        }}
-                                    >
-                                        {userInLobby ? 'Já se encontra neste lobby' :
-                                            lobby.state === 'OPEN' && lobby.currentPlayerCount < lobby.expectedPlayers ? 'Entrar' :
-                                                lobby.state === 'OPEN' && lobby.currentPlayerCount >= lobby.expectedPlayers ? 'Cheio, pronto a começar' :
-                                                    lobby.state === 'FULL' ? 'Cheio, pronto a começar' :
-                                                        'Este lobby encontra-se fechado'}
-                                    </button>
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
+                            <span style={{ color: 'white' }}>
+                                Página {currentPage + 1} de {totalPages}
+                            </span>
+
+                            <button
+                                onClick={() => setCurrentPage(prev => prev + 1)}
+                                disabled={currentPage >= totalPages - 1}
+                                style={{
+                                    padding: '10px 20px',
+                                    backgroundColor: currentPage >= totalPages - 1 ? '#6c757d' : '#007bff',
+                                    color: 'white',
+                                    border: 'none',
+                                    borderRadius: '5px',
+                                    cursor: currentPage >= totalPages - 1 ? 'not-allowed' : 'pointer',
+                                    opacity: currentPage >= totalPages - 1 ? 0.5 : 1
+                                }}
+                            >
+                                Próxima
+                            </button>
+                        </div>
+                    </>
+                )}
             </div>
         </div>
     );

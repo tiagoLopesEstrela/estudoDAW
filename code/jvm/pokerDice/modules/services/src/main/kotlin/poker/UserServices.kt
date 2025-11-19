@@ -109,7 +109,6 @@ class UsersServices(
                     createdAt = clock.now(),
                 )
             }
-        // ALTERAÇÃO 2: Retorna o código e o objeto Invite completo
         return Pair(plainTextCode, createdInvite)
     }
 

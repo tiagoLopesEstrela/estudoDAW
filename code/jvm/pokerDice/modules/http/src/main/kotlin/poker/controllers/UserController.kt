@@ -1,4 +1,3 @@
-// Kotlin
 package poker.controllers
 
 import kotlinx.datetime.TimeZone
@@ -28,16 +27,12 @@ import poker.model.UserLoginInputModel
 import poker.model.UserLoginOutputModel
 import poker.model.UserProfileOutputModel
 import poker.model.UserRegisterInputModel
+import poker.model.UserRegisterOutputModel
 import poker.sse.SseEmitterAdapter
 import poker.user.AuthenticatedUser
 import poker.utils.Either
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
-
-data class UserRegisterOutputModel(
-    val id: Int,
-    val name: String,
-)
 
 @RestController
 class UserController(
@@ -45,7 +40,7 @@ class UserController(
     private val inviteConfig: InviteDomainConfig,
     private val notificationService: NotificationService,
 ) {
-    @PostMapping(Routes.User.REGISTER)
+    @PostMapping(Routes.User.REGISTER, consumes = ["application/json"], produces = ["application/json"])
     fun register(
         @RequestBody input: UserRegisterInputModel,
     ): ResponseEntity<*> {
@@ -56,6 +51,7 @@ class UserController(
                 ResponseEntity
                     .status(201)
                     .header("Location", "${Routes.User.GET_USER_BY_NAME}/${user.name}")
+                    .header("Cache-Control", "no-store")
                     .body(UserRegisterOutputModel(id = user.id, name = user.name))
             }
             is Either.Left -> {
@@ -63,16 +59,16 @@ class UserController(
                 when (error) {
                     UserError.UserAlreadyExists -> Problem.response(409, Problem.userAlreadyExists)
                     UserError.InsecurePassword -> Problem.response(400, Problem.insecurePassword)
-                    UserError.InvitationDontExist -> Problem.response(400, Problem.invitationDontExist)
-                    UserError.InvitationExpired -> Problem.response(400, Problem.invitationExpired)
-                    UserError.InvitationUsed -> Problem.response(400, Problem.invitationUsed)
-                    UserError.InvitationRequired -> Problem.response(400, Problem.invitationRequired)
+                    UserError.InvitationDontExist -> Problem.response(404, Problem.invitationDontExist)
+                    UserError.InvitationExpired -> Problem.response(410, Problem.invitationExpired)
+                    UserError.InvitationUsed -> Problem.response(409, Problem.invitationUsed)
+                    UserError.InvitationRequired -> Problem.response(403, Problem.invitationRequired)
                 }
             }
         }
     }
 
-    @PostMapping(Routes.User.LOGIN)
+    @PostMapping(Routes.User.LOGIN, consumes = ["application/json"], produces = ["application/json"])
     fun login(
         @RequestBody input: UserLoginInputModel,
     ): ResponseEntity<*> {
@@ -90,38 +86,35 @@ class UserController(
                                 balance = user.balance,
                             ),
                     )
-                ResponseEntity.status(200).body(response)
+                ResponseEntity.status(200)
+                    .header("Cache-Control", "no-store")
+                    .body(response)
             }
             is Either.Left ->
                 when (res.value) {
                     TokenCreationError.UserOrPasswordAreInvalid ->
-                        Problem.response(400, Problem.userOrPasswordAreInvalid)
+                        Problem.response(401, Problem.userOrPasswordAreInvalid)
                 }
         }
     }
 
-    @GetMapping(Routes.User.GET_USER_BY_NAME)
+    @GetMapping(Routes.User.GET_USER_BY_NAME, produces = ["application/json"])
     fun getUserByName(
         @PathVariable name: String,
     ): ResponseEntity<UserProfileOutputModel> {
         val user =
             userService.getUserByName(name)
                 ?: return ResponseEntity.notFound().build()
-        return ResponseEntity.ok(
-            UserProfileOutputModel(
-                id = user.id,
-                name = user.name,
-            ),
-        )
+        return ResponseEntity.ok()
+            .header("Cache-Control", "public, max-age=300")
+            .body(UserProfileOutputModel(id = user.id, name = user.name))
     }
 
     @GetMapping(Routes.User.LISTEN)
     fun listen(authenticatedUser: AuthenticatedUser): ResponseEntity<SseEmitter> {
         val sseEmitter = SseEmitter(TimeUnit.HOURS.toMillis(1))
         notificationService.addEventEmitter(
-            SseEmitterAdapter(
-                sseEmitter,
-            ),
+            SseEmitterAdapter(sseEmitter),
             authenticatedUser.user.id,
         )
         return ResponseEntity
@@ -129,55 +122,55 @@ class UserController(
             .header("Content-Type", "text/event-stream; charset=utf-8")
             .header("Connection", "keep-alive")
             .header("X-Accel-Buffering", "no")
+            .header("Cache-Control", "no-store")
             .body(sseEmitter)
     }
 
-    @PostMapping(Routes.User.INVITE)
+    @PostMapping(Routes.User.INVITE, produces = ["application/json"])
     fun createInvite(userAuthenticatedUser: AuthenticatedUser): ResponseEntity<*> {
         val (plainTextCode, createdInvite) = userService.createInvite(userAuthenticatedUser.user.id)
 
         val expiresAtInstant = createdInvite.createdAt + inviteConfig.validityDuration
-
         val localExpiresAt = expiresAtInstant.toLocalDateTime(TimeZone.currentSystemDefault())
         val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
-
         val formattedDate = localExpiresAt.toJavaLocalDateTime().format(formatter)
 
-        val responseBody =
-            InviteOutputModel(
-                inviteCode = plainTextCode,
-                expiresAt = formattedDate,
-            )
+        val responseBody = InviteOutputModel(inviteCode = plainTextCode, expiresAt = formattedDate)
 
-        return ResponseEntity.status(201).body(responseBody)
+        return ResponseEntity.status(201)
+            .header("Cache-Control", "no-store")
+            .body(responseBody)
     }
 
-    @PostMapping(Routes.User.TOKEN_REFRESH)
+    @PostMapping(Routes.User.TOKEN_REFRESH, produces = ["application/json"])
     fun refreshToken(
         @RequestHeader("Authorization") authorizationHeader: String,
     ): ResponseEntity<TokenExternalInfo> {
         val oldToken = authorizationHeader.removePrefix("Bearer ").trim()
-        val newTokenInfo =
-            userService.refreshToken(oldToken)
-                ?: return ResponseEntity.status(401).build()
-        return ResponseEntity.ok(newTokenInfo)
+        val newTokenInfo = userService.refreshToken(oldToken)
+            ?: return ResponseEntity.status(401).build()
+        return ResponseEntity.ok()
+            .header("Cache-Control", "no-store")
+            .body(newTokenInfo)
     }
 
-    @PostMapping(Routes.User.LOGOUT)
+    @PostMapping(Routes.User.LOGOUT, produces = ["application/json"])
     fun logout(
         @RequestHeader("Authorization") authorizationHeader: String,
     ): ResponseEntity<LogoutDetailOutputModel> {
         val token = authorizationHeader.removePrefix("Bearer ").trim()
         userService.revokeToken(token)
-        return ResponseEntity.ok(
-            LogoutDetailOutputModel(token = token),
-        )
+        return ResponseEntity.ok()
+            .header("Cache-Control", "no-store")
+            .body(LogoutDetailOutputModel(token = token))
     }
 
-    @GetMapping(Routes.User.PROFILE)
+    @GetMapping(Routes.User.PROFILE, produces = ["application/json"])
     fun getMyProfile(userAuthenticatedUser: AuthenticatedUser): ResponseEntity<UserProfileOutputModel> {
         val user = userAuthenticatedUser.user
         val userProfile = UserProfileOutputModel(id = user.id, name = user.name)
-        return ResponseEntity.ok(userProfile)
+        return ResponseEntity.ok()
+            .header("Cache-Control", "public, max-age=300")
+            .body(userProfile)
     }
 }
