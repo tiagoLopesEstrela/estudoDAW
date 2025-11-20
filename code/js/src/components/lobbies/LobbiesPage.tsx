@@ -28,15 +28,18 @@ export const LobbiesPage: React.FC = () => {
                 setLoading(true);
                 setError(null);
 
-                const lobbiesResult = await fetchWrapper<any>(`/api/lobbies?page=${currentPage}&pageSize=${pageSize}`);
+                const result = await fetchWrapper<any>(`/api/lobbies?page=${currentPage}&pageSize=${pageSize}`);
 
-                if (lobbiesResult.success && lobbiesResult.value) {
-                    const responseData = lobbiesResult.value;
-                    const lobbiesData = responseData.lobbies || [];
+                if (result.success) {
+                    const responseData = result.value;
+                    const lobbiesData = responseData.items || responseData.lobbies || [];
                     setLobbies(lobbiesData);
                     setTotalPages(responseData.totalPages || 1);
-                } else if (!lobbiesResult.success && lobbiesResult.error !== "Lobby não encontrado") {
-                    setError(lobbiesResult.error);
+                } else {
+                    const errorResult = result as { success: false; error: string };
+                    if (errorResult.error !== "Lobby não encontrado") {
+                        setError(errorResult.error);
+                    }
                 }
 
             } catch (err) {
@@ -50,6 +53,26 @@ export const LobbiesPage: React.FC = () => {
             fetchData();
         }
     }, [user, currentPage, pageSize]);
+
+    const handleDeleteLobby = async (lobbyId: number, lobbyName: string) => {
+        if (!window.confirm(`Tens a certeza que queres apagar o lobby "${lobbyName}"?`)) {
+            return;
+        }
+
+        try {
+            const result = await fetchWrapper(`/api/lobbies/${lobbyId}/delete`, {
+                method: 'DELETE'
+            });
+
+            if (result.success) {
+                setLobbies(prev => prev.filter(lobby => lobby.id !== lobbyId));
+            } else {
+                setError(result.error);
+            }
+        } catch (err) {
+            setError('Erro ao apagar lobby');
+        }
+    };
 
     if (!user) {
         return (
@@ -146,18 +169,33 @@ export const LobbiesPage: React.FC = () => {
                                             </div>
                                         </div>
 
-                                        <Link
-                                            to={`/lobby/${lobby.id}`}
-                                            className="nav-btn btn-register"
-                                            style={{
-                                                padding: '10px 20px',
-                                                textDecoration: 'none',
-                                                display: 'inline-block',
-                                                textAlign: 'center'
-                                            }}
-                                        >
-                                            Ver
-                                        </Link>
+                                        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                                            <Link
+                                                to={`/lobby/${lobby.id}`}
+                                                className="nav-btn btn-register"
+                                                style={{
+                                                    padding: '10px 20px',
+                                                    textDecoration: 'none',
+                                                    display: 'inline-block',
+                                                    textAlign: 'center'
+                                                }}
+                                            >
+                                                Ver
+                                            </Link>
+                                            <button
+                                                onClick={() => handleDeleteLobby(lobby.id, lobby.name)}
+                                                style={{
+                                                    padding: '10px 20px',
+                                                    backgroundColor: '#dc3545',
+                                                    color: 'white',
+                                                    border: 'none',
+                                                    borderRadius: '5px',
+                                                    cursor: 'pointer'
+                                                }}
+                                            >
+                                                Apagar
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             ))}

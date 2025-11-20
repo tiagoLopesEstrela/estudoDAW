@@ -34,13 +34,22 @@ export async function fetchWrapper<T>(
 
         const headers: Record<string, string> = {
             'Content-Type': 'application/json',
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache',
+            'Expires': '0',
         };
 
         if (token) {
             headers['Authorization'] = `Bearer ${token}`;
         }
 
-        const response = await fetch(url, {
+        let finalUrl = url;
+        if (!options.method || options.method === 'GET') {
+            const separator = url.includes('?') ? '&' : '?';
+            finalUrl = `${url}${separator}_=${Date.now()}`;
+        }
+
+        const response = await fetch(finalUrl, {
             headers: {
                 ...headers,
                 ...options.headers,

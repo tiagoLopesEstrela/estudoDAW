@@ -10,7 +10,6 @@ export function ProfilePage() {
     const userBalance = localStorage.getItem('userBalance');
     if (!user) {
         return <div>Redirect to login...</div>;
-
     }
 
     const handleCancel = () => {

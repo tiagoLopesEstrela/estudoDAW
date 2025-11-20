@@ -69,6 +69,16 @@ export const LobbyDetailPage: React.FC = () => {
     };
 
     const handleLeaveLobby = async () => {
+        const isHost = lobby?.host.name === user;
+
+        const message = isHost
+            ? `És o host deste lobby! Se saíres, o lobby será APAGADO permanentemente. Tens a certeza?`
+            : `Tens a certeza que queres sair do lobby "${lobby?.name}"?`;
+
+        if (!window.confirm(message)) {
+            return;
+        }
+
         try {
             const result = await fetchWrapper(`/api/lobbies/${lobbyId}/leave`, {
                 method: 'POST'
@@ -198,9 +208,12 @@ export const LobbyDetailPage: React.FC = () => {
                         <button
                             onClick={handleLeaveLobby}
                             className="nav-btn btn-logout"
-                            style={{ padding: '12px 30px' }}
+                            style={{
+                                padding: '12px 30px',
+                                backgroundColor: lobby.host.name === user ? '#dc3545' : '#6c757d'
+                            }}
                         >
-                            Sair do Lobby
+                            {lobby.host.name === user ? 'Sair do Lobby' : '🚪 Sair do Lobby'}
                         </button>
                     ) : (
                         <button

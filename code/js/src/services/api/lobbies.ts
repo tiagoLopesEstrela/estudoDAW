@@ -41,4 +41,10 @@ export const lobbyService = {
             method: 'GET'
         });
     },
+
+    deleteLobby(lobbyId: number): Promise<Result<any>> {
+        return fetchWrapper(ApiRoutes.lobby.delete(lobbyId), {
+            method: 'DELETE'
+        });
+    }
 };

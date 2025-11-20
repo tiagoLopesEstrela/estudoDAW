@@ -9,7 +9,6 @@ object Routes {
         const val REGISTER = "$API_BASE/register"
         const val LOGIN = "$API_BASE/login"
         const val LOGOUT = "$USER_BASE/logout"
-        const val GET_USER_BY_ID = "$USER_BASE/{userId}"
         const val GET_USER_BY_NAME = "$API_BASE/users/{name}"
         const val INVITE = "$USER_BASE/invite"
         const val TOKEN_REFRESH = "$API_BASE/token/refresh"

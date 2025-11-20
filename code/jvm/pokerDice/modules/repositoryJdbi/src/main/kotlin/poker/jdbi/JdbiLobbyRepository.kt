@@ -121,8 +121,14 @@ class JdbiLobbyRepository(
     }
 
     override fun listAvailableLobbies(): List<Lobby> {
-        val ids = handle.createQuery("SELECT id FROM dbo.LOBBY").mapTo(Int::class.java).list()
-        return ids.mapNotNull { getLobbyById(it) }
+        return handle.createQuery("""
+        SELECT id FROM dbo.LOBBY 
+        WHERE status = 'OPEN' 
+        AND is_public = true
+    """).mapTo(Int::class.java)
+            .list()
+            .mapNotNull { getLobbyById(it) }
+            .filter { it.status == LobbyStatus.OPEN }
     }
 
     override fun addPlayerToLobby(
