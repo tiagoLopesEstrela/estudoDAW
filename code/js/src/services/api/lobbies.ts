@@ -28,6 +28,12 @@ interface LobbyResponse {
     }>;
 }
 
+
+
+export interface MatchStartedResponse {
+    matchId: number;
+}
+
 export const lobbyService = {
     createLobby(credentials: CreateLobbyCredentials): Promise<Result<LobbyResponse>> {
         return fetchWrapper<LobbyResponse>(ApiRoutes.lobby.create, {
@@ -46,5 +52,11 @@ export const lobbyService = {
         return fetchWrapper(ApiRoutes.lobby.delete(lobbyId), {
             method: 'DELETE'
         });
-    }
+    },
+
+    startMatch(lobbyId: number): Promise<Result<MatchStartedResponse>> {
+        return fetchWrapper(ApiRoutes.lobby.start(lobbyId), {
+            method: 'POST'
+        });
+    },
 };

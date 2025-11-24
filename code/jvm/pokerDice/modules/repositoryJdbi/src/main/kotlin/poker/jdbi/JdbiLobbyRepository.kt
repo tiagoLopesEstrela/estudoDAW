@@ -123,8 +123,7 @@ class JdbiLobbyRepository(
     override fun listAvailableLobbies(): List<Lobby> {
         return handle.createQuery("""
         SELECT id FROM dbo.LOBBY 
-        WHERE status = 'OPEN' 
-        AND is_public = true
+        WHERE status = 'OPEN'
     """).mapTo(Int::class.java)
             .list()
             .mapNotNull { getLobbyById(it) }
