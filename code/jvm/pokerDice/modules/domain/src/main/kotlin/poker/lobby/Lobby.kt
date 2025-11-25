@@ -4,6 +4,7 @@ import poker.user.User
 import poker.utils.ExpectedPlayers
 import poker.utils.Id
 import poker.utils.Name
+import java.time.Instant
 import kotlin.time.Duration
 
 enum class LobbyStatus {
@@ -21,6 +22,7 @@ data class Lobby(
     val players: List<User>,
     val expectedPlayers: ExpectedPlayers,
     val timeout: Duration,
+    val createdAt: Instant,
     val ante: Int = 1,
     var status: LobbyStatus = LobbyStatus.OPEN,
 ) {

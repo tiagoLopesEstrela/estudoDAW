@@ -4,17 +4,19 @@ import org.springframework.stereotype.Component
 import poker.match.Match
 import poker.match.MatchStatus
 import poker.user.User
+import java.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
 
 @Component
 class LobbyDomain {
     fun canStartMatch(
         lobby: Lobby,
-        currentTime: Long,
+        now: Instant,
     ): Boolean {
         val minPlayersMet = lobby.players.size >= 2
         val fullLobby = lobby.players.size == lobby.expectedPlayers.count
-        val timeoutElapsed = currentTime.milliseconds.inWholeMilliseconds >= lobby.timeout.inWholeMilliseconds
+        val deadLine = lobby.createdAt.plusMillis(lobby.timeout.inWholeMilliseconds)
+        val timeoutElapsed = now.isAfter(deadLine)
         return minPlayersMet && (fullLobby || timeoutElapsed)
     }
 

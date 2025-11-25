@@ -11,6 +11,7 @@ import poker.utils.Id
 import poker.utils.Name
 import transaction.repository.LobbyRepository
 import kotlin.time.Duration.Companion.milliseconds
+import java.time.Instant
 
 class JdbiLobbyRepository(
     private val handle: Handle,
@@ -57,7 +58,7 @@ class JdbiLobbyRepository(
             handle
                 .createQuery(
                     """
-            SELECT id, name, description, hostId, rounds, expectedPlayers, ante, state, COALESCE(timeout,0) AS timeout
+            SELECT id, name, description, hostId, rounds, expectedPlayers, ante, state, COALESCE(timeout,0) AS timeout, created_at
             FROM dbo.LOBBY
             WHERE id = :id
         """,
@@ -73,6 +74,7 @@ class JdbiLobbyRepository(
                         ante = rs.getInt("ante"),
                         state = rs.getString("state"),
                         timeout = rs.getLong("timeout"),
+                        createdAt = rs.getTimestamp("created_at").toInstant()
                     )
                 }.singleOrNull() ?: return null
 
@@ -117,6 +119,7 @@ class JdbiLobbyRepository(
             timeout = lobbyRow.timeout.milliseconds,
             ante = lobbyRow.ante,
             status = LobbyStatus.valueOf(lobbyRow.state),
+            createdAt = lobbyRow.createdAt
         )
     }
 
@@ -243,5 +246,6 @@ class JdbiLobbyRepository(
         val ante: Int,
         val state: String,
         val timeout: Long,
+        val createdAt: Instant
     )
 }
