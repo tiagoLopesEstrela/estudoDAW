@@ -33,7 +33,7 @@ class Problem(
         val insecurePassword = Problem(URI.create("${BASE_URL}insecure-password"), "Insecure password", "Password does not meet security requirements")
         val userOrPasswordAreInvalid = Problem(URI.create("${BASE_URL}user-or-password-invalid"), "Invalid credentials", "Username or password are incorrect")
         val invalidRequestContent = Problem(URI.create("${BASE_URL}invalid-content"), "Invalid request content", "The request content is malformed or invalid")
-        val lobbyAlreadyExists = Problem(URI.create("${BASE_URL}lobby-exist"), "Lobby already exists", "A lobby with this name already exists")
+        val lobbyAlreadyExists = Problem(URI.create("${BASE_URL}lobby-exist"), "A lobby with that name already exists", "A lobby with this name already exists")
         val nolobbysFound = Problem(URI.create("${BASE_URL}lobby-not-found"), "No lobbies found", "There are no available lobbies")
         val userNotInLobby = Problem(URI.create("${BASE_URL}user-not-in-lobby"), "User not in lobby", "The user is not a member of this lobby")
         val lobbyIsFull = Problem(URI.create("${BASE_URL}lobby-is-full"), "Lobby is full", "The lobby has reached its maximum player capacity")

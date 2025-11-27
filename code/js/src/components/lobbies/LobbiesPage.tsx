@@ -19,7 +19,7 @@ export const LobbiesPage: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [currentPage, setCurrentPage] = useState(0);
-    const [pageSize] = useState(10);
+    const [pageSize] = useState(5);
     const [totalPages, setTotalPages] = useState(1);
 
     useEffect(() => {
@@ -65,7 +65,12 @@ export const LobbiesPage: React.FC = () => {
             });
 
             if (result.success) {
-                setLobbies(prev => prev.filter(lobby => lobby.id !== lobbyId));
+                if (lobbies.length === 1 && currentPage > 0) {
+                    setCurrentPage(prev => prev - 1);
+                }
+                else {
+                    setLobbies(prev => prev.filter(lobby => lobby.id !== lobbyId));
+                }
             } else {
                 setError(result.error);
             }

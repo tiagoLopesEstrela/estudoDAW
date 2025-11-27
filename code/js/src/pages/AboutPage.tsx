@@ -1,12 +1,11 @@
 import React from 'react';
 import { useNavigate } from "react-router-dom";
 import {useAuthentication} from "../providers/AuthenticationProvider.tsx";
-import {AuthenticationNavBar, NavBarBase} from "../components/layout/NavBar.tsx";
+import {AuthenticationNavBar, NavBarBase, NoAuthenticationNavBar} from "../components/layout/NavBar.tsx";
 
 export const AboutPage: React.FC = () => {
     const navigate = useNavigate();
     const [user] = useAuthentication();
-    const userName = user || '';
 
     const handleCancel = () => {
         navigate(-1);
@@ -15,7 +14,7 @@ export const AboutPage: React.FC = () => {
     return (
         <div className="min-h-screen flex flex-col" style={{ backgroundColor: '#242424', color: 'white' }}>
             <NavBarBase>
-                <AuthenticationNavBar name={userName} />
+                {user ? <AuthenticationNavBar name={user} /> : <NoAuthenticationNavBar />}
             </NavBarBase>
 
             <div style={{

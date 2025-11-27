@@ -24,6 +24,7 @@ CREATE TABLE dbo.LOBBY (
    ante INT NOT NULL DEFAULT 1,
    expectedPlayers INT NOT NULL,
    state VARCHAR(20) NOT NULL CHECK(state IN ('OPEN','FULL','CLOSED')),
+   created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
    timeout BIGINT
 );
 
