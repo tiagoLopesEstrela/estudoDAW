@@ -64,7 +64,9 @@ class MatchController(
     ): ResponseEntity<*> {
         val res = matchService.endTurn(user, matchId, roundNumber)
         return when (res) {
-            is Either.Right -> ResponseEntity.ok(EndTurnOutputModel(matchId = matchId, finalHand = res.value.finalHand))
+            is Either.Right -> ResponseEntity.ok(EndTurnOutputModel(matchId = matchId,
+                playerId = res.value.playerId,
+                finalHand = res.value.finalHand))
             is Either.Left ->
                 when (res.value) {
                     MatchError.RoundNotFound -> Problem.response(404, Problem.roundNotFound)

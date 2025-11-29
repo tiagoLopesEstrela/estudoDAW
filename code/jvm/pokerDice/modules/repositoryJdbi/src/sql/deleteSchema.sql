@@ -8,12 +8,3 @@ DROP TABLE IF EXISTS dbo.LOBBY CASCADE;
 DROP TABLE IF EXISTS dbo.APP_INVITE CASCADE;
 DROP TABLE IF EXISTS dbo.TOKENS CASCADE;
 DROP TABLE IF EXISTS dbo.USER CASCADE;
-
-
-INSERT INTO dbo.APP_INVITE (inviterId, invite_code_hash, usedAt, createdAt)
-VALUES (
-           NULL, -- Assumimos que o inviterId pode ser NULL para o 1º utilizador
-           '5019d4b45558d71ff0d807e3a241c73f3289069d582f3a43615152d19f5a7e1c', -- SHA-256 de 'TESTE'
-           NULL,
-           NOW()
-       );

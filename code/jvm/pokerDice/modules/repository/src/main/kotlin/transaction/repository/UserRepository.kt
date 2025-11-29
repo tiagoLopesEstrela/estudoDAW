@@ -14,6 +14,8 @@ interface UserRepository {
         balance: Int,
     ): User
 
+    fun updateBalance(userId: Int, newBalance: Int)
+
     fun getUserByName(name: String): User?
 
     fun doesUserExistByName(name: String): Boolean

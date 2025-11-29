@@ -13,7 +13,6 @@ import transaction.TransactionManager
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
-import kotlin.math.ceil
 import kotlin.math.min
 
 sealed class LobbyError {
@@ -31,8 +30,6 @@ data class PaginatedLobbies(
     val total: Int
 )
 
-typealias LobbyResult<T> = Either<LobbyError, T>
-
 @Named
 class LobbyServices(
     private val transactionManager: TransactionManager,
@@ -45,7 +42,7 @@ class LobbyServices(
         lobbyId: Int,
         emitter: EventEmitter,
     ) {
-        val listeners = lobbyListeners.computeIfAbsent(lobbyId) { mutableListOf<EventEmitter>() }
+        val listeners = lobbyListeners.computeIfAbsent(lobbyId) { mutableListOf() }
         synchronized(listeners) {
             listeners.add(emitter)
         }
@@ -88,7 +85,7 @@ class LobbyServices(
         expectedPlayers: Int,
         ante: Int,
         timeout: Long,
-    ): LobbyResult<Lobby> =
+    ): Either<LobbyError, Lobby> =
         lock.withLock {
             transactionManager.run {
                 val lobbyRepository = it.lobbyRepository
@@ -101,84 +98,39 @@ class LobbyServices(
             }
         }
 
-    fun getLobbyById(id: Int): LobbyResult<Lobby> =
-        lock.withLock {
-            transactionManager.run {
-                val lobby = it.lobbyRepository.getLobbyById(id)
-                    ?: return@run Either.Left(LobbyError.LobbyNotFound)
-                success(lobby)
-            }
-        }
-
-    fun listAvailableLobbies(page: Int = 0, pageSize: Int = 20): LobbyResult<PaginatedLobbies> =
-        lock.withLock {
-            transactionManager.run {
-                val allLobbies = it.lobbyRepository.listAvailableLobbies()
-
-                if (allLobbies.isEmpty()) {
-                    return@run failure(LobbyError.NoLobbiesExist)
-                }
-
-                val startIndex = page * pageSize
-                val endIndex = min(startIndex + pageSize, allLobbies.size)
-
-                if (startIndex >= allLobbies.size) {
-                    return@run failure(LobbyError.NoLobbiesExist)
-                }
-
-                val paginatedLobbies = allLobbies.subList(startIndex, endIndex)
-
-                success(PaginatedLobbies(
-                    items = paginatedLobbies,
-                    total = allLobbies.size
-                ))
-            }
-        }
-
-    fun leaveLobby(
-        lobbyId: Int,
-        userId: Int,
-    ): LobbyResult<Unit> =
-        lock.withLock {
-            transactionManager.run {
-                val lobby = it.lobbyRepository.getLobbyById(lobbyId)
-                    ?: return@run failure(LobbyError.LobbyNotFound)
-
-                if (!lobbyDomain.isPlayerInLobby(lobby, userId)) {
-                    return@run failure(LobbyError.NotInLobby)
-                }
-                val username = lobby.players.find { it.id == userId }?.name ?: "Jogador"
-                it.lobbyRepository.removePlayerFromLobby(lobbyId, userId)
-                if (lobby.host.id == userId) {
-                    lobby.players.forEach { player ->
-                        if (player.id != userId) {
-                            it.lobbyRepository.removePlayerFromLobby(lobbyId, player.id)
-                            notifyPlayerLobbyClosed(player.id, lobbyId)
-                        }
-                    }
-                    it.lobbyRepository.deleteLobby(lobbyId)
-                }
-                notifyLobby(lobbyId, LobbyEvent.PlayerLeft(lobbyId, userId, username))
-                success(Unit)
-            }
-        }
-
-    fun notifyPlayerLobbyClosed(playerId: Int, lobbyId: Int) {
-        println("A notificar o jogador $playerId: O Lobby $lobbyId foi fechado")
-    }
-
-    fun deleteLobby(lobbyId: Int): LobbyResult<Unit> =
+    fun getLobbyById(id: Int): Either<LobbyError, Lobby> =
         transactionManager.run {
-            it.lobbyRepository.getLobbyById(lobbyId)
+            val lobby = it.lobbyRepository.getLobbyById(id)
                 ?: return@run failure(LobbyError.LobbyNotFound)
-            it.lobbyRepository.deleteLobby(lobbyId)
-            success(Unit)
+            success(lobby)
+        }
+
+    fun listAvailableLobbies(page: Int = 0, pageSize: Int = 20): Either<LobbyError, PaginatedLobbies> =
+        transactionManager.run {
+            val allLobbies = it.lobbyRepository.listAvailableLobbies()
+
+            if (allLobbies.isEmpty()) {
+                return@run failure(LobbyError.NoLobbiesExist)
+            }
+
+            val startIndex = page * pageSize
+            if (startIndex >= allLobbies.size) {
+                return@run failure(LobbyError.NoLobbiesExist)
+            }
+
+            val endIndex = min(startIndex + pageSize, allLobbies.size)
+            val paginatedLobbies = allLobbies.subList(startIndex, endIndex)
+
+            success(PaginatedLobbies(
+                items = paginatedLobbies,
+                total = allLobbies.size
+            ))
         }
 
     fun joinLobby(
         lobbyId: Int,
         user: User,
-    ): LobbyResult<Unit> =
+    ): Either<LobbyError, Unit> =
         lock.withLock {
             transactionManager.run {
                 val lobby = it.lobbyRepository.getLobbyById(lobbyId)
@@ -188,7 +140,9 @@ class LobbyServices(
                     return@run failure(LobbyError.AlreadyInLobby)
                 }
 
-                if (lobby.players.size >= lobby.expectedPlayers.count) {
+                try {
+                    lobbyDomain.addPlayer(lobby, user)
+                } catch (e: IllegalArgumentException) {
                     return@run failure(LobbyError.LobbyFull)
                 }
 
@@ -198,4 +152,47 @@ class LobbyServices(
             }
         }
 
+    fun leaveLobby(
+        lobbyId: Int,
+        userId: Int,
+    ): Either<LobbyError, Unit> =
+        lock.withLock {
+            transactionManager.run {
+                val lobby = it.lobbyRepository.getLobbyById(lobbyId)
+                    ?: return@run failure(LobbyError.LobbyNotFound)
+
+                if (!lobbyDomain.isPlayerInLobby(lobby, userId)) {
+                    return@run failure(LobbyError.NotInLobby)
+                }
+
+                val username = lobby.players.find { it.id == userId }?.name ?: "Jogador"
+
+                if (lobby.host.id == userId) {
+                    lobby.players.forEach { player ->
+                        if (player.id != userId) {
+                            it.lobbyRepository.removePlayerFromLobby(lobbyId, player.id)
+                            notifyPlayerLobbyClosed(player.id, lobbyId)
+                        }
+                    }
+                    it.lobbyRepository.deleteLobby(lobbyId)
+                } else {
+                    it.lobbyRepository.removePlayerFromLobby(lobbyId, userId)
+                }
+
+                notifyLobby(lobbyId, LobbyEvent.PlayerLeft(lobbyId, userId, username))
+                success(Unit)
+            }
+        }
+
+    fun deleteLobby(lobbyId: Int): Either<LobbyError, Unit> =
+        transactionManager.run {
+            it.lobbyRepository.getLobbyById(lobbyId)
+                ?: return@run failure(LobbyError.LobbyNotFound)
+            it.lobbyRepository.deleteLobby(lobbyId)
+            success(Unit)
+        }
+
+    private fun notifyPlayerLobbyClosed(playerId: Int, lobbyId: Int) {
+        println("A notificar o jogador $playerId: O Lobby $lobbyId foi fechado")
+    }
 }

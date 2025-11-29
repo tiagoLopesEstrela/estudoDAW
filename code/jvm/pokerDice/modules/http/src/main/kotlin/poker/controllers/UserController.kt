@@ -19,6 +19,7 @@ import poker.UserCreationResult
 import poker.UserError
 import poker.UsersServices
 import poker.invite.InviteDomainConfig
+import poker.model.DepositInputModel
 import poker.model.InviteOutputModel
 import poker.model.LogoutDetailOutputModel
 import poker.model.Problem
@@ -63,6 +64,7 @@ class UserController(
                     UserError.InvitationExpired -> Problem.response(410, Problem.invitationExpired)
                     UserError.InvitationUsed -> Problem.response(409, Problem.invitationUsed)
                     UserError.InvitationRequired -> Problem.response(403, Problem.invitationRequired)
+                    UserError.UserNotFound, UserError.InvalidDepositAmount -> Problem.response(400, Problem.internalServerError)
                 }
             }
         }
@@ -95,6 +97,21 @@ class UserController(
                     TokenCreationError.UserOrPasswordAreInvalid ->
                         Problem.response(401, Problem.userOrPasswordAreInvalid)
                 }
+        }
+    }
+
+    @PostMapping(Routes.User.DEPOSIT, consumes = ["application/json"], produces = ["application/json"])
+    fun deposit(
+        user: AuthenticatedUser,
+        @RequestBody input: DepositInputModel
+    ): ResponseEntity<*> {
+        return when (val result = userService.deposit(user.user.name, input.amount)) {
+            is Either.Right -> ResponseEntity.ok(mapOf("newBalance" to result.value))
+            is Either.Left -> when (result.value) {
+                UserError.InvalidDepositAmount -> Problem.response(400, Problem.invalidDepositAmount)
+                UserError.UserNotFound -> Problem.response(404, Problem.userNotFound)
+                else -> Problem.response(500, Problem.internalServerError)
+            }
         }
     }
 

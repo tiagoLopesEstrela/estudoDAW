@@ -1,10 +1,10 @@
 package poker.lobby
 
+import kotlinx.datetime.Instant
 import poker.user.User
 import poker.utils.ExpectedPlayers
 import poker.utils.Id
 import poker.utils.Name
-import java.time.Instant
 import kotlin.time.Duration
 
 enum class LobbyStatus {

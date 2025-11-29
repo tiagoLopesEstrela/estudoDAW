@@ -45,6 +45,19 @@ class JdbiUserRepository(
             .mapTo(Boolean::class.java)
             .one()
 
+    override fun updateBalance(userId: Int, newBalance: Int) {
+        handle.createUpdate(
+            """
+        UPDATE dbo.USER
+        SET balance = :newBalance
+        WHERE id = :userId
+        """
+        )
+            .bind("newBalance", newBalance)
+            .bind("userId", userId)
+            .execute()
+    }
+
     override fun createInvite(
         inviterId: Int,
         codeHash: String,

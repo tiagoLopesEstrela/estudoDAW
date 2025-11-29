@@ -34,6 +34,11 @@ class MatchDomain {
         val hostId = match.players.firstOrNull()?.id ?: 0
         val eligiblePlayers = match.players.filter { it.balance >= match.ante }
 
+        if (eligiblePlayers.size < 2) {
+            match.status = MatchStatus.FINISHED
+            throw IllegalStateException("Match cannot continue: less than two players can afford the ante.")
+        }
+
         val initialStartPlayerId =
             if (match.currentRound == 0) {
                 eligiblePlayers.minOfOrNull { it.id } ?: hostId
@@ -41,12 +46,19 @@ class MatchDomain {
                 val previousRound = match.rounds.last()
                 val previousPlayerOrder = previousRound.players
                 val previousStartPlayerId = previousPlayerOrder.firstOrNull()?.id ?: hostId
+
                 val previousStartIndex = eligiblePlayers.indexOfFirst { it.id == previousStartPlayerId }
-                val nextStartIndex = (previousStartIndex + 1).takeIf { it < eligiblePlayers.size } ?: 0
+
+                val nextStartIndex =
+                    if (previousStartIndex != -1) {
+                        (previousStartIndex + 1) % eligiblePlayers.size
+                    } else {
+                        0
+                    }
                 eligiblePlayers[nextStartIndex].id
             }
 
-        val sortedPlayersForRound = eligiblePlayers.sortedWith(compareBy { it.id != initialStartPlayerId })
+        val sortedPlayersForRound = rotatePlayers(eligiblePlayers, initialStartPlayerId)
 
         val pot = sortedPlayersForRound.size * match.ante
         sortedPlayersForRound.forEach { it.balance -= match.ante }
@@ -68,11 +80,16 @@ class MatchDomain {
         return newRound
     }
 
+    private fun rotatePlayers(players: List<poker.user.User>, startId: Int): List<poker.user.User> {
+        val index = players.indexOfFirst { it.id == startId }
+        if (index == -1) return players
+        return players.drop(index) + players.take(index)
+    }
+
     fun isPlayerTurn(
         round: Round,
         playerId: Int,
     ): Boolean {
-        println("DEBUG TURN: Next ID expected: ${round.currPlayerId}, Recebido: $playerId")
         return round.currPlayerId == playerId
     }
 
@@ -113,33 +130,6 @@ class MatchDomain {
             currentDice = newDice,
             rollsLeft = newRollsLeft
         )
-
-        /*if (action.heldIndices.isEmpty()) {
-            require(currentTurnState == null) { "O turno já começou. Só pode re-rolar." }
-            return TurnState(
-                playerId = playerId,
-                currentDice = List(5) { rollDie() },
-                rollsLeft = 2,
-            )
-        }
-
-        val turnState =
-            currentTurnState
-                ?: throw IllegalStateException("Não pode re-rolar sem ter feito a primeira rolagem.")
-
-        require(turnState.rollsLeft > 0) { "Não há mais rolagens disponíveis." }
-
-        val newDice =
-            turnState.currentDice.mapIndexed { idx, face ->
-                if (action.heldIndices.contains(idx)) face else rollDie()
-            }
-        val newRollsLeft = turnState.rollsLeft - 1
-
-        return turnState.copy(
-            currentDice = newDice,
-            rollsLeft = newRollsLeft,
-        )
-        */
     }
 
     fun endPlayerTurn(
@@ -162,24 +152,18 @@ class MatchDomain {
 
         round.turns.add(turnResult)
 
-        val currentPlayerIndex = round.players.indexOfFirst { it.id == playerId }
-        var nextPlayerIndex = currentPlayerIndex + 1
+        val turnsCount = round.turns.size
+        val totalPlayers = round.players.size
 
-        if (nextPlayerIndex < round.players.size) {
-            round.currPlayerId = round.players[nextPlayerIndex].id
+        if (turnsCount >= totalPlayers) {
+            round.currPlayerId = null
         } else {
-            nextPlayerIndex = nextPlayerIndex % round.players.size
-            if (round.turns.any { it.playerId == round.players[nextPlayerIndex].id }) {
-                round.currPlayerId = null
-            }
-            else {
-                round.currPlayerId = nextPlayerIndex //round.players.indexOfFirst { it.id == playerId }
-            }
+            val playersWhoPlayedIds = round.turns.map { it.playerId }.toSet()
+            val nextPlayer = round.players.firstOrNull { !playersWhoPlayedIds.contains(it.id) }
+            round.currPlayerId = nextPlayer?.id
         }
-
         return turnResult
     }
-
     fun endRound(
         match: Match,
         round: Round,
@@ -191,7 +175,7 @@ class MatchDomain {
 
         val winnerTurn =
             turns.mapNotNull { turn -> stringToHand(turn.finalHand)?.let { hand -> Pair(turn, hand) } }
-                .maxByOrNull { it.second.rank().strength }?.first
+                .maxWithOrNull(compareBy { it.second })?.first
 
         val winnerId = winnerTurn?.playerId
 

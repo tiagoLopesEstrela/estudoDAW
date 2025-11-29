@@ -67,4 +67,6 @@ interface MatchRepository {
         matchId: Int,
         roundNumber: Int,
     ): List<TurnResult>
+
+    fun listOngoingMatches(): List<Match>
 }

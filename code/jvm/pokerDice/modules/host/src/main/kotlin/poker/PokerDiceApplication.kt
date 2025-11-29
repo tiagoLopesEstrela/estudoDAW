@@ -22,11 +22,6 @@ import poker.pipeline.AuthenticationInterceptor
 import poker.user.Sha256TokenEncoder
 import poker.user.UserDomainConfig
 import kotlin.time.Duration.Companion.hours
-import org.springframework.web.filter.CorsFilter
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource
-import org.springframework.web.cors.CorsConfiguration
-import org.springframework.boot.web.servlet.FilterRegistrationBean
-import org.springframework.core.Ordered
 
 @SpringBootApplication
 class PokerDiceApplication {

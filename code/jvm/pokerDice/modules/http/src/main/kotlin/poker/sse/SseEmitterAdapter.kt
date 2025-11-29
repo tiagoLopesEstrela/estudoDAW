@@ -5,11 +5,6 @@ import poker.events.EventEmitter
 import poker.events.GlobalEvent
 import poker.events.LobbyEvent
 
-/**
- * Esta é a classe "Adaptador".
- * Ela implementa a nossa interface EventEmitter de domínio e,
- * "por baixo dos panos", usa o SseEmitter do Spring.
- */
 class SseEmitterAdapter(
     private val sseEmitter: SseEmitter,
 ) : EventEmitter {

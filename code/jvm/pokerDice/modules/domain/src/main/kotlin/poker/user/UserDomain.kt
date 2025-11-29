@@ -31,7 +31,7 @@ class UserDomain(
                 .getUrlDecoder()
                 .decode(token)
                 .size == config.tokenSizeInBytes
-        } catch (ex: IllegalArgumentException) {
+        } catch (_: IllegalArgumentException) {
             false
         }
 

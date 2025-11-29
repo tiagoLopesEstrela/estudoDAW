@@ -1,0 +1,99 @@
+### 1. Registar um utilizador de teste
+POST http://localhost:8080/api/register
+Content-Type: application/json
+
+{
+  "name": "HostAutoTest",
+  "password": "AutoPass!123",
+  "inviteCode": "y081hJOhWPnRTN-KscERoA"
+}
+
+### 2. Fazer Login (Guarda o token automaticamente)
+POST http://localhost:8080/api/login
+Content-Type: application/json
+
+{
+  "name": "HostAutoTest",
+  "password": "AutoPass!123"
+}
+### 2. Fazer Login (Guarda o token automaticamente)
+POST http://localhost:8080/api/login
+Content-Type: application/json
+
+{
+  "name": "PlayerAutoTest",
+  "password": "AutoPass!123"
+}
+
+### 2. Fazer Login (Guarda o token automaticamente)
+POST http://localhost:8080/api/login
+Content-Type: application/json
+
+{
+  "name": "UserTimeoutTestt",
+  "password": "StrongPass!1234"
+}
+
+> {%
+    client.global.set("auth_token", response.body.token);
+    client.log("Token capturado: " + response.body.token);
+%}
+
+### Primeiro utilizador cria um convite
+POST http://localhost:8080/api/user/invite
+Authorization: Bearer {{auth_token}}
+
+### 3. Criar Lobby com Timeout Curto (5 segundos)
+# O timeout está em milissegundos. 5000ms = 5 segundos.
+POST http://localhost:8080/api/lobbies
+Authorization: Bearer 68mSe6zKhD8cSRsJJVD5ZL_zVA_K1CudN91GHyan6v8=
+Content-Type: application/json
+
+{
+  "name": "Teste",
+  "isPublic": true,
+  "rounds": 3,
+  "expectedPlayers": 3,
+  "ante": 10,
+  "timeout": 1000000
+}
+
+
+### Segundo utilizador entra no Lobby
+POST http://localhost:8080/api/lobbies/15/join
+Authorization: Bearer MSosN3-ert3n-I-fem9Jorqau8Lmcayg_0WZ7yFbby4=
+
+
+### Host joga o seu turno
+POST http://localhost:8080/api/matches/6/rounds/3/play
+Authorization: Bearer 68mSe6zKhD8cSRsJJVD5ZL_zVA_K1CudN91GHyan6v8=
+Content-Type: application/json
+
+{
+  "heldIndices": []
+}
+
+### Host joga o seu turno
+POST http://localhost:8080/api/matches/4/rounds/3/play
+Authorization: Bearer sl6emKt-pt-i_Zt4vFIa0McFCV-FqIugSPqjs0tmF64=
+Content-Type: application/json
+
+{
+  "heldIndices": []
+}
+
+### Segundo user satisfeito termina o seu turno
+POST http://localhost:8080/api/matches/6/rounds/3/end-turn
+Authorization: Bearer 68mSe6zKhD8cSRsJJVD5ZL_zVA_K1CudN91GHyan6v8=
+
+###
+GET http://localhost:8080/api/matches/6/state
+Authorization: Bearer 68mSe6zKhD8cSRsJJVD5ZL_zVA_K1CudN91GHyan6v8=
+
+###
+POST http://localhost:8080/api/lobbies/15/leave
+Authorization: Bearer MSosN3-ert3n-I-fem9Jorqau8Lmcayg_0WZ7yFbby4=
+
+###
+GET http://localhost:8080/api/lobbies/15
+Authorization: Bearer MSosN3-ert3n-I-fem9Jorqau8Lmcayg_0WZ7yFbby4=

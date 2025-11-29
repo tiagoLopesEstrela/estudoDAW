@@ -4,8 +4,7 @@ import org.springframework.stereotype.Component
 import poker.match.Match
 import poker.match.MatchStatus
 import poker.user.User
-import java.time.Instant
-import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.datetime.Instant
 
 @Component
 class LobbyDomain {
@@ -15,8 +14,8 @@ class LobbyDomain {
     ): Boolean {
         val minPlayersMet = lobby.players.size >= 2
         val fullLobby = lobby.players.size == lobby.expectedPlayers.count
-        val deadLine = lobby.createdAt.plusMillis(lobby.timeout.inWholeMilliseconds)
-        val timeoutElapsed = now.isAfter(deadLine)
+        val deadline = lobby.createdAt + lobby.timeout
+        val timeoutElapsed = now >= deadline
         return minPlayersMet && (fullLobby || timeoutElapsed)
     }
 

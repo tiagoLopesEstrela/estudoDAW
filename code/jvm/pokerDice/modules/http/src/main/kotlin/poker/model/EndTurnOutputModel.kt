@@ -1,7 +1,7 @@
 package poker.model
 
 class EndTurnOutputModel(
-    val matchId: Int = 0,
-    val playerId: Int = 0,
-    val finalHand: String = "",
+    val matchId: Int,
+    val playerId: Int,
+    val finalHand: String,
 )

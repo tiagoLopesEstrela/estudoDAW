@@ -40,6 +40,10 @@ class Problem(
         val matchNotFound = Problem(URI.create("${BASE_URL}match-not-found"), "Match not found", "The specified match was not found")
         val roundNotFound = Problem(URI.create("${BASE_URL}round-not-found"), "Round not found", "The specified round was not found")
         val notYourTurn = Problem(URI.create("${BASE_URL}not-your-turn"), "Not your turn", "It is not your turn to play")
+        val userNotFound = Problem(URI.create("${BASE_URL}user-not-found"), "User not found", "The specified user was not found")
+        val invalidDepositAmount = Problem(URI.create("${BASE_URL}invalid-deposit-amount"), "Invalid deposit amount", "The deposit amount must be a positive value")
+        val internalServerError = Problem(URI.create("${BASE_URL}internal-server-error"), "Internal server error", "An unexpected error occurred on the server")
+
     }
     fun toProblemDetail(status: Int): ProblemDetail {
         val problemDetail = ProblemDetail.forStatus(status)

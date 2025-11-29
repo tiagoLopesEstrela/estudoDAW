@@ -22,7 +22,6 @@ sealed class LobbyEvent(
         val matchId: Int,
     ) : LobbyEvent("match_started")
 
-    // Evento de "heartbeat" para manter a ligação aberta
     data class KeepAlive(
         val timestamp: Instant,
     ) : LobbyEvent("keep_alive")

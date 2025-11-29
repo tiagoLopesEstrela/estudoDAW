@@ -34,6 +34,10 @@ sealed class UserError {
     data object InvitationUsed : UserError()
 
     data object InvitationRequired : UserError()
+
+    data object UserNotFound : UserError()
+
+    data object InvalidDepositAmount : UserError()
 }
 
 typealias UserCreationResult = Either<UserError, User>
@@ -102,7 +106,6 @@ class UsersServices(
 
         val createdInvite =
             transactionManager.run {
-                // Guarda o resultado
                 it.usersRepository.createInvite(
                     inviterId = userid,
                     codeHash = hashedCode,
@@ -111,6 +114,27 @@ class UsersServices(
             }
         return Pair(plainTextCode, createdInvite)
     }
+
+    fun deposit(userName: String, amount: Int): Either<UserError, Int> =
+        transactionManager.run {
+            val userRepo = it.usersRepository
+
+            if (amount <= 0) {
+                return@run failure(UserError.InvalidDepositAmount)
+            }
+
+            val user = userRepo.getUserByName(userName)
+                ?: return@run failure(UserError.UserNotFound)
+
+            val newBalance = user.balance + amount
+            if (newBalance < user.balance) {
+                return@run failure(UserError.InvalidDepositAmount)
+            }
+
+            userRepo.updateBalance(user.id, newBalance)
+
+            success(newBalance)
+        }
 
     private fun generatePlainTextInviteCode(): String =
         ByteArray(16).let {
