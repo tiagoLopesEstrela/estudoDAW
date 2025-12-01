@@ -36,9 +36,11 @@ export const LobbiesPage: React.FC = () => {
                     setLobbies(lobbiesData);
                     setTotalPages(responseData.totalPages || 1);
                 } else {
-                    const errorResult = result as { success: false; error: string };
-                    if (errorResult.error !== "Lobby não encontrado") {
-                        setError(errorResult.error);
+                    if (result.error.includes("404") || result.error.includes("Not Found")) {
+                        setLobbies([]);
+                        setTotalPages(1);
+                    } else {
+                        setError(result.error);
                     }
                 }
 

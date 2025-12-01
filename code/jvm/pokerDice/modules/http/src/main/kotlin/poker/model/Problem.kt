@@ -21,7 +21,7 @@ class Problem(
             .header("Content-Type", MEDIA_TYPE)
             .body<Any>(problem.toProblemDetail(status))
 
-        val userAlreadyInvited = Problem(URI.create("${BASE_URL}user-already-invited"), "User already invited", "This user has already been invited to the lobby")
+        val userAlreadyInLobby = Problem(URI.create("${BASE_URL}user-already-in-lobby"), "User already in Lobby", "This user has already join the lobby")
         val notLobbyHost = Problem(URI.create("${BASE_URL}not-lobby-host"), "Not lobby host", "Only the lobby host can perform this action")
         val notEnoughPlayers = Problem(URI.create("${BASE_URL}not-enough-players"), "Not enough players", "At least 2 players are required to start the match")
         val matchAlreadyStarted = Problem(URI.create("${BASE_URL}match-already-started"), "Match already started", "The match has already begun")

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { useSSEEmitter } from './SSEContext'; // Importe o hook do SSE
+import { useSSEEmitter } from './SSEContext';
 
 interface AuthContextType {
     name: string | undefined;
@@ -18,7 +18,6 @@ export function AuthenticationProvider({ children }: { children: React.ReactNode
         localStorage.getItem('name') || undefined
     );
 
-    // ⬇️ PEGUE O HOOK DO SSE AQUI
     const { connectSSE, disconnectSSE} = useSSEEmitter();
 
     const clearName = () => {
@@ -26,17 +25,13 @@ export function AuthenticationProvider({ children }: { children: React.ReactNode
         localStorage.removeItem('name');
     };
 
-    // ⬇️ EFFECT PARA GERENCIAR CONEXÃO SSE BASEADO NA AUTENTICAÇÃO
     useEffect(() => {
         if (name) {
-            // User fez login - conectar SSE
             console.log('🔐 User authenticated, connecting SSE...');
             connectSSE().catch(error => {
                 console.warn('⚠️ SSE connection failed:', error);
-                // Não bloqueia o login se SSE falhar
             });
         } else {
-            // User fez logout - desconectar SSE
             console.log('🚪 User logged out, disconnecting SSE...');
             disconnectSSE();
         }

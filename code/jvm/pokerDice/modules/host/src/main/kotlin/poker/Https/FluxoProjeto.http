@@ -3,9 +3,9 @@ POST http://localhost:8080/api/register
 Content-Type: application/json
 
 {
-  "name": "PrimeiroUser!123",
-  "password": "PrimeiroUser!123",
-  "inviteCode": null
+  "name": "Luka123",
+  "password": "Luka123!",
+  "inviteCode": "JKHpFm7rWhl-4jcFpjZG4A"
 }
 
 ### Login do primeiro utilizador
@@ -13,8 +13,8 @@ POST http://localhost:8080/api/login
 Content-Type: application/json
 
 {
-  "name": "PrimeiroUser!123",
-  "password": "PrimeiroUser!123"
+  "name": "LukaRoca",
+  "password": "LukaRoca!123"
 }
 
 ### Host verifica o seu perfil (PROFILE)
@@ -27,7 +27,7 @@ Authorization: Bearer [TOKEN_SEGUNDO_USER]
 
 ### Primeiro utilizador cria um convite
 POST http://localhost:8080/api/user/invite
-Authorization: Bearer HtShD1DW-m-ahuQMqxr9d9LVJh1zvkNpMeNMUup6i1I=
+Authorization: Bearer MXrIpkFSVmFvgf9nZwAtLG0112_Bnt0yUC-YEgvsa0g=
 
 ### Registar segundo utilizador
 POST http://localhost:8080/api/register

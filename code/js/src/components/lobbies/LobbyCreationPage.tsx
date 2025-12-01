@@ -35,7 +35,7 @@ const initialState: Extract<State, { type: 'editing' }> = {
         rounds: 3,
         expectedPlayers: 2,
         ante: 1,
-        timeout: 300
+        timeout: 10
     },
     error: null,
 };
@@ -150,7 +150,13 @@ export const LobbyCreationPage: React.FC = () => {
     useEffect(() => {
         if (state.type === 'submitting') {
             const runSubmit = async () => {
-                const result = await lobbyService.createLobby(state.inputs);
+                const payload = {
+                    ...state.inputs,
+                    timeout: state.inputs.timeout * 1000
+                };
+
+                const result = await lobbyService.createLobby(payload);
+
                 console.log('🔍 Create Lobby Response:', result);
 
                 if (isOk(result)) {
@@ -258,7 +264,7 @@ export const LobbyCreationPage: React.FC = () => {
                         </div>
 
                         <div className="form-group">
-                            <label htmlFor="timeout">Timeout de Início (segundos)</label>
+                            <label htmlFor="timeout">Timeout de vida do lobby (segundos)</label>
                             <input
                                 id="timeout"
                                 name="timeout"
@@ -266,7 +272,7 @@ export const LobbyCreationPage: React.FC = () => {
                                 value={inputs.timeout}
                                 onChange={handleChange}
                                 required
-                                min="30"
+                                min="10"
                                 className="form-input"
                             />
                         </div>

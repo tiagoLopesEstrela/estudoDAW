@@ -41,7 +41,7 @@ class UserController(
     private val inviteConfig: InviteDomainConfig,
     private val notificationService: NotificationService,
 ) {
-    @PostMapping(Routes.User.REGISTER, consumes = ["application/json"], produces = ["application/json"])
+    @PostMapping(Routes.User.REGISTER)
     fun register(
         @RequestBody input: UserRegisterInputModel,
     ): ResponseEntity<*> {
@@ -70,7 +70,7 @@ class UserController(
         }
     }
 
-    @PostMapping(Routes.User.LOGIN, consumes = ["application/json"], produces = ["application/json"])
+    @PostMapping(Routes.User.LOGIN)
     fun login(
         @RequestBody input: UserLoginInputModel,
     ): ResponseEntity<*> {
@@ -100,7 +100,7 @@ class UserController(
         }
     }
 
-    @PostMapping(Routes.User.DEPOSIT, consumes = ["application/json"], produces = ["application/json"])
+    @PostMapping(Routes.User.DEPOSIT)
     fun deposit(
         user: AuthenticatedUser,
         @RequestBody input: DepositInputModel
@@ -115,7 +115,7 @@ class UserController(
         }
     }
 
-    @GetMapping(Routes.User.GET_USER_BY_NAME, produces = ["application/json"])
+    @GetMapping(Routes.User.GET_USER_BY_NAME)
     fun getUserByName(
         @PathVariable name: String,
     ): ResponseEntity<UserProfileOutputModel> {
@@ -143,7 +143,7 @@ class UserController(
             .body(sseEmitter)
     }
 
-    @PostMapping(Routes.User.INVITE, produces = ["application/json"])
+    @PostMapping(Routes.User.INVITE)
     fun createInvite(userAuthenticatedUser: AuthenticatedUser): ResponseEntity<*> {
         val (plainTextCode, createdInvite) = userService.createInvite(userAuthenticatedUser.user.id)
 
@@ -159,7 +159,7 @@ class UserController(
             .body(responseBody)
     }
 
-    @PostMapping(Routes.User.TOKEN_REFRESH, produces = ["application/json"])
+    @PostMapping(Routes.User.TOKEN_REFRESH)
     fun refreshToken(
         @RequestHeader("Authorization") authorizationHeader: String,
     ): ResponseEntity<TokenExternalInfo> {
@@ -171,7 +171,7 @@ class UserController(
             .body(newTokenInfo)
     }
 
-    @PostMapping(Routes.User.LOGOUT, produces = ["application/json"])
+    @PostMapping(Routes.User.LOGOUT)
     fun logout(
         @RequestHeader("Authorization") authorizationHeader: String,
     ): ResponseEntity<LogoutDetailOutputModel> {
@@ -182,7 +182,7 @@ class UserController(
             .body(LogoutDetailOutputModel(token = token))
     }
 
-    @GetMapping(Routes.User.PROFILE, produces = ["application/json"])
+    @GetMapping(Routes.User.PROFILE)
     fun getMyProfile(userAuthenticatedUser: AuthenticatedUser): ResponseEntity<UserProfileOutputModel> {
         val user = userAuthenticatedUser.user
         val userProfile = UserProfileOutputModel(id = user.id, name = user.name)

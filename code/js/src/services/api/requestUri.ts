@@ -13,6 +13,7 @@ export const ApiRoutes = {
         invite: `${BASE_API_URL}/user/invite`,
         tokenRefresh: `${BASE_API_URL}/token/refresh`,
         listen: `${BASE_API_URL}/user/listen`,
+        deposit: `${BASE_API_URL}/user/deposit`,
     },
 
     lobby: {

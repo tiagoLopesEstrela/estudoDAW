@@ -51,7 +51,7 @@ export function HomePage() {
                         <Link
                             to="/lobbies"
                             className="nav-btn btn-register"
-                            style={{ fontSize: '1.1em', padding: '15px 40px', backgroundColor: '#28a745' }}
+                            style={{ fontSize: '1.1em', padding: '15px 40px', backgroundColor: '#007bff' }}
                         >
                             Jogar Agora
                         </Link>

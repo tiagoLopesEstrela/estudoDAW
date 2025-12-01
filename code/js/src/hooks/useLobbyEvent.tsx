@@ -17,40 +17,37 @@ export function useLobbyEventSubscription(handlers: LobbyEventHandlers) {
     useEffect(() => {
         if (!isSSEConnected) return;
 
-        // We define a router function that handles the generic LobbyEvent
         const eventRouter = (data: any) => {
-            // We cast data to LobbyEvent inside the switch or assume it based on type
+
             switch (data.type) {
-                case 'PlayerJoined':
+                case 'player_joined':
                     onPlayerJoined?.(data as PlayerJoinedEvent);
                     break;
-                case 'PlayerLeft':
+                case 'player_left':
                     onPlayerLeft?.(data as PlayerLeftEvent);
                     break;
-                case 'LobbyClosed':
+                case 'lobby_closed':
                     onLobbyClosed?.();
                     break;
-                case 'MatchStarted':
+                case 'match_started':
                     onMatchStarted?.(data as MatchStartedEvent);
                     break;
                 default:
+                    console.warn("Evento desconhecido:", data.type);
                     break;
             }
         };
 
-        // Register the handlers.
-        // Ideally, your SSEEmitterProvider should handle the "type" mapping.
-        // Assuming registerHandler takes (eventType, callback)
-        if (onPlayerJoined) registerHandler('PlayerJoined', eventRouter);
-        if (onPlayerLeft)   registerHandler('PlayerLeft', eventRouter);
-        if (onLobbyClosed)  registerHandler('LobbyClosed', eventRouter);
-        if (onMatchStarted) registerHandler('MatchStarted', eventRouter);
+        registerHandler('player_joined', eventRouter);
+        registerHandler('player_left', eventRouter);
+        registerHandler('lobby_closed', eventRouter);
+        registerHandler('match_started', eventRouter);
 
         return () => {
-            if (onPlayerJoined) unregisterHandler('PlayerJoined');
-            if (onPlayerLeft)   unregisterHandler('PlayerLeft');
-            if (onLobbyClosed)  unregisterHandler('LobbyClosed');
-            if (onMatchStarted) unregisterHandler('MatchStarted');
+            unregisterHandler('player_joined');
+            unregisterHandler('player_left');
+            unregisterHandler('lobby_closed');
+            unregisterHandler('match_started');
         };
 
     }, [isSSEConnected, registerHandler, unregisterHandler,

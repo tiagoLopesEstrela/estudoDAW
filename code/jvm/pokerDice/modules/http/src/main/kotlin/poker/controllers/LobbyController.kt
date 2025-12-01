@@ -35,7 +35,7 @@ class LobbyController(
     private val lobbyService: LobbyServices,
     private val matchService: MatchServices,
 ) {
-    @PostMapping(Routes.LOBBY.CREATE, consumes = ["application/json"], produces = ["application/json"])
+    @PostMapping(Routes.LOBBY.CREATE)
     fun createLobby(
         @RequestBody input: CreateLobbyInputModel,
         user: AuthenticatedUser,
@@ -66,7 +66,7 @@ class LobbyController(
         }
     }
 
-    @GetMapping(Routes.LOBBY.GET_ALL, produces = ["application/json"])
+    @GetMapping(Routes.LOBBY.GET_ALL)
     fun listLobbies(
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") pageSize: Int
@@ -78,7 +78,7 @@ class LobbyController(
                 val totalPages = ceil(lobbies.total.toDouble() / pageSize.toDouble()).toInt()
 
                 ResponseEntity.ok()
-                    .header("Cache-Control", "public, max-age=5") // Cache curto para listagem
+                    .header("Cache-Control", "public, max-age=5")
                     .body(LobbyListOutputModel(
                         items = lobbies.items.map { it.toSummaryOutputModel() },
                         total = lobbies.total,
@@ -89,13 +89,23 @@ class LobbyController(
             }
             is Either.Left ->
                 when (res.value) {
-                    LobbyError.NoLobbiesExist -> Problem.response(404, Problem.nolobbysFound)
+                    LobbyError.NoLobbiesExist -> {
+                        ResponseEntity.ok()
+                            .header("Cache-Control", "public, max-age=5")
+                            .body(LobbyListOutputModel(
+                                items = emptyList(),
+                                total = 0,
+                                page = page,
+                                pageSize = pageSize,
+                                totalPages = 1
+                            ))
+                    }
                     else -> Problem.response(400, Problem.invalidRequestContent)
                 }
         }
     }
 
-    @GetMapping(Routes.LOBBY.GET_BY_ID, produces = ["application/json"])
+    @GetMapping(Routes.LOBBY.GET_BY_ID)
     fun getLobby(
         @PathVariable lobbyId: Int,
     ): ResponseEntity<*> {
@@ -107,7 +117,7 @@ class LobbyController(
                     Problem.response(404, Problem.nolobbysFound)
                 } else {
                     ResponseEntity.ok()
-                        .header("Cache-Control", "no-store") // Lobby detail muda rápido
+                        .header("Cache-Control", "no-store")
                         .body(lobby.toDetailOutputModel())
                 }
             }
@@ -119,7 +129,7 @@ class LobbyController(
         }
     }
 
-    @PostMapping(Routes.LOBBY.JOIN, produces = ["application/json"])
+    @PostMapping(Routes.LOBBY.JOIN)
     fun joinLobby(
         @PathVariable lobbyId: Int,
         user: AuthenticatedUser,
@@ -132,14 +142,14 @@ class LobbyController(
             is Either.Left ->
                 when (res.value) {
                     LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
-                    LobbyError.AlreadyInLobby -> Problem.response(409, Problem.userAlreadyInvited) // ou criar Problem.userAlreadyInLobby
+                    LobbyError.AlreadyInLobby -> Problem.response(409, Problem.userAlreadyInLobby)
                     LobbyError.LobbyFull -> Problem.response(409, Problem.lobbyIsFull)
                     else -> Problem.response(400, Problem.invalidRequestContent)
                 }
         }
     }
 
-    @PostMapping(Routes.LOBBY.LEAVE, produces = ["application/json"])
+    @PostMapping(Routes.LOBBY.LEAVE)
     fun leaveLobby(
         @PathVariable lobbyId: Int,
         user: AuthenticatedUser,
@@ -158,7 +168,7 @@ class LobbyController(
         }
     }
 
-    @DeleteMapping(Routes.LOBBY.DELETE, produces = ["application/json"])
+    @DeleteMapping(Routes.LOBBY.DELETE)
     fun deleteLobby(
         @PathVariable lobbyId: Int,
         user: AuthenticatedUser,
@@ -177,7 +187,7 @@ class LobbyController(
         }
     }
 
-    @PostMapping(Routes.LOBBY.START, produces = ["application/json"])
+    @PostMapping(Routes.LOBBY.START)
     fun startMatch(
         @PathVariable lobbyId: Int,
         user: AuthenticatedUser,

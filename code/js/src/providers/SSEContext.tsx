@@ -26,13 +26,10 @@ export function SSEEmitterProvider({ children }: { children: React.ReactNode }) 
     const handleMessage = (event: MessageEvent) => {
         try {
             const data: BaseEvent = JSON.parse(event.data);
-
             const handler = handlers.current.get(data.type);
-
             if (handler) {
                 handler(data);
             }
-
         } catch (e) {
             console.error('Raw SSE data error:', event.data, e);
         }
@@ -49,23 +46,34 @@ export function SSEEmitterProvider({ children }: { children: React.ReactNode }) 
     const connectSSE = useCallback(() => {
         return new Promise<void>((resolve) => {
             if (!emitterRef.current) {
-                const token = localStorage.getItem('authToken');
+                const token = localStorage.getItem('authToken') || localStorage.getItem('token');
 
-                const sseUrl = token
-                    ? `/api/users/listen?token=${encodeURIComponent(token)}`
-                    : '/api/users/listen';
+                if (token) {
+                    console.log("🍪 A criar cookie de autenticação...");
+                    document.cookie = `token=${token}; path=/; SameSite=Lax`;
+                } else {
+                    console.warn("⚠️ AVISO: Nenhum token encontrado no localStorage!");
+                }
+
+                const sseUrl = '/api/users/listen';
 
                 emitterRef.current = new EventSource(sseUrl, {
                     withCredentials: true
                 });
 
                 emitterRef.current.onopen = () => {
+                    console.log("✅ SSE Conectado com sucesso!");
                     setIsConnected(true);
                     resolve();
                 };
 
-                emitterRef.current.onerror = () => {
+                emitterRef.current.onerror = (err) => {
+                    console.error("❌ Erro na conexão SSE. Verifica se o Cookie 'token' existe na aba Application.", err);
                     setIsConnected(false);
+                    if (emitterRef.current) {
+                        emitterRef.current.close();
+                        emitterRef.current = null;
+                    }
                     resolve();
                 };
 
@@ -83,6 +91,7 @@ export function SSEEmitterProvider({ children }: { children: React.ReactNode }) 
             emitterRef.current = null;
             setIsConnected(false);
             handlers.current.clear();
+            document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
         }
     }, []);
 

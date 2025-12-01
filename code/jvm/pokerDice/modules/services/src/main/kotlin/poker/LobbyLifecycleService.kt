@@ -6,6 +6,8 @@ import org.slf4j.LoggerFactory
 import poker.LobbyServices
 import poker.MatchServices
 import poker.NeedsShutdown
+import poker.NotificationService
+import poker.events.GlobalEvent
 import poker.lobby.Lobby
 import poker.lobby.LobbyDomain
 import poker.match.Match
@@ -22,6 +24,7 @@ class LobbyLifecycleService(
     private val matchService: MatchServices,
     private val lobbyDomain: LobbyDomain,
     private val matchDomain: MatchDomain,
+    private val notificationService: NotificationService,
     private val clock: Clock = Clock.System
 ) : NeedsShutdown {
 
@@ -76,7 +79,27 @@ class LobbyLifecycleService(
 
             if (startResult is Either.Right) {
                 val match = startResult.value
+
+                // 1. Notifica o canal do Lobby
                 lobbyServices.notifyMatchStarted(lobby.id.id, match.matchId)
+
+                // 2. CORREÇÃO: Garante que o HOST e os JOGADORES são notificados
+                // Criamos um conjunto único de utilizadores para evitar duplicados se o host já estiver na lista
+                val usersToNotify = (lobby.players + lobby.host).distinctBy { it.id }
+
+                logger.info("📢 A notificar ${usersToNotify.size} utilizadores do início da partida ${match.matchId}: ${usersToNotify.map { it.name }}")
+
+                usersToNotify.forEach { user ->
+                    try {
+                        notificationService.sendEventToUser(
+                            user.id,
+                            GlobalEvent.MatchStarted(match.matchId)
+                        )
+                    } catch (e: Exception) {
+                        logger.error("Falha ao notificar utilizador ${user.name} (${user.id})", e)
+                    }
+                }
+
             } else {
                 logger.warn("Erro ao iniciar match automático: $startResult")
             }

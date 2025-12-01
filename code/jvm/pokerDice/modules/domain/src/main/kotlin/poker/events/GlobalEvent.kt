@@ -11,6 +11,10 @@ sealed class GlobalEvent(
         val lobbyName: String,
     ) : GlobalEvent("invite_received")
 
+    data class MatchStarted(
+        val matchId: Int,
+    ) : GlobalEvent("match_started")
+
     data class KeepAlive(
         val timestamp: Instant,
     ) : GlobalEvent("keep_alive")

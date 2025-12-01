@@ -13,8 +13,8 @@ POST http://localhost:8080/api/login
 Content-Type: application/json
 
 {
-  "name": "HostAutoTest",
-  "password": "AutoPass!123"
+  "name": "Luka123",
+  "password": "Luka123!"
 }
 ### 2. Fazer Login (Guarda o token automaticamente)
 POST http://localhost:8080/api/login
@@ -87,8 +87,8 @@ POST http://localhost:8080/api/matches/6/rounds/3/end-turn
 Authorization: Bearer 68mSe6zKhD8cSRsJJVD5ZL_zVA_K1CudN91GHyan6v8=
 
 ###
-GET http://localhost:8080/api/matches/6/state
-Authorization: Bearer 68mSe6zKhD8cSRsJJVD5ZL_zVA_K1CudN91GHyan6v8=
+GET http://localhost:8080/api/matches/16/state
+Authorization: Bearer jDW4_ipKzUI8MroxxPJAMiEmu2cPSi3tGNQc2aUuYs0=
 
 ###
 POST http://localhost:8080/api/lobbies/15/leave

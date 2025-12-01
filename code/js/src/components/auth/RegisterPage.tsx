@@ -34,7 +34,6 @@ type State =
     passwordCriteria: PasswordCriteria;
 }
     | {
-    //type: 'redirect';
     type: 'success';
 };
 
@@ -226,9 +225,6 @@ export const RegisterPage: React.FC = () => {
                 } catch (err: any) {
                     console.error('Erro de Registo:', err);
                     const message =
-                        //err?.response?.data?.detail ||
-                        //err?.response?.data?.title ||
-                        //'Erro no registo. Verifique os dados.';
                         err?.message ||
                         'Erro no registo. Verifique os dados.';
                     dispatch({ type: 'setError', error: message });

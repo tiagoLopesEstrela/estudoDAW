@@ -1,4 +1,4 @@
-import {createBrowserRouter, RouterProvider} from 'react-router-dom';
+import {createBrowserRouter, Outlet, RouterProvider} from 'react-router-dom';
 import {AuthenticationProvider} from './providers/AuthenticationProvider';
 import {RequireAuthentication} from './components/auth/RequireAuthentication';
 
@@ -14,9 +14,20 @@ import {MatchPage} from './pages/MatchPage';
 import {ProfilePage} from './pages/ProfilePage';
 import {RegisterPage} from './components/auth/RegisterPage.tsx';
 import {ErrorPage} from './components/error/ErrorPage.tsx';
+import {GlobalMatchRedirect} from "./components/layout/MatchRedirect.tsx";
+
+function RootLayout() {
+    return (
+        <>
+            <GlobalMatchRedirect />
+            <Outlet /> {/* O Outlet é onde as páginas (Home, Login, etc.) vão aparecer */}
+        </>
+    );
+}
 
 const router = createBrowserRouter([
     {
+        element: <RootLayout />,
         errorElement: <ErrorPage/>,
         children: [
             {path: '/', element: <HomePage/>},

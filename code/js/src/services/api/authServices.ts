@@ -21,6 +21,10 @@ interface LoginResponse {
     };
 }
 
+interface DepositResponse {
+    newBalance: number;
+}
+
 export const authService = {
     login(credentials: LoginCredentials): Promise<Result<LoginResponse>> {
         return fetchWrapper<LoginResponse>(ApiRoutes.user.login, {
@@ -31,7 +35,6 @@ export const authService = {
                 localStorage.setItem('authToken', result.value.token);
                 localStorage.setItem('userId', result.value.user.id.toString());
                 localStorage.setItem('userBalance', result.value.user.balance.toString());
-                //localStorage.setItem('userName', result.value.user.name);
             }
             return result;
         });
@@ -41,6 +44,13 @@ export const authService = {
         return fetchWrapper(ApiRoutes.user.register, {
             method: 'POST',
             body: JSON.stringify(credentials),
+        });
+    },
+
+    deposit(amount: number): Promise<Result<DepositResponse>> {
+        return fetchWrapper<DepositResponse>(ApiRoutes.user.deposit, {
+            method: 'POST',
+            body: JSON.stringify({ amount: amount }),
         });
     },
 };

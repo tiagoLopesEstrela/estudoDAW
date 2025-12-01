@@ -19,12 +19,10 @@ export interface MatchStartedEvent {
     matchId: string;
 }
 
-// Events for the Match itself (Turn, Round, Game End)
 export interface TurnEndedEvent {
     type: 'TurnEnded';
     matchId: number;
     playerId: number;
-    // Add specific fields if needed, e.g., diceFaces
 }
 
 export interface RoundEndedEvent {
@@ -39,16 +37,14 @@ export interface MatchEndedEvent {
     winnerId: number;
 }
 
-// Union type for Lobby-related events
 export type LobbyEvent =
     | PlayerJoinedEvent
     | PlayerLeftEvent
     | LobbyClosedEvent
     | MatchStartedEvent;
 
-// Union type for Match-related events
 export type MatchEvent =
     | TurnEndedEvent
     | RoundEndedEvent
     | MatchEndedEvent
-    | MatchStartedEvent; // Sometimes useful to have here too
+    | MatchStartedEvent;
