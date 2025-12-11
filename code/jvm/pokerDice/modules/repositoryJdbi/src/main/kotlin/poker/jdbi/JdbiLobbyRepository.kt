@@ -127,11 +127,11 @@ class JdbiLobbyRepository(
     override fun listAvailableLobbies(): List<Lobby> {
         return handle.createQuery("""
             SELECT id FROM dbo.LOBBY 
-            WHERE state = 'OPEN'
+            WHERE state IN ('OPEN', 'FULL')
         """).mapTo(Int::class.java)
             .list()
             .mapNotNull { getLobbyById(it) }
-            .filter { it.status == LobbyStatus.OPEN }
+            .filter { it.status == LobbyStatus.OPEN || it.status == LobbyStatus.FULL }
     }
 
     override fun addPlayerToLobby(lobbyId: Int, userId: Int) {

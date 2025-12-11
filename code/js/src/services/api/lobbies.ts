@@ -28,8 +28,6 @@ interface LobbyResponse {
     }>;
 }
 
-
-
 export interface MatchStartedResponse {
     matchId: number;
 }
@@ -39,24 +37,6 @@ export const lobbyService = {
         return fetchWrapper<LobbyResponse>(ApiRoutes.lobby.create, {
             method: 'POST',
             body: JSON.stringify(credentials)
-        });
-    },
-
-    getAllLobbies(): Promise<Result<any>> {
-        return fetchWrapper(ApiRoutes.lobby.getAll, {
-            method: 'GET'
-        });
-    },
-
-    deleteLobby(lobbyId: number): Promise<Result<any>> {
-        return fetchWrapper(ApiRoutes.lobby.delete(lobbyId), {
-            method: 'DELETE'
-        });
-    },
-
-    startMatch(lobbyId: number): Promise<Result<MatchStartedResponse>> {
-        return fetchWrapper(ApiRoutes.lobby.start(lobbyId), {
-            method: 'POST'
         });
     },
 };

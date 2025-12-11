@@ -151,7 +151,7 @@ class UsersServices(
             return failure(UserError.UserAlreadyExists)
         }
         val passwordValidationInfo = usersDomain.createPasswordValidationInformation(password)
-        val user = tx.usersRepository.createUser(name, passwordValidationInfo, balance = 10)
+        val user = tx.usersRepository.createUser(name, passwordValidationInfo, balance = 0)
         return success(user)
     }
 

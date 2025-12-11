@@ -1,13 +1,7 @@
 package poker.controllers
 
 import org.springframework.http.ResponseEntity
-import org.springframework.web.bind.annotation.DeleteMapping
-import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.PathVariable
-import org.springframework.web.bind.annotation.PostMapping
-import org.springframework.web.bind.annotation.RequestBody
-import org.springframework.web.bind.annotation.RequestParam
-import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 import poker.LobbyError
 import poker.LobbyServices
@@ -16,13 +10,7 @@ import poker.MatchServices
 import poker.Routes
 import poker.lobby.Lobby
 import poker.lobby.LobbyStatus
-import poker.model.CreateLobbyInputModel
-import poker.model.LobbyDetailOutputModel
-import poker.model.LobbyListOutputModel
-import poker.model.LobbySummaryOutputModel
-import poker.model.MatchByIdModel
-import poker.model.PlayerOutputModel
-import poker.model.Problem
+import poker.model.*
 import poker.sse.SseEmitterAdapter
 import poker.user.AuthenticatedUser
 import poker.user.User
@@ -35,19 +23,14 @@ class LobbyController(
     private val lobbyService: LobbyServices,
     private val matchService: MatchServices,
 ) {
-    @PostMapping(Routes.LOBBY.CREATE)
+    @PostMapping(Routes.LOBBY.CREATE, consumes = ["application/json"], produces = ["application/json"])
     fun createLobby(
         @RequestBody input: CreateLobbyInputModel,
         user: AuthenticatedUser,
     ): ResponseEntity<*> {
         val res = lobbyService.createLobby(
-            name = input.name,
-            isPublic = input.isPublic,
-            hostId = user.user.id,
-            rounds = input.rounds,
-            expectedPlayers = input.expectedPlayers,
-            ante = input.ante,
-            timeout = input.timeout,
+            input.name, input.isPublic, user.user,
+            input.rounds, input.expectedPlayers, input.ante, input.timeout,
         )
         return when (res) {
             is Either.Right -> {
@@ -55,18 +38,17 @@ class LobbyController(
                 ResponseEntity
                     .status(201)
                     .header("Location", "/api/lobbies/${lobby.id.id}")
-                    .header("Cache-Control", "no-store")
                     .body(lobby.toDetailOutputModel())
             }
-            is Either.Left ->
-                when (res.value) {
-                    LobbyError.LobbyAlreadyExists -> Problem.response(409, Problem.lobbyAlreadyExists)
-                    else -> Problem.response(400, Problem.invalidRequestContent)
-                }
+            is Either.Left -> when (res.value) {
+                LobbyError.LobbyAlreadyExists -> Problem.response(409, Problem.lobbyAlreadyExists)
+                LobbyError.InsufficientFunds -> Problem.response(400, Problem.insufficientBalance)
+                else -> Problem.response(400, Problem.invalidRequestContent)
+            }
         }
     }
 
-    @GetMapping(Routes.LOBBY.GET_ALL)
+    @GetMapping(Routes.LOBBY.GET_ALL, produces = ["application/json"])
     fun listLobbies(
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") pageSize: Int
@@ -76,7 +58,6 @@ class LobbyController(
             is Either.Right -> {
                 val lobbies = res.value
                 val totalPages = ceil(lobbies.total.toDouble() / pageSize.toDouble()).toInt()
-
                 ResponseEntity.ok()
                     .header("Cache-Control", "public, max-age=5")
                     .body(LobbyListOutputModel(
@@ -87,129 +68,120 @@ class LobbyController(
                         totalPages = totalPages
                     ))
             }
-            is Either.Left ->
-                when (res.value) {
-                    LobbyError.NoLobbiesExist -> {
-                        ResponseEntity.ok()
-                            .header("Cache-Control", "public, max-age=5")
-                            .body(LobbyListOutputModel(
-                                items = emptyList(),
-                                total = 0,
-                                page = page,
-                                pageSize = pageSize,
-                                totalPages = 1
-                            ))
-                    }
-                    else -> Problem.response(400, Problem.invalidRequestContent)
+            is Either.Left -> when (res.value) {
+                LobbyError.NoLobbiesExist -> {
+                    ResponseEntity.ok()
+                        .header("Cache-Control", "public, max-age=5")
+                        .body(LobbyListOutputModel(
+                            items = emptyList(),
+                            total = 0,
+                            page = page,
+                            pageSize = pageSize,
+                            totalPages = 0
+                        ))
                 }
+                else -> Problem.response(400, Problem.invalidRequestContent)
+            }
         }
     }
 
-    @GetMapping(Routes.LOBBY.GET_BY_ID)
+    @GetMapping(Routes.LOBBY.GET_BY_ID, produces = ["application/json"])
     fun getLobby(
         @PathVariable lobbyId: Int,
     ): ResponseEntity<*> {
+        val matchId = lobbyService.getMatchIdForLobby(lobbyId)
+        if (matchId != null) {
+            return ResponseEntity.status(200)
+                .header("Cache-Control", "no-store")
+                .body(LobbyRedirectOutputModel(
+                    lobbyId = lobbyId,
+                    matchId = matchId,
+                    redirect = true,
+                    message = "Partida em andamento"
+                ))
+        }
+
         val res = lobbyService.getLobbyById(lobbyId)
         return when (res) {
             is Either.Right -> {
                 val lobby = res.value
-                if (lobby.status == LobbyStatus.CLOSED) {
-                    Problem.response(404, Problem.nolobbysFound)
-                } else {
-                    ResponseEntity.ok()
-                        .header("Cache-Control", "no-store")
-                        .body(lobby.toDetailOutputModel())
-                }
+                ResponseEntity.ok()
+                    .header("Cache-Control", "no-store")
+                    .body(lobby.toDetailOutputModel(matchId))
             }
-            is Either.Left ->
-                when (res.value) {
-                    LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
-                    else -> Problem.response(400, Problem.invalidRequestContent)
+            is Either.Left -> when (res.value) {
+                LobbyError.LobbyNotFound -> {
+                    Problem.response(404, Problem.nolobbysFound)
                 }
+                else -> Problem.response(400, Problem.invalidRequestContent)
+            }
         }
     }
 
-    @PostMapping(Routes.LOBBY.JOIN)
+    @PostMapping(Routes.LOBBY.JOIN, produces = ["application/json"])
     fun joinLobby(
         @PathVariable lobbyId: Int,
         user: AuthenticatedUser,
     ): ResponseEntity<*> {
         val res = lobbyService.joinLobby(lobbyId, user.user)
         return when (res) {
-            is Either.Right -> ResponseEntity.ok()
-                .header("Cache-Control", "no-store")
-                .body(mapOf("message" to "Entrou no lobby com sucesso."))
-            is Either.Left ->
-                when (res.value) {
-                    LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
-                    LobbyError.AlreadyInLobby -> Problem.response(409, Problem.userAlreadyInLobby)
-                    LobbyError.LobbyFull -> Problem.response(409, Problem.lobbyIsFull)
-                    else -> Problem.response(400, Problem.invalidRequestContent)
-                }
+            is Either.Right -> ResponseEntity.ok().body(mapOf("message" to "Entrou no lobby com sucesso."))
+            is Either.Left -> when (res.value) {
+                LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
+                LobbyError.AlreadyInLobby -> Problem.response(409, Problem.userAlreadyInLobby)
+                LobbyError.LobbyFull -> Problem.response(409, Problem.lobbyIsFull)
+                LobbyError.InsufficientFunds -> Problem.response(400, Problem.insufficientBalance)
+                else -> Problem.response(400, Problem.invalidRequestContent)
+            }
         }
     }
 
-    @PostMapping(Routes.LOBBY.LEAVE)
+    @PostMapping(Routes.LOBBY.LEAVE, produces = ["application/json"])
     fun leaveLobby(
         @PathVariable lobbyId: Int,
         user: AuthenticatedUser,
     ): ResponseEntity<*> {
         val res = lobbyService.leaveLobby(lobbyId, user.user.id)
         return when (res) {
-            is Either.Right -> ResponseEntity.ok()
-                .header("Cache-Control", "no-store")
-                .body(mapOf("message" to "Saiu do lobby com sucesso."))
-            is Either.Left ->
-                when (res.value) {
-                    LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
-                    LobbyError.NotInLobby -> Problem.response(400, Problem.userNotInLobby)
-                    else -> Problem.response(400, Problem.invalidRequestContent)
-                }
+            is Either.Right -> ResponseEntity.ok().body(mapOf("message" to "Saiu do lobby com sucesso."))
+            is Either.Left -> when (res.value) {
+                LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
+                LobbyError.NotInLobby -> Problem.response(400, Problem.userNotInLobby)
+                else -> Problem.response(400, Problem.invalidRequestContent)
+            }
         }
     }
 
-    @DeleteMapping(Routes.LOBBY.DELETE)
-    fun deleteLobby(
-        @PathVariable lobbyId: Int,
-        user: AuthenticatedUser,
-    ): ResponseEntity<*> {
-        val res = lobbyService.deleteLobby(lobbyId)
+    @DeleteMapping(Routes.LOBBY.DELETE, produces = ["application/json"])
+    fun deleteLobby(@PathVariable lobbyId: Int, user: AuthenticatedUser): ResponseEntity<*> {
+        val res = lobbyService.deleteLobby(lobbyId, user.user.id)
         return when (res) {
-            is Either.Right -> ResponseEntity.ok()
-                .header("Cache-Control", "no-store")
-                .body(mapOf("message" to "Lobby apagado com sucesso."))
-            is Either.Left ->
-                when (res.value) {
-                    LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
-                    LobbyError.NotLobbyHost -> Problem.response(403, Problem.notLobbyHost)
-                    else -> Problem.response(400, Problem.invalidRequestContent)
-                }
+            is Either.Right -> ResponseEntity.ok().body(mapOf("message" to "Lobby apagado com sucesso."))
+            is Either.Left -> when (res.value) {
+                LobbyError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
+                LobbyError.NotLobbyHost -> Problem.response(403, Problem.notLobbyHost)
+                else -> Problem.response(400, Problem.invalidRequestContent)
+            }
         }
     }
 
-    @PostMapping(Routes.LOBBY.START)
+    @PostMapping(Routes.LOBBY.START, produces = ["application/json"])
     fun startMatch(
         @PathVariable lobbyId: Int,
         user: AuthenticatedUser,
     ): ResponseEntity<*> =
         when (val createResult = matchService.startMatch(user, lobbyId)) {
-            is Either.Left -> {
-                when (createResult.value) {
-                    is MatchError.NotLobbyHost -> Problem.response(403, Problem.notLobbyHost)
-                    is MatchError.NotEnoughPlayers -> Problem.response(409, Problem.notEnoughPlayers)
-                    is MatchError.MatchAlreadyStarted -> Problem.response(409, Problem.matchAlreadyStarted)
-                    is MatchError.MatchNotFound -> Problem.response(404, Problem.matchNotFound)
-                    is MatchError.LobbyNotFound -> Problem.response(404, Problem.nolobbysFound)
-                    else -> Problem.response(400, Problem.invalidRequestContent)
-                }
+            is Either.Left -> when (createResult.value) {
+                is MatchError.NotLobbyHost -> Problem.response(403, Problem.notLobbyHost)
+                is MatchError.NotEnoughPlayers -> Problem.response(409, Problem.notEnoughPlayers)
+                is MatchError.MatchAlreadyStarted -> Problem.response(409, Problem.matchAlreadyStarted)
+                is MatchError.MatchNotFound -> Problem.response(404, Problem.matchNotFound)
+                else -> Problem.response(400, Problem.invalidRequestContent)
             }
             is Either.Right -> {
                 val match = createResult.value
                 lobbyService.notifyMatchStarted(lobbyId, match.matchId)
-                ResponseEntity
-                    .status(201)
-                    .header("Cache-Control", "no-store")
-                    .body(MatchByIdModel(match.matchId))
+                ResponseEntity.status(201).body(MatchByIdModel(match.matchId))
             }
         }
 
@@ -221,18 +193,15 @@ class LobbyController(
         val sseEmitter = SseEmitter(TimeUnit.HOURS.toMillis(1))
         val eventEmitterAdapter = SseEmitterAdapter(sseEmitter)
         lobbyService.addLobbyListener(lobbyId, eventEmitterAdapter)
-        return ResponseEntity
-            .status(200)
+        return ResponseEntity.status(200)
             .header("Content-Type", "text/event-stream; charset=utf-8")
             .header("Connection", "keep-alive")
             .header("X-Accel-Buffering", "no")
-            .header("Cache-Control", "no-store")
             .body(sseEmitter)
     }
 }
 
-
-private fun Lobby.toDetailOutputModel() =
+private fun Lobby.toDetailOutputModel(matchId: Int? = null) =
     LobbyDetailOutputModel(
         id = this.id.id,
         name = this.name.name,
@@ -243,6 +212,7 @@ private fun Lobby.toDetailOutputModel() =
         expectedPlayers = this.expectedPlayers.count,
         state = this.status.name,
         players = this.players.map { it.toPlayerOutputModel() },
+        matchId = matchId
     )
 
 private fun Lobby.toSummaryOutputModel() =
@@ -256,7 +226,4 @@ private fun Lobby.toSummaryOutputModel() =
     )
 
 private fun User.toPlayerOutputModel() =
-    PlayerOutputModel(
-        id = this.id,
-        name = this.name,
-    )
+    PlayerOutputModel(id = this.id, name = this.name)

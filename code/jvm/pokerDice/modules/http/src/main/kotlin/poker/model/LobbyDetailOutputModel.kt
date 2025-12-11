@@ -10,4 +10,5 @@ data class LobbyDetailOutputModel(
     val expectedPlayers: Int,
     val state: String,
     val players: List<PlayerOutputModel>,
+    val matchId: Int? = null
 )

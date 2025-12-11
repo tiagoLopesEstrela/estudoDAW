@@ -15,10 +15,9 @@ export interface MatchState {
 export interface MatchPlayer {
     id: number;
     name: string;
-    balance: number; // ⚠️ CORREÇÃO: Backend envia 'balance', não 'score'
+    balance: number;
 }
 
-// Interface para a resposta do playTurn
 export interface PlayTurnResponse {
     playerId: number;
     dice: string[];

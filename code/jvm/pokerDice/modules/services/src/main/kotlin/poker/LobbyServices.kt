@@ -11,6 +11,8 @@ import poker.utils.failure
 import poker.utils.success
 import transaction.TransactionManager
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import kotlin.math.min
@@ -23,6 +25,7 @@ sealed class LobbyError {
     data object AlreadyInLobby : LobbyError()
     data object NotInLobby : LobbyError()
     data object NotLobbyHost : LobbyError()
+    data object InsufficientFunds : LobbyError()
 }
 
 data class PaginatedLobbies(
@@ -34,9 +37,13 @@ data class PaginatedLobbies(
 class LobbyServices(
     private val transactionManager: TransactionManager,
     private val lobbyDomain: LobbyDomain,
+    private val matchServices: MatchServices,
 ) {
     private val lock = ReentrantLock()
     private val lobbyListeners = ConcurrentHashMap<Int, MutableList<EventEmitter>>()
+
+    // Scheduler para o atraso de 3 segundos
+    private val scheduler = Executors.newScheduledThreadPool(1)
 
     fun addLobbyListener(
         lobbyId: Int,
@@ -77,22 +84,35 @@ class LobbyServices(
         notifyLobby(lobbyId, LobbyEvent.MatchStarted(lobbyId, matchId))
     }
 
+    // --- NOVA FUNÇÃO ---
+    // Permite ao Controller saber se já existe uma partida para este lobby
+    fun getMatchIdForLobby(lobbyId: Int): Int? =
+        transactionManager.run {
+            it.matchRepository.getMatchByLobbyId(lobbyId)?.matchId
+        }
+    // -------------------
+
     fun createLobby(
         name: String,
         isPublic: Boolean,
-        hostId: Int,
+        host: User, // Recebe o User inteiro em vez de apenas hostId
         rounds: Int,
         expectedPlayers: Int,
         ante: Int,
         timeout: Long,
     ): Either<LobbyError, Lobby> =
         lock.withLock {
+            // Validação de saldo
+            if (host.balance < ante) {
+                return failure(LobbyError.InsufficientFunds)
+            }
+
             transactionManager.run {
                 val lobbyRepository = it.lobbyRepository
                 if (lobbyRepository.getLobbyByName(name) != null) {
                     failure(LobbyError.LobbyAlreadyExists)
                 } else {
-                    val lobby = lobbyRepository.createLobby(name, isPublic, hostId, rounds, expectedPlayers, ante, timeout)
+                    val lobby = lobbyRepository.createLobby(name, isPublic, host.id, rounds, expectedPlayers, ante, timeout)
                     success(lobby)
                 }
             }
@@ -132,12 +152,17 @@ class LobbyServices(
         user: User,
     ): Either<LobbyError, Unit> =
         lock.withLock {
-            transactionManager.run {
+            val joinResult = transactionManager.run {
                 val lobby = it.lobbyRepository.getLobbyById(lobbyId)
                     ?: return@run failure(LobbyError.LobbyNotFound)
 
                 if (lobbyDomain.isPlayerInLobby(lobby, user.id)) {
                     return@run failure(LobbyError.AlreadyInLobby)
+                }
+
+                // VALIDAÇÃO DE SALDO ADICIONADA
+                if (user.balance < lobby.ante) {
+                    return@run failure(LobbyError.InsufficientFunds)
                 }
 
                 try {
@@ -150,6 +175,27 @@ class LobbyServices(
                 notifyLobby(lobbyId, LobbyEvent.PlayerJoined(lobbyId, user.id, user.name))
                 success(Unit)
             }
+
+            if (joinResult is Either.Right) {
+                scheduler.schedule({
+                    try {
+                        val startMatchResult = matchServices.tryAutoStartMatch(lobbyId)
+                        when (startMatchResult) {
+                            is Either.Right -> notifyMatchStarted(lobbyId, startMatchResult.value.matchId)
+                            is Either.Left -> {
+                                if (startMatchResult.value is MatchError.MatchAlreadyStarted) {
+                                    val existingMatchId = getMatchIdForLobby(lobbyId)
+                                    if (existingMatchId != null) notifyMatchStarted(lobbyId, existingMatchId)
+                                }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+                }, 3, TimeUnit.SECONDS)
+            }
+
+            joinResult
         }
 
     fun leaveLobby(
@@ -184,10 +230,16 @@ class LobbyServices(
             }
         }
 
-    fun deleteLobby(lobbyId: Int): Either<LobbyError, Unit> =
+    fun deleteLobby(lobbyId: Int, userId: Int): Either<LobbyError, Unit> =
         transactionManager.run {
-            it.lobbyRepository.getLobbyById(lobbyId)
+            val lobby = it.lobbyRepository.getLobbyById(lobbyId)
                 ?: return@run failure(LobbyError.LobbyNotFound)
+
+            // Verifica se quem está a pedir para apagar é o host
+            if (lobby.host.id != userId) {
+                return@run failure(LobbyError.NotLobbyHost)
+            }
+
             it.lobbyRepository.deleteLobby(lobbyId)
             success(Unit)
         }

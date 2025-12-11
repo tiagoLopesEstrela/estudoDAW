@@ -65,11 +65,12 @@ const styles = {
         cursor: 'pointer',
         fontWeight: 'bold' as const
     },
-    // Botão Voltar ao Menu
+
+
     btnBack: {
         padding: '10px 20px',
         fontSize: '16px',
-        backgroundColor: '#007bff', // Azul
+        backgroundColor: '#007bff',
         color: 'white',
         border: 'none',
         borderRadius: '6px',
@@ -235,7 +236,6 @@ export const MatchPage: React.FC = () => {
     const activePlayerName = activePlayer ? activePlayer.name : "A processar...";
 
     const getHandDisplay = (pid: number) => {
-        // Se houver rounds, procura em todos para mostrar a mão da ronda atual ou anterior
         const roundToShow = currentRoundData || matchState.rounds?.slice(-1)[0];
         if (!roundToShow || !roundToShow.turns) return "-";
 
@@ -269,7 +269,6 @@ export const MatchPage: React.FC = () => {
     return (
         <div style={styles.container}>
 
-            {/* 🏆 MODAL DE TRANSIÇÃO / FIM DE JOGO */}
             {winnerInfo && (
                 <div style={styles.modalOverlay}>
                     <div style={styles.modalContent}>
@@ -298,19 +297,16 @@ export const MatchPage: React.FC = () => {
                 </div>
             )}
 
-            {/* HEADER */}
             <div style={styles.header}>
                 <h1 style={{margin:0}}>Mesa #{matchId}</h1>
                 <h3 style={{color: '#aaa', marginTop:'5px'}}>
                     {isGameOver ? "RESULTADOS FINAIS" : `Ronda ${matchState.currentRound} / ${matchState.totalRounds}`}
                 </h3>
 
-                {/* ESTADO DO JOGO */}
                 <div style={{ fontSize: '1.2em', marginTop: '15px' }}>
                     {isGameOver ? (
                         <div>
                             <span style={{ color: '#007bff', fontWeight: 'bold' }}>🏁 Partida Encerrada</span>
-                            {/* BOTÃO DE VOLTAR AO MENU (PERMANENTE) */}
                             <div style={{marginTop: '15px'}}>
                                 <button style={styles.btnBack} onClick={() => navigate('/lobbies')}>
                                     ⬅️ Voltar ao Menu
@@ -325,10 +321,8 @@ export const MatchPage: React.FC = () => {
                 </div>
             </div>
 
-            {/* MOSTRAR VENCEDOR DA ÚLTIMA RONDA SE O JOGO ACABOU */}
             {isGameOver && finalRoundWinnerDisplay}
 
-            {/* DADOS (Esconder se o jogo acabou para limpar a vista) */}
             {!isGameOver && (
                 <>
                     <div style={styles.diceContainer}>
@@ -348,7 +342,6 @@ export const MatchPage: React.FC = () => {
                 </>
             )}
 
-            {/* BOTÕES DE AÇÃO */}
             {!isGameOver && isMyTurn && (
                 <div style={styles.controls}>
                     <button
@@ -365,7 +358,6 @@ export const MatchPage: React.FC = () => {
                 </div>
             )}
 
-            {/* PLACAR */}
             <div style={styles.scoreList}>
                 <h3 style={{ borderBottom: '1px solid #555', paddingBottom: '10px' }}>Jogadores</h3>
                 {matchState.players.map(p => {

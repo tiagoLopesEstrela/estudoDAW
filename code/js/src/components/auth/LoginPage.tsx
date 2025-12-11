@@ -183,7 +183,7 @@ export function LoginPage() {
                             </div>
                         </div>
 
-                        <button type="submit" className="login-button"> {/* Mudado de 'submit-button' */}
+                        <button type="submit" className="login-button">
                             Login
                         </button>
                     </div>

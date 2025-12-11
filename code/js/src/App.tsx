@@ -20,7 +20,7 @@ function RootLayout() {
     return (
         <>
             <GlobalMatchRedirect />
-            <Outlet /> {/* O Outlet é onde as páginas (Home, Login, etc.) vão aparecer */}
+            <Outlet />
         </>
     );
 }

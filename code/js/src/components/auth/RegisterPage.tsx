@@ -271,7 +271,7 @@ export const RegisterPage: React.FC = () => {
     return (
         <div className="login-container">
             <NavBarBase>
-                <NoAuthenticationNavBar />  {/* ← SEMPRE guest, mesmo que já autenticado */}
+                <NoAuthenticationNavBar />
             </NavBarBase>
             <h1 className="login-header">Registo</h1>
 

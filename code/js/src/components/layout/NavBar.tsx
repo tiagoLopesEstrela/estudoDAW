@@ -18,6 +18,7 @@ export function AuthenticationNavBar({ name }: { name: string }) {
                 Olá, {name}
             </span>
             <Link to="/about" className="nav-btn btn-about">About</Link>
+            <Link to="/invitations" className="nav-btn btn-invitations">Invite</Link>
             <Link to="/lobbies" className="nav-btn btn-register">Jogar</Link>
             <Link to="/profile" className="nav-btn btn-login">Perfil</Link>
             <Link to="/logout" className="nav-btn btn-logout">Sair</Link>

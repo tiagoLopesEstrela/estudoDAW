@@ -55,7 +55,6 @@ export function ProfilePage() {
 
     return (
         <div className="min-h-screen flex flex-col" style={{ backgroundColor: '#242424' }}>
-            {/* Navbar fixa no topo */}
             <NavBarBase>
                 <AuthenticationNavBar name={user} />
             </NavBarBase>
@@ -105,7 +104,6 @@ export function ProfilePage() {
                         </div>
                     </div>
 
-                    {/* BOTÕES NO FUNDO (Lado a Lado) */}
                     <div style={{ display: 'flex', gap: '15px', justifyContent: 'center', marginTop: '40px' }}>
                         <button
                             onClick={handleOpenDeposit}
@@ -125,7 +123,7 @@ export function ProfilePage() {
                             onClick={handleCancel}
                             style={{
                                 padding: '10px 20px',
-                                backgroundColor: '#6c757d', // Cinzento
+                                backgroundColor: '#6c757d',
                                 color: 'white',
                                 border: 'none',
                                 borderRadius: '5px',

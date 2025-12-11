@@ -81,6 +81,10 @@ export const LobbiesPage: React.FC = () => {
         }
     };
 
+    const isUserHost = (lobbyHostUsername: string) => {
+        return user && user === lobbyHostUsername;
+    };
+
     if (!user) {
         return (
             <div style={{ padding: '20px', textAlign: 'center', color: 'white' }}>
@@ -168,6 +172,17 @@ export const LobbiesPage: React.FC = () => {
                                         <div>
                                             <h3 style={{ color: '#007bff', margin: '0 0 10px 0' }}>
                                                 {lobby.name}
+                                                {isUserHost(lobby.hostUsername) && (
+                                                    <span style={{
+                                                        marginLeft: '10px',
+                                                        fontSize: '0.8em',
+                                                        backgroundColor: '#ffffff',
+                                                        color: 'white',
+                                                        padding: '2px 8px',
+                                                        borderRadius: '12px'
+                                                    }}>
+                                                    </span>
+                                                )}
                                             </h3>
                                             <div style={{ display: 'flex', gap: '20px', fontSize: '0.9em' }}>
                                                 <span>👤 Host: {lobby.hostUsername}</span>
@@ -189,19 +204,22 @@ export const LobbiesPage: React.FC = () => {
                                             >
                                                 Ver
                                             </Link>
-                                            <button
-                                                onClick={() => handleDeleteLobby(lobby.id, lobby.name)}
-                                                style={{
-                                                    padding: '10px 20px',
-                                                    backgroundColor: '#dc3545',
-                                                    color: 'white',
-                                                    border: 'none',
-                                                    borderRadius: '5px',
-                                                    cursor: 'pointer'
-                                                }}
-                                            >
-                                                Apagar
-                                            </button>
+
+                                            {isUserHost(lobby.hostUsername) && (
+                                                <button
+                                                    onClick={() => handleDeleteLobby(lobby.id, lobby.name)}
+                                                    style={{
+                                                        padding: '10px 20px',
+                                                        backgroundColor: '#dc3545',
+                                                        color: 'white',
+                                                        border: 'none',
+                                                        borderRadius: '5px',
+                                                        cursor: 'pointer'
+                                                    }}
+                                                >
+                                                    Apagar
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                 </div>

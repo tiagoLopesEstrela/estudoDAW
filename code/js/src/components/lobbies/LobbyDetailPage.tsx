@@ -87,8 +87,10 @@ export const LobbyDetailPage: React.FC = () => {
                 }
 
                 if (data.type === 'lobby_closed') {
-                    alert("O lobby foi fechado.");
-                    navigate('/lobbies');
+                    if (!data.matchId) {
+                        alert("O lobby foi fechado pelo host.");
+                        navigate('/lobbies');
+                    }
                 }
 
             } catch (e) {
@@ -116,10 +118,22 @@ export const LobbyDetailPage: React.FC = () => {
     };
 
     const handleLeaveLobby = async () => {
-        if (!window.confirm("Tens a certeza?")) return;
+        if (!window.confirm("Tens a certeza que queres sair?")) return;
         try {
             const result = await fetchWrapper(`/api/lobbies/${lobbyId}/leave`, { method: 'POST' });
             if (result.success) navigate('/lobbies');
+        } catch (err) { console.error(err); }
+    };
+
+    const handleDeleteLobby = async () => {
+        if (!window.confirm("Atenção: És o Host. Isto vai apagar o lobby para todos. Continuar?")) return;
+        try {
+            const result = await fetchWrapper(`/api/lobbies/${lobbyId}`, { method: 'DELETE' });
+            if (result.success) {
+                navigate('/lobbies');
+            } else {
+                alert(result.error || "Erro ao apagar lobby");
+            }
         } catch (err) { console.error(err); }
     };
 
@@ -138,6 +152,9 @@ export const LobbyDetailPage: React.FC = () => {
 
     if (!lobby) return null;
 
+    const isHost = lobby.host.name === user;
+    const isPlayer = lobby.players.some(p => p.name === user);
+
     return (
         <div className="min-h-screen flex flex-col" style={{ backgroundColor: '#242424' }}>
             <NavBarBase><AuthenticationNavBar name={user} /></NavBarBase>
@@ -150,19 +167,31 @@ export const LobbyDetailPage: React.FC = () => {
 
                 <div style={{ backgroundColor: '#2d2d2d', padding: '25px', borderRadius: '10px', marginBottom: '20px' }}>
                     <h2 style={{ color: '#007bff' }}>Jogadores ({lobby.players.length}/{lobby.expectedPlayers})</h2>
+                    <span> Valor a apostar em cada ronda: {lobby.ante}</span>
                     {lobby.players.map(p => (
                         <div key={p.id} style={{ padding: '10px', borderBottom: '1px solid #444' }}>
-                            👤 {p.name} {p.name === user ? ' (Tu)' : ''}
+                            {p.id === lobby.host.id ? '👑 ' : '👤 '}
+                            {p.name} {p.name === user ? ' (Tu)' : ''}
                         </div>
                     ))}
                 </div>
 
                 <div style={{ display: 'flex', gap: '15px', justifyContent: 'center' }}>
                     <button onClick={() => navigate('/lobbies')} style={{ padding: '10px 20px', cursor:'pointer' }}>Voltar</button>
-                    {lobby.players.some(p => p.name === user) ? (
-                        <button onClick={handleLeaveLobby} style={{ padding: '10px 20px', backgroundColor: '#dc3545', color:'white', cursor:'pointer', border:'none', borderRadius:'5px' }}>Sair</button>
+
+                    {isHost ? (
+                        <button
+                            onClick={handleDeleteLobby}
+                            style={{ padding: '10px 20px', backgroundColor: '#dc3545', color:'white', cursor:'pointer', border:'none', borderRadius:'5px' }}
+                        >
+                            Apagar Lobby
+                        </button>
                     ) : (
-                        <button onClick={handleJoinLobby} style={{ padding: '10px 20px', backgroundColor: '#28a745', color:'white', cursor:'pointer', border:'none', borderRadius:'5px' }}>Entrar</button>
+                        isPlayer ? (
+                            <button onClick={handleLeaveLobby} style={{ padding: '10px 20px', backgroundColor: '#dc3545', color:'white', cursor:'pointer', border:'none', borderRadius:'5px' }}>Sair</button>
+                        ) : (
+                            <button onClick={handleJoinLobby} style={{ padding: '10px 20px', backgroundColor: '#28a745', color:'white', cursor:'pointer', border:'none', borderRadius:'5px' }}>Entrar</button>
+                        )
                     )}
                 </div>
             </div>

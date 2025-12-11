@@ -12,6 +12,12 @@ interface RegisterCredentials {
     inviteCode: string | null;
 }
 
+export interface User {
+    id: number;
+    name: string;
+    balance: number;
+}
+
 interface LoginResponse {
     token: string;
     user: {
@@ -23,6 +29,11 @@ interface LoginResponse {
 
 interface DepositResponse {
     newBalance: number;
+}
+
+export interface InviteResponse {
+    inviteCode: string;
+    expiresAt: string;
 }
 
 export const authService = {
@@ -53,4 +64,15 @@ export const authService = {
             body: JSON.stringify({ amount: amount }),
         });
     },
+
+    createInvite(): Promise<Result<InviteResponse>> {
+        const url = ApiRoutes.user.invite || '/api/users/invite';
+        return fetchWrapper<InviteResponse>(url, {
+            method: 'POST'
+        });
+    },
+
+    getMe(): Promise<Result<User>> {
+        return fetchWrapper<User>('/api/users/me');
+    }
 };

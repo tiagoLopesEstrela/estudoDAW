@@ -42,6 +42,7 @@ class Problem(
         val notYourTurn = Problem(URI.create("${BASE_URL}not-your-turn"), "Not your turn", "It is not your turn to play")
         val userNotFound = Problem(URI.create("${BASE_URL}user-not-found"), "User not found", "The specified user was not found")
         val invalidDepositAmount = Problem(URI.create("${BASE_URL}invalid-deposit-amount"), "Invalid deposit amount", "The deposit amount must be a positive value")
+        val insufficientBalance = Problem(URI.create("${BASE_URL}insufficient-balance"), "Insufficient balance", "The user does not have enough balance to start this lobby")
         val internalServerError = Problem(URI.create("${BASE_URL}internal-server-error"), "Internal server error", "An unexpected error occurred on the server")
 
     }

@@ -1,12 +1,8 @@
-package poker.services
+package poker
 
 import jakarta.inject.Named
 import kotlinx.datetime.Clock
 import org.slf4j.LoggerFactory
-import poker.LobbyServices
-import poker.MatchServices
-import poker.NeedsShutdown
-import poker.NotificationService
 import poker.events.GlobalEvent
 import poker.lobby.Lobby
 import poker.lobby.LobbyDomain
@@ -83,8 +79,7 @@ class LobbyLifecycleService(
                 // 1. Notifica o canal do Lobby
                 lobbyServices.notifyMatchStarted(lobby.id.id, match.matchId)
 
-                // 2. CORREÇÃO: Garante que o HOST e os JOGADORES são notificados
-                // Criamos um conjunto único de utilizadores para evitar duplicados se o host já estiver na lista
+                // 2. Garante que o HOST e os JOGADORES são notificados
                 val usersToNotify = (lobby.players + lobby.host).distinctBy { it.id }
 
                 logger.info("📢 A notificar ${usersToNotify.size} utilizadores do início da partida ${match.matchId}: ${usersToNotify.map { it.name }}")
@@ -107,7 +102,9 @@ class LobbyLifecycleService(
         else if (hasExpired && playerCount < 2) {
             logger.info("O Lobby ${lobby.id.id} expirou sem jogadores suficientes. A apagar...")
 
-            val deleteResult = lobbyServices.deleteLobby(lobby.id.id)
+            // CORREÇÃO: Passamos lobby.host.id para autorizar a remoção pelo sistema
+            val deleteResult = lobbyServices.deleteLobby(lobby.id.id, lobby.host.id)
+
             if (deleteResult is Either.Left) {
                 logger.error("Falha ao apagar lobby expirado ${lobby.id.id}: $deleteResult")
             }
@@ -145,7 +142,7 @@ class LobbyLifecycleService(
 
                 val startRoundResult = matchService.tryAutoStartNewRound(match.matchId)
 
-                if (startRoundResult is Either.Left && startRoundResult.value is poker.MatchError.MatchAlreadyStarted) {
+                if (startRoundResult is Either.Left && startRoundResult.value is MatchError.MatchAlreadyStarted) {
                     logger.info("Match ${match.matchId} finalizado após a ronda ${lastRound.roundNumber}.")
                 } else if (startRoundResult is Either.Left) {
                     logger.error("Falha ao iniciar próxima ronda para Match ${match.matchId}: $startRoundResult")
