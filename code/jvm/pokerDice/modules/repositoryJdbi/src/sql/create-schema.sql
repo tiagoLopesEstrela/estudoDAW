@@ -4,7 +4,9 @@ create table dbo.User(
     id int generated always as identity primary key,
     name VARCHAR(100) unique not null,
     password_validation VARCHAR(256) not null,
-    balance int not null
+    balance int not null,
+    rounds_played int not null,
+    rounds_won int not null
 );
 
 CREATE TABLE dbo.tokens (

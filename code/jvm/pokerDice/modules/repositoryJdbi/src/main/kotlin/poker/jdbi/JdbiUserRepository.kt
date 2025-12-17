@@ -36,6 +36,8 @@ class JdbiUserRepository(
                     rs.getString("name"),
                     PasswordValidationInfo(rs.getString("password_validation")),
                     rs.getInt("balance"),
+                    rs.getInt("rounds_played"),
+                    rs.getInt("rounds_won")
                 )
             }.one()
 
@@ -97,7 +99,8 @@ class JdbiUserRepository(
 
     override fun getUserByName(name: String): User? =
         handle
-            .createQuery("SELECT id, name, password_validation, balance FROM dbo.user WHERE name = :name")
+            // Faltavam aqui as colunas também
+            .createQuery("SELECT id, name, password_validation, balance, rounds_played, rounds_won FROM dbo.user WHERE name = :name")
             .bind("name", name)
             .map { rs, _, _ ->
                 User(
@@ -105,6 +108,8 @@ class JdbiUserRepository(
                     rs.getString("name"),
                     PasswordValidationInfo(rs.getString("password_validation")),
                     rs.getInt("balance"),
+                    rs.getInt("rounds_played"),
+                    rs.getInt("rounds_won")
                 )
             }.singleOrNull()
 
@@ -113,6 +118,7 @@ class JdbiUserRepository(
             .createQuery(
                 """
                 SELECT u.id as user_id, u.name, u.password_validation, u.balance,
+                       u.rounds_played, u.rounds_won,
                        t.token_validation, t.created_at, t.last_used_at
                 FROM dbo.user u
                 JOIN dbo.tokens t ON u.id = t.user_id
@@ -122,10 +128,12 @@ class JdbiUserRepository(
             .map { rs, _, _ ->
                 val user =
                     User(
-                        rs.getInt("user_id"),
-                        rs.getString("name"),
-                        PasswordValidationInfo(rs.getString("password_validation")),
+                        id = rs.getInt("user_id"),
+                        name = rs.getString("name"),
+                        password = PasswordValidationInfo(rs.getString("password_validation")),
                         balance = rs.getInt("balance"),
+                        roundsPlayed = rs.getInt("rounds_played"), // O código já tentava ler isto
+                        roundsWon = rs.getInt("rounds_won")        // O código já tentava ler isto
                     )
                 val token =
                     Token(
@@ -195,6 +203,21 @@ class JdbiUserRepository(
             .mapTo(Int::class.java)
             .one() > 0
 
+    override fun updateUserStats(userId: Int, wonRound: Boolean) {
+        val wonIncrement = if (wonRound) 1 else 0
+
+        handle.createUpdate(
+            """
+            UPDATE dbo.user 
+            SET rounds_played = rounds_played + 1,
+                rounds_won = rounds_won + :wonIncrement
+            WHERE id = :userId
+            """
+        )
+            .bind("userId", userId)
+            .bind("wonIncrement", wonIncrement)
+            .execute()
+    }
     private fun mapToInvite(
         rs: java.sql.ResultSet,
         ctx: org.jdbi.v3.core.statement.StatementContext,

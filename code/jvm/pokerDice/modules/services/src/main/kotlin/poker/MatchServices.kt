@@ -266,8 +266,17 @@ class MatchServices(
         roundNumber: Int,
     ): Either<MatchError, RoundResult> {
         val matchRepo = transaction.matchRepository
+        val userRepo = transaction.usersRepository
+
         val match = matchRepo.getMatchById(matchId) ?: return Either.Left(MatchError.MatchNotFound)
         val round = match.rounds.find { it.roundNumber == roundNumber } ?: return Either.Left(MatchError.RoundNotFound)
+
+        val currentRound = match.rounds.lastOrNull { it.roundNumber == match.currentRound }
+            ?: return Either.Left(MatchError.RoundNotFound)
+
+        val roundPlayers = currentRound.players
+
+
 
         if (round.winnerId != null) {
             return Either.Left(MatchError.RoundAlreadyEnded)
@@ -280,6 +289,11 @@ class MatchServices(
 
         matchRepo.saveRoundResult(matchId, result)
         matchRepo.updateMatch(match)
+
+        roundPlayers.forEach { player ->
+            val isWinner = (result.winnerId != null && player.id == result.winnerId)
+            userRepo.updateUserStats(player.id, isWinner)
+        }
 
         return Either.Right(result)
     }

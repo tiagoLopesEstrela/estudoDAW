@@ -1,24 +1,53 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthentication } from "../providers/AuthenticationProvider.tsx";
 import { AuthenticationNavBar, NavBarBase } from "../components/layout/NavBar.tsx";
-import { authService } from "../services/api/authServices.ts";
+import { authService, type User } from "../services/api/authServices.ts";
 
 export function ProfilePage() {
-    const [user] = useAuthentication();
+    const [currentUser] = useAuthentication();
     const navigate = useNavigate();
 
-    const [balance, setBalance] = useState<string>(() => localStorage.getItem('userBalance') || '0');
-    const userId = localStorage.getItem('userId');
+    // Estado para guardar os dados completos do utilizador vindos da API
+    const [userProfile, setUserProfile] = useState<User | null>(null);
+    const [isLoadingProfile, setIsLoadingProfile] = useState(true);
 
+    // Estado para o modal de depósito
     const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
     const [depositAmount, setDepositAmount] = useState<number | string>('');
     const [error, setError] = useState<string | null>(null);
-    const [isLoading, setIsLoading] = useState(false);
+    const [isDepositing, setIsDepositing] = useState(false);
 
-    if (!user) {
-        return <div>Redirect to login...</div>;
-    }
+    // Redirecionar se não estiver logado (validação básica de frontend)
+    useEffect(() => {
+        if (!currentUser) {
+            // Opcional: navegar para login se quiseres forçar
+            // navigate('/login');
+        }
+    }, [currentUser, navigate]);
+
+    // Buscar dados do perfil (Stats + Saldo) ao montar o componente
+    useEffect(() => {
+        let isMounted = true;
+
+        async function loadProfile() {
+            const result = await authService.getMe();
+            if (isMounted) {
+                if (result.success) {
+                    setUserProfile(result.value);
+                    // Atualizar localStorage para manter consistência caso seja usado noutros lados
+                    localStorage.setItem('userBalance', result.value.balance.toString());
+                } else {
+                    console.error("Falha ao carregar perfil:", result.error);
+                }
+                setIsLoadingProfile(false);
+            }
+        }
+
+        loadProfile();
+
+        return () => { isMounted = false; };
+    }, []);
 
     const handleCancel = () => navigate(-1);
 
@@ -36,27 +65,42 @@ export function ProfilePage() {
             return;
         }
 
-        setIsLoading(true);
+        setIsDepositing(true);
         setError(null);
 
         const result = await authService.deposit(amount);
 
-        setIsLoading(false);
+        setIsDepositing(false);
 
         if (result.success) {
-            const newBalance = result.value.newBalance.toString();
-            setBalance(newBalance);
-            localStorage.setItem('userBalance', newBalance);
+            const newBalance = result.value.newBalance;
+
+            // Atualizar o estado local do perfil com o novo saldo
+            if (userProfile) {
+                setUserProfile({ ...userProfile, balance: newBalance });
+            }
+
+            // Atualizar localStorage
+            localStorage.setItem('userBalance', newBalance.toString());
+
             setIsDepositModalOpen(false);
         } else {
             setError(result.error || "Erro ao efetuar depósito.");
         }
     };
 
+    // Renderização condicional enquanto carrega
+    if (!currentUser) return <div>A redirecionar para login...</div>;
+    if (isLoadingProfile) return (
+        <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#242424', color: 'white' }}>
+            <p>A carregar perfil...</p>
+        </div>
+    );
+
     return (
         <div className="min-h-screen flex flex-col" style={{ backgroundColor: '#242424' }}>
             <NavBarBase>
-                <AuthenticationNavBar name={user} />
+                <AuthenticationNavBar name={currentUser} />
             </NavBarBase>
 
             <div style={{
@@ -86,9 +130,9 @@ export function ProfilePage() {
                             Informações Pessoais
                         </h2>
                         <div style={{ display: 'grid', gap: '5px' }}>
-                            <p><strong>Nome:</strong> {user}</p>
-                            <p><strong>ID:</strong> {userId || 'N/A'}</p>
-                            <p><strong>Saldo:</strong> {balance}</p>
+                            <p><strong>Nome:</strong> {userProfile?.name}</p>
+                            <p><strong>ID:</strong> {userProfile?.id}</p>
+                            <p><strong>Saldo:</strong> {userProfile?.balance} coins</p>
                         </div>
                     </div>
 
@@ -97,10 +141,11 @@ export function ProfilePage() {
                             Estatísticas de Jogo
                         </h2>
                         <div style={{ display: 'grid', gap: '5px' }}>
-                            <p><strong>Partidas jogadas:</strong> 0</p>
-                            <p><strong>Vitórias:</strong> 0</p>
-                            <p><strong>Taxa de vitórias:</strong> 0%</p>
-                            <p><strong>Melhor mão:</strong> Nenhuma</p>
+                            <p><strong>Rondas jogadas:</strong> {userProfile?.roundsPlayed ?? 0}</p>
+                            <p><strong>Rondas ganhas:</strong> {userProfile?.roundsWon ?? 0}</p>
+                            <p><strong>Taxa de vitórias:</strong> {userProfile?.winRate ? userProfile.winRate.toFixed(1) : '0.0'}%</p>
+                            {/* "Melhor mão" ainda não vem da API, mantemos estático ou removemos se não for usado */}
+                            {/* <p><strong>Melhor mão:</strong> Nenhuma</p> */}
                         </div>
                     </div>
 
@@ -161,8 +206,8 @@ export function ProfilePage() {
                                 {error && <p style={{ color: '#ff6b6b', fontSize: '0.9em', marginBottom: '15px' }}>{error}</p>}
 
                                 <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
-                                    <button onClick={handleDepositSubmit} disabled={isLoading} style={{ padding: '8px 16px', backgroundColor: isLoading ? '#113d9f' : '#007bff', color: 'white', border: 'none', borderRadius: '5px', cursor: isLoading ? 'not-allowed' : 'pointer', width: '100px' }}>
-                                        {isLoading ? '...' : 'OK'}
+                                    <button onClick={handleDepositSubmit} disabled={isDepositing} style={{ padding: '8px 16px', backgroundColor: isDepositing ? '#113d9f' : '#007bff', color: 'white', border: 'none', borderRadius: '5px', cursor: isDepositing ? 'not-allowed' : 'pointer', width: '100px' }}>
+                                        {isDepositing ? '...' : 'OK'}
                                     </button>
                                     <button onClick={() => setIsDepositModalOpen(false)} style={{ padding: '8px 16px', backgroundColor: '#dc3545', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', width: '100px' }}>
                                         Cancelar

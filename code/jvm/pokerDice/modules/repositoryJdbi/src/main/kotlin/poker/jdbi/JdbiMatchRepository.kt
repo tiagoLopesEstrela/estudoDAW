@@ -89,8 +89,9 @@ class JdbiMatchRepository(
 
     private fun getMatchPlayers(matchId: Int): List<User> {
         return handle.createQuery(
+            // CORREÇÃO: Adicionar rounds_played e rounds_won ao SELECT
             """
-            SELECT u.id, u.name, u.password_validation, u.balance
+            SELECT u.id, u.name, u.password_validation, u.balance, u.rounds_played, u.rounds_won
             FROM dbo.USER u
             INNER JOIN dbo.MATCH_PLAYER mp ON mp.user_id = u.id
             WHERE mp.matchid = :matchId
@@ -376,6 +377,9 @@ class JdbiMatchRepository(
                 name = rs.getString("name"),
                 password = PasswordValidationInfo(rs.getString("password_validation")),
                 balance = rs.getInt("balance"),
+                // CORREÇÃO: Mapear novas colunas
+                roundsPlayed = rs.getInt("rounds_played"),
+                roundsWon = rs.getInt("rounds_won")
             )
     }
 

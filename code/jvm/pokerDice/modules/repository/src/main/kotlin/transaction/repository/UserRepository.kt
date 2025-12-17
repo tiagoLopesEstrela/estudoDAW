@@ -20,6 +20,8 @@ interface UserRepository {
 
     fun doesUserExistByName(name: String): Boolean
 
+    fun updateUserStats(userId: Int, wonRound: Boolean)
+
     fun createToken(
         token: Token,
         maxTokens: Int,

@@ -78,8 +78,9 @@ class JdbiLobbyRepository(
                 )
             }.singleOrNull() ?: return null
 
+        // CORREÇÃO 1: Adicionar colunas rounds_played e rounds_won ao SELECT
         val hostUser = handle.createQuery(
-            "SELECT id, name, password_validation, balance FROM dbo.USER WHERE id = :hostId"
+            "SELECT id, name, password_validation, balance, rounds_played, rounds_won FROM dbo.USER WHERE id = :hostId"
         )
             .bind("hostId", lobbyRow.hostId)
             .map { rs, _, _ ->
@@ -88,12 +89,15 @@ class JdbiLobbyRepository(
                     name = rs.getString("name"),
                     password = PasswordValidationInfo(rs.getString("password_validation")),
                     balance = rs.getInt("balance"),
+                    roundsPlayed = rs.getInt("rounds_played"), // Ler coluna
+                    roundsWon = rs.getInt("rounds_won")        // Ler coluna
                 )
             }.one()
 
+        // CORREÇÃO 2: Adicionar colunas rounds_played e rounds_won ao SELECT
         val players: List<User> = handle.createQuery(
             """
-            SELECT u.id, u.name, u.password_validation, u.balance 
+            SELECT u.id, u.name, u.password_validation, u.balance, u.rounds_played, u.rounds_won
             FROM dbo.LOBBY_PLAYER lp 
             JOIN dbo.USER u ON u.id = lp.userId 
             WHERE lp.lobbyId = :lobbyId
@@ -106,6 +110,8 @@ class JdbiLobbyRepository(
                     name = rs.getString("name"),
                     password = PasswordValidationInfo(rs.getString("password_validation")),
                     balance = rs.getInt("balance"),
+                    roundsPlayed = rs.getInt("rounds_played"), // Ler coluna
+                    roundsWon = rs.getInt("rounds_won")        // Ler coluna
                 )
             }.list()
 

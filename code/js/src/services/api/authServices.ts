@@ -16,6 +16,9 @@ export interface User {
     id: number;
     name: string;
     balance: number;
+    roundsPlayed: number;
+    roundsWon: number;
+    winRate: number;
 }
 
 interface LoginResponse {
@@ -73,6 +76,7 @@ export const authService = {
     },
 
     getMe(): Promise<Result<User>> {
-        return fetchWrapper<User>('/api/users/me');
+
+        return fetchWrapper<User>(ApiRoutes.user.profile);
     }
 };

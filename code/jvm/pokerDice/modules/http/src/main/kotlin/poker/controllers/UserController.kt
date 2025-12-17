@@ -116,15 +116,25 @@ class UserController(
     }
 
     @GetMapping(Routes.User.GET_USER_BY_NAME)
-    fun getUserByName(
-        @PathVariable name: String,
-    ): ResponseEntity<UserProfileOutputModel> {
-        val user =
-            userService.getUserByName(name)
-                ?: return ResponseEntity.notFound().build()
+    fun getUserByName(@PathVariable name: String): ResponseEntity<UserProfileOutputModel> {
+        val user = userService.getUserByName(name) ?: return ResponseEntity.notFound().build()
+
+        val calculatedWinRate = if (user.roundsPlayed > 0) {
+            (user.roundsWon.toDouble() / user.roundsPlayed.toDouble()) * 100
+        } else {
+            0.0
+        }
+
         return ResponseEntity.ok()
             .header("Cache-Control", "public, max-age=300")
-            .body(UserProfileOutputModel(id = user.id, name = user.name))
+            .body(UserProfileOutputModel(
+                id = user.id,
+                name = user.name,
+                balance = user.balance,
+                roundsPlayed = user.roundsPlayed,
+                roundsWon = user.roundsWon,
+                winRate = calculatedWinRate
+            ))
     }
 
     @GetMapping(Routes.User.LISTEN)
@@ -185,9 +195,26 @@ class UserController(
     @GetMapping(Routes.User.PROFILE)
     fun getMyProfile(userAuthenticatedUser: AuthenticatedUser): ResponseEntity<UserProfileOutputModel> {
         val user = userAuthenticatedUser.user
-        val userProfile = UserProfileOutputModel(id = user.id, name = user.name)
+
+        // Cálculo da Win Rate (evitar divisão por zero)
+        val calculatedWinRate = if (user.roundsPlayed > 0) {
+            (user.roundsWon.toDouble() / user.roundsPlayed.toDouble()) * 100
+        } else {
+            0.0
+        }
+
+        val userProfile = UserProfileOutputModel(
+            id = user.id,
+            name = user.name,
+            balance = user.balance,
+            roundsPlayed = user.roundsPlayed,
+            roundsWon = user.roundsWon,
+            winRate = calculatedWinRate
+        )
+
         return ResponseEntity.ok()
             .header("Cache-Control", "public, max-age=300")
             .body(userProfile)
     }
 }
+
