@@ -28,3 +28,13 @@ services:
     ports:
       - 8080:8080
 
+
+  nginx:
+    container_name: poker-nginx
+    build:
+      context: ../../../../..
+      dockerfile: code/jvm/pokerDice/modules/host/tests/Dockerfile-nginx
+    ports:
+      - "3000:80"
+    depends_on:
+      - poker-jvm-1

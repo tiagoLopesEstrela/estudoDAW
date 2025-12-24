@@ -96,6 +96,7 @@ class MatchController(
                     MatchStateOutputModel(
                         matchId = matchStateDomain.matchId,
                         currentRound = matchStateDomain.currentRound,
+                        totalRounds = matchStateDomain.totalRounds,
                         status = matchStateDomain.status.toString(),
                         players = matchStateDomain.players.map { it.toPlayerMatchOutputModel() },
                         rounds =

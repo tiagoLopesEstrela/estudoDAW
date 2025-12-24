@@ -5,8 +5,8 @@ create table dbo.User(
     name VARCHAR(100) unique not null,
     password_validation VARCHAR(256) not null,
     balance int not null,
-    rounds_played int not null,
-    rounds_won int not null
+    rounds_played int not null DEFAULT 0,
+    rounds_won int not null DEFAULT 0
 );
 
 CREATE TABLE dbo.tokens (

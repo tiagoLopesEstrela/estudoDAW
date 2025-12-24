@@ -3,6 +3,7 @@ import { useParams, useNavigate, Navigate } from 'react-router-dom';
 import { useAuthentication } from '../../providers/AuthenticationProvider';
 import { NavBarBase, AuthenticationNavBar } from '../layout/NavBar';
 import { fetchWrapper } from '../../services/api/utils';
+import { useNotifications } from '../../providers/NotificationContext';
 
 interface Player {
     id: number;
@@ -29,6 +30,8 @@ export const LobbyDetailPage: React.FC = () => {
     const [lobby, setLobby] = useState<LobbyDetail | null>(null);
     const [loading, setLoading] = useState(true);
     const [, setError] = useState<string | null>(null);
+
+    const { addNotification } = useNotifications();
 
     const fetchLobby = async () => {
         if (!lobbyId) return;
@@ -60,7 +63,7 @@ export const LobbyDetailPage: React.FC = () => {
     useEffect(() => {
         if (!lobbyId || !user) return;
 
-        console.log(`🔌 [Nativo] A conectar ao Lobby ${lobbyId}...`);
+        console.log(`A conectar ao Lobby ${lobbyId}...`);
 
         const url = `/api/lobbies/${lobbyId}/listen`;
 
@@ -69,45 +72,55 @@ export const LobbyDetailPage: React.FC = () => {
         });
 
         eventSource.onopen = () => {
-            console.log("✅ [Nativo] Conexão SSE do Lobby Estabelecida!");
+            console.log("Conexão SSE do Lobby Estabelecida!");
         };
 
         eventSource.onmessage = (event) => {
             try {
                 const data = JSON.parse(event.data);
-                console.log("📩 Evento de Lobby Recebido:", data);
+                console.log("📩 Evento recebido:", data);
 
                 if (data.type === 'match_started' && data.matchId) {
+                    addNotification("A partida começou!", "success");
                     console.log("🚀 PARTIDA COMEÇOU! A navegar para:", data.matchId);
                     navigate(`/match/${data.matchId}`);
                 }
 
-                if (data.type === 'player_joined' || data.type === 'player_left') {
+                if (data.type === 'player_joined') {
+                    if (data.username) {
+                        addNotification(`${data.username} entrou no lobby!`, "success");
+                    }
+                    fetchLobby();
+                }
+
+                if (data.type === 'player_left') {
+                    if (data.username) {
+                        addNotification(`${data.username} saiu do lobby.`, "warning");
+                    }
                     fetchLobby();
                 }
 
                 if (data.type === 'lobby_closed') {
                     if (!data.matchId) {
-                        alert("O lobby foi fechado pelo host.");
+                        addNotification("O host fechou o lobby", "error");
                         navigate('/lobbies');
                     }
                 }
 
             } catch (e) {
-                console.error("Erro ao ler JSON do evento:", e);
+                console.error("Erro ao ler evento:", e);
             }
         };
 
         eventSource.onerror = (err) => {
-            console.warn("⚠️ [Nativo] Aviso na conexão SSE do Lobby", err);
+            console.warn("[Nativo] Aviso na conexão SSE do Lobby", err);
         };
 
         return () => {
-            console.log("🔌 [Nativo] A fechar conexão...");
+            console.log("[Nativo] A fechar conexão...");
             eventSource.close();
         };
-    }, [lobbyId, user, navigate]);
-
+    }, [lobbyId, user, navigate, addNotification]);
 
     const handleJoinLobby = async () => {
         try {
@@ -145,7 +158,7 @@ export const LobbyDetailPage: React.FC = () => {
             <div style={{color:'white', textAlign:'center', marginTop:'50px'}}>
                 <h1>A preparar partida...</h1>
                 <p>Por favor aguarde...</p>
-                <div style={{marginTop: '20px'}}>⏳</div>
+                <div style={{marginTop: '20px'}}>...</div>
             </div>
         );
     }
@@ -170,7 +183,7 @@ export const LobbyDetailPage: React.FC = () => {
                     <span> Valor a apostar em cada ronda: {lobby.ante}</span>
                     {lobby.players.map(p => (
                         <div key={p.id} style={{ padding: '10px', borderBottom: '1px solid #444' }}>
-                            {p.id === lobby.host.id ? '👑 ' : '👤 '}
+                            {p.id === lobby.host.id ? '[Host] ' : ''}
                             {p.name} {p.name === user ? ' (Tu)' : ''}
                         </div>
                     ))}

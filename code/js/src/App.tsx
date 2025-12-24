@@ -16,9 +16,14 @@ import {RegisterPage} from './components/auth/RegisterPage.tsx';
 import {ErrorPage} from './components/error/ErrorPage.tsx';
 import {GlobalMatchRedirect} from "./components/layout/MatchRedirect.tsx";
 
+import { GlobalNotifications } from './components/layout/GlobalNotifications';
+import { SSEEmitterProvider } from "./providers/SSEContext.tsx";
+import { NotificationProvider } from './providers/NotificationContext';
+
 function RootLayout() {
     return (
         <>
+            <GlobalNotifications />
             <GlobalMatchRedirect />
             <Outlet />
         </>
@@ -56,7 +61,11 @@ const router = createBrowserRouter([
 export function App() {
     return (
         <AuthenticationProvider>
-            <RouterProvider router={router}/>
+            <SSEEmitterProvider>
+                <NotificationProvider>
+                    <RouterProvider router={router}/>
+                </NotificationProvider>
+            </SSEEmitterProvider>
         </AuthenticationProvider>
     )
 }

@@ -47,4 +47,4 @@ export type MatchEvent =
     | TurnEndedEvent
     | RoundEndedEvent
     | MatchEndedEvent
-    | MatchStartedEvent;
+    | MatchStartedEvent

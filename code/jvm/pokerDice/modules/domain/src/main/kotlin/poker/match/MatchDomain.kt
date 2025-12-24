@@ -97,6 +97,7 @@ class MatchDomain {
         MatchState(
             matchId = match.matchId,
             currentRound = match.currentRound,
+            totalRounds = match.totalRounds,
             status = match.status,
             players = match.players,
             rounds = match.rounds,

@@ -53,9 +53,7 @@ kotlin {
 tasks.bootRun {
     environment("DB_URL", "jdbc:postgresql://db-tests:5432/poker_db?user=poker_user&password=poker_pass")
 }
-/**
- * Docker related tasks
- */
+
 tasks.register<Copy>("extractUberJar") {
     dependsOn(tasks.bootJar)
 
@@ -77,18 +75,13 @@ tasks.register<Copy>("extractUberJar") {
 val dockerImageTagJvm = "poker-dice-jvm"
 val dockerImageTagPostgresTest = "poker-dice-postgres-test"
 val dockerImageTagUbuntu = "poker-dice-ubuntu"
+val dockerImageNginx = "poker-nginx"
+val dockerExe = "docker"
 
-/**
- * Build da imagem Docker do JVM
- */
 tasks.register<Exec>("buildImageJvm") {
     dependsOn("extractUberJar")
     commandLine("docker", "build", "-t", dockerImageTagJvm, "-f", "tests/Dockerfile-jvm", ".")
 }
-
-/**
- * Build das outras imagens Docker
- */
 
 tasks.register<Exec>("buildImagePostgresTest") {
     commandLine(
@@ -106,18 +99,18 @@ tasks.register<Exec>("buildImageUbuntu") {
     commandLine("docker", "build", "-t", dockerImageTagUbuntu, "-f", "tests/Dockerfile-ubuntu", ".")
 }
 
-/**
- * Build de todas as imagens
- */
+tasks.register<Exec>("buildImageNginx") {
+    commandLine(dockerExe, "build", "-t", dockerImageNginx, "-f", "code/jvm/pokerDice/modules/host/tests/Dockerfile-nginx", ".")
+    workingDir(file("../../../../../"))
+}
+
 tasks.register("buildImageAll") {
     dependsOn("buildImageJvm")
     dependsOn("buildImagePostgresTest")
     dependsOn("buildImageUbuntu")
+    dependsOn("buildImageNginx")
 }
 
-/**
- * Docker Compose up/down
- */
 tasks.register<Exec>("allUp") {
     commandLine("docker", "compose", "up", "--force-recreate", "-d")
 }
